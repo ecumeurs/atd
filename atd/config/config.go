@@ -175,6 +175,23 @@ type LLMConfig struct {
 	HealthTTLs        int                    `json:"health_ttl_ms,omitempty"`
 	ModelTTLs         int                    `json:"model_ttl_ms,omitempty"`
 	GenerateTimeoutMs int                    `json:"generate_timeout_ms,omitempty"`
+	NumCtx            int                    `json:"num_ctx,omitempty"`
+}
+
+// DefaultNumCtx is the context window, in tokens, sent with every generate
+// call when llm.num_ctx is unset. Ollama's own default (4096) is smaller than
+// atd's prompts, which embed a whole atom and a whole source file.
+const DefaultNumCtx = 8192
+
+// GetNumCtx returns the context window sent with every generate call,
+// falling back to DefaultNumCtx when unset or invalid.
+func GetNumCtx() int {
+	mu.RLock()
+	defer mu.RUnlock()
+	if ActiveConfig.LLM.NumCtx <= 0 {
+		return DefaultNumCtx
+	}
+	return ActiveConfig.LLM.NumCtx
 }
 
 // DefaultGenerateTimeoutMs bounds a single ollama.Generate/ollama.Embed HTTP
