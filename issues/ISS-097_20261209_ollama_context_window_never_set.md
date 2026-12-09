@@ -109,4 +109,4 @@ Benchmark (recon prompt, 5 arch_gm pairs, thinking off where relevant): prompt t
 ## Change log
 
 - **2026-12-09**: filed.
-- **2026-12-09**: short-term fix applied, not yet committed: `llm.num_ctx` (`config.GetNumCtx`, default 8192) sent as `Options.NumCtx` by `Query`; covered by `pkg/ollama/provider_numctx_test.go`; `service_atd_tiered_provider` step 6 added. Live check on arch_gm: `atd map --file internal/cli/replay.go --atom api_replay_command` returned full JSON, qwen2.5-coder:14b loaded at context 8192, 10.3 GB, fully on GPU. Open: `atd init`/`--upgrade` do not yet write `num_ctx` into `.atd`; the medium-term size check.
+- **2026-12-09**: short-term fix committed in `f46b93f` (merged `c5b6ea1`): `llm.num_ctx` (`config.GetNumCtx`, default 8192) sent as `Options.NumCtx` by `Query`; covered by `pkg/ollama/provider_numctx_test.go`; `service_atd_tiered_provider` step 6 added. Live check on arch_gm: `atd map --file internal/cli/replay.go --atom api_replay_command` returned full JSON, qwen2.5-coder:14b loaded at context 8192, 10.3 GB, fully on GPU. Open: `atd init`/`--upgrade` do not yet write `num_ctx` into `.atd`; the medium-term size check.
