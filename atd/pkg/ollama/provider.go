@@ -205,7 +205,7 @@ func Query(taskType, prompt string, format interface{}) (*GenerateResponse, erro
 	if res.IsIDE {
 		return nil, ErrIDEFallback
 	}
-	return Generate(res.BaseURL, res.Model, prompt, format, nil, config.GetGenerateTimeoutMs())
+	return Generate(res.BaseURL, res.Model, prompt, format, &Options{NumCtx: config.GetNumCtx()}, config.GetGenerateTimeoutMs())
 }
 
 // QueryEmbed resolves a provider for "embed" task, then calls Embed.
