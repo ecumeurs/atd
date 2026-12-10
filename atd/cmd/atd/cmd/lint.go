@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"atd-tools/config"
@@ -41,8 +42,9 @@ var lintCmd = &cobra.Command{
 	Use:   "lint [dir]",
 	Short: "Structurally validate ATD atoms",
 	Long: `lint performs a fast, deterministic check across all ATD atoms in the documentation directory.
-It verifies mandatory fields, enums (Layer, Priority), section non-emptiness, broken reference resolution,
-and atom self-sufficiency (no links to outside documents beyond parents/dependents and @spec-link/@test-link tags).`,
+It verifies mandatory fields, enums (Layer, Priority, Status), section non-emptiness, broken reference resolution,
+superseded_by chains, and atom self-sufficiency (no links to outside documents beyond parents/dependents and
+@spec-link/@test-link tags). Links that still point at a DEPRECATED atom are reported as warnings.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := config.DocsDir()
 		if len(args) > 0 {
@@ -54,6 +56,9 @@ and atom self-sufficiency (no links to outside documents beyond parents/dependen
 			fmt.Fprintln(os.Stderr, "Lint Errors Found:")
 			fmt.Print(out)
 			os.Exit(1)
+		}
+		if out != "" {
+			fmt.Println(out)
 		}
 		fmt.Println("All atoms passed structural validation.")
 		return nil
@@ -116,6 +121,41 @@ func runLint(dir string) (string, error) {
 		}
 	}
 
+	// Index local atoms by id so superseded_by chains and links to
+	// DEPRECATED atoms can be checked.
+	// @spec-link [[specification_atd_atom_retirement]]
+	localAtoms := map[string]atom.AtomData{}
+	for _, a := range atoms {
+		if a.ID != "" {
+			localAtoms[a.ID] = a
+		}
+	}
+	supersessionLookup := func(id string) (string, string, bool) {
+		if a, ok := localAtoms[id]; ok {
+			return a.Status, a.SupersededBy, true
+		}
+		return "", "", false
+	}
+	// deprecatedNote returns, for a reference to a DEPRECATED local atom, the
+	// warning suffix naming its replacement when known.
+	deprecatedNote := func(ref string) (string, bool) {
+		if strings.Contains(ref, ":") {
+			return "", false
+		}
+		target, ok := localAtoms[strings.TrimSpace(ref)]
+		if !ok || !atom.IsDeprecated(target.Status) {
+			return "", false
+		}
+		if target.SupersededBy == "" {
+			return "no replacement named", true
+		}
+		if live, err := atom.ResolveSuccessor(target.SupersededBy, supersessionLookup); err == nil {
+			return "superseded by [[" + live + "]]", true
+		}
+		return "superseded by [[" + target.SupersededBy + "]]", true
+	}
+	var warnings []string
+
 	for _, a := range atoms {
 		var atomErrors []string
 
@@ -144,6 +184,35 @@ func runLint(dir string) (string, error) {
 		}
 		if a.Status == "" {
 			atomErrors = append(atomErrors, "Missing mandatory field: status")
+		} else if !atom.IsKnownStatus(a.Status) {
+			atomErrors = append(atomErrors, fmt.Sprintf("Invalid status enum: %s (expected one of %s)", a.Status, strings.Join(atom.KnownStatuses, ", ")))
+		}
+		if a.SupersededBy != "" {
+			if a.SupersededBy == a.ID {
+				atomErrors = append(atomErrors, "superseded_by names the atom itself")
+			} else if end, err := atom.ResolveSuccessor(a.SupersededBy, supersessionLookup); err != nil {
+				atomErrors = append(atomErrors, err.Error())
+			} else if strings.Contains(end, ":") {
+				// Another project's atom: lint checks that it resolves and is
+				// live; its own chain is that project's lint.
+				if target, err := explorer.ResolveAtom(end); err != nil {
+					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved superseded_by link: [[%s]]", end))
+				} else if atom.IsDeprecated(target.Status) {
+					atomErrors = append(atomErrors, fmt.Sprintf("superseded_by chain ends at DEPRECATED atom [[%s]] in another project", end))
+				}
+			}
+		}
+
+		// Links from a live atom to a DEPRECATED one are warnings: the
+		// DEPRECATED atom's file is deleted in a later commit.
+		if !atom.IsDeprecated(a.Status) {
+			for field, refs := range map[string][]string{"parent": a.Parents, "dependent": a.Dependents} {
+				for _, r := range refs {
+					if note, dep := deprecatedNote(r); dep {
+						warnings = append(warnings, fmt.Sprintf("  - [%s] %s link to DEPRECATED atom [[%s]]: %s", a.ID, field, strings.TrimSpace(r), note))
+					}
+				}
+			}
 		}
 		if a.Priority == "" {
 			atomErrors = append(atomErrors, "Missing mandatory field: priority")
@@ -289,9 +358,24 @@ func runLint(dir string) (string, error) {
 		}
 	}
 
-	if len(errors) > 0 {
-		return strings.Join(errors, "\n"), fmt.Errorf("linting failed")
+	for _, sl := range explorer.SpecLinks {
+		if note, dep := deprecatedNote(sl.AtomID); dep {
+			warnings = append(warnings, fmt.Sprintf("  - %s:%d @spec-link to DEPRECATED atom [[%s]]: %s", sl.FilePath, sl.Line, sl.AtomID, note))
+		}
+	}
+	for _, tl := range explorer.TestLinks {
+		if note, dep := deprecatedNote(tl.AtomID); dep {
+			warnings = append(warnings, fmt.Sprintf("  - %s:%d @test-link to DEPRECATED atom [[%s]]: %s", tl.TestFile, tl.Line, tl.AtomID, note))
+		}
+	}
+	if len(warnings) > 0 {
+		sort.Strings(warnings)
+		warnings = append([]string{"[WARNINGS: links to DEPRECATED atoms]"}, warnings...)
 	}
 
-	return "", nil
+	if len(errors) > 0 {
+		return strings.Join(append(errors, warnings...), "\n"), fmt.Errorf("linting failed")
+	}
+
+	return strings.Join(warnings, "\n"), nil
 }

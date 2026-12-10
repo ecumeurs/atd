@@ -25,7 +25,8 @@ Expose the structural linting capability of the ATD toolkit via the Model Contex
     - `docs` (optional): Path to the documentation directory to validate. Defaults to the configured docs path.
 - **Outputs**:
     - Returns a success message if all atoms pass.
-    - Returns a detailed list of linting errors (missing fields, invalid enums, broken links, references to outside documents) if any atom fails validation.
+    - Returns warnings, without failing, for any `parents`/`dependents` entry or `@spec-link`/`@test-link` tag that still names a `DEPRECATED` atom.
+    - Returns a detailed list of linting errors (missing fields, invalid enums including unknown `status` values, broken links, unresolved or cyclic `superseded_by` chains, references to outside documents) if any atom fails validation.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Implementation:** `scripts/cmd/atd/cmd/mcp_tools.go`

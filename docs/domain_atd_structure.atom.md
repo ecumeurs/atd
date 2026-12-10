@@ -18,6 +18,7 @@ dependents:
   - [[rule_atd_governance_graph_isolation]]
   - [[rule_atd_naming_convention]]
   - [[rule_webui_health_classification]]
+  - [[specification_atd_atom_retirement]]
 layer: BUSINESS
 ---
 
@@ -36,7 +37,7 @@ Every ATD must be a Markdown file with a strict YAML frontmatter and specific Ma
 - `domain`: Optional grouping for large multi-domain projects (e.g., `core`, `extension`, `ui`).
 - `layer`: Documentation hierarchy: `CUSTOMER`, `ARCHITECTURE`, or `IMPLEMENTATION`. Named `layer` (not `domain`) to avoid collision with the `DOMAIN` type.
 - `version`: Document version (e.g., `1.0`).
-- `status`: `DRAFT`, `REVIEW`, or `STABLE`.
+- `status`: `DRAFT`, `REVIEW`, `STABLE`, or `DEPRECATED` (retired; an optional `superseded_by` field names its replacement).
 - `priority`: Numeric importance level, integer 1 (low) to 5 (highest).
 - `tags`: List of relevant keywords.
 - `parents`: List of parent atom IDs in `[[id]]` format.

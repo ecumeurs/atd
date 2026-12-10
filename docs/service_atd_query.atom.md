@@ -19,6 +19,7 @@ To search ATD atoms by frontmatter field values, enabling quick filtering by id,
 
 ## THE RULE / LOGIC
 - **Search Capability**: Extracts YAML frontmatter from each `.atom.md` file and matches the specified field against the search term (case-insensitive substring or regex).
+- **Deprecated Atoms**: Atoms whose `status` is `DEPRECATED` are left out of the results unless the searched field is `status` or `id`, so `--field status --search DEPRECATED` lists them.
 - **Paths Only Mode**: If `--paths-only` or `-p` is provided, the command returns only a JSON array of strings (the absolute file paths) instead of full atom objects.
 
 ## TECHNICAL INTERFACE (The Bridge)

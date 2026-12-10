@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"atd-tools/config"
+	"atd-tools/pkg/atom"
+	"atd-tools/pkg/exploration"
 	"atd-tools/pkg/testutil"
 )
 
@@ -599,5 +601,35 @@ func TestGenerateReport_IDCanonicalization(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), nonsense) {
 		t.Errorf("expected error to name the input id %q, got: %v", nonsense, err)
+	}
+}
+
+// @test-link [[specification_atd_atom_retirement]]
+func TestCheckFlagsLinksToDeprecatedAtoms(t *testing.T) {
+	e := &exploration.Explorer{
+		Graph: &exploration.DependencyGraph{Atoms: map[string]*atom.AtomData{
+			"rule_old":     {ID: "rule_old", Status: "DEPRECATED", SupersededBy: "rule_new"},
+			"rule_retired": {ID: "rule_retired", Status: "DEPRECATED"},
+			"rule_new":     {ID: "rule_new", Status: "STABLE"},
+		}},
+		SpecLinks: []exploration.SpecLink{{AtomID: "rule_old", FilePath: "a.go", Line: 3}, {AtomID: "rule_new", FilePath: "b.go", Line: 3}},
+		TestLinks: []exploration.TestLink{{AtomID: "rule_new", TestFile: "b_test.go", Line: 3}},
+	}
+	report, err := buildCoverageReport("full", []string{"rule_old", "rule_retired", "rule_new"}, e, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"rule_old": "DEPRECATED", "rule_retired": "DEPRECATED", "rule_new": "OK"}
+	for _, row := range report.Rows {
+		if row.Status != want[row.AtomID] {
+			t.Errorf("%s: status %s, want %s", row.AtomID, row.Status, want[row.AtomID])
+		}
+	}
+	out := formatCheckReport(report)
+	if !strings.Contains(out, "[rule_old]: 1 @spec-link, 0 @test-link still point here; superseded by [[rule_new]]") {
+		t.Errorf("expected a warning naming the replacement, got:\n%s", out)
+	}
+	if strings.Contains(out, "[rule_retired]:") {
+		t.Errorf("a DEPRECATED atom with no links must not be warned about, got:\n%s", out)
 	}
 }

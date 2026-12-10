@@ -88,7 +88,8 @@ dependents:
 | `type` | ✅ | Enum (see §1.3) | Categorization of the atom's role. |
 | `layer` | ✅ | `BUSINESS` / `ARCHITECTURE` / `IMPLEMENTATION` | Which layer of the documentation hierarchy this atom belongs to (see §1.4). |
 | `version` | ✅ | Semver (`1.0`) | Document version (currently advisory, see ISS-009). |
-| `status` | ✅ | `DRAFT` / `REVIEW` / `STABLE` | Maturity level. |
+| `status` | ✅ | `DRAFT` / `REVIEW` / `STABLE` / `DEPRECATED` | Maturity level; `DEPRECATED` marks a retired atom (see §1.6). Any other value fails `atd lint`. |
+| `superseded_by` | ❌ | `[[atom_id]]` | Set on a `DEPRECATED` atom: the atom that replaces it. Must resolve, and following it must end at a non-`DEPRECATED` atom without a cycle. |
 | `priority` | ✅ | Integer `1`–`5` | Importance level. `1` = low priority, `5` = highest priority. |
 | `tags` | ✅ | YAML list | Free-form keywords for search. |
 | `parents` | ✅ | `[[atom_id]]` list | Upward dependency links. |
@@ -169,7 +170,7 @@ Atoms are grouped into **13 consolidated types** across three functional familie
     - **`VISION`**: What the project is *meant to become* — its scope and philosophy, with room for legitimate evolution. It MUST be read whenever a `BUSINESS` layer atom is added or updated. It prevents adding atoms that fall outside the project's intended purview (scope-creep protection).
     - **`CONTRACT`**: What the project *currently guarantees* to anything outside it — a versioned, semver-style surface, analogous to a public API contract. It is not an enumeration of every `BUSINESS` atom; most atoms are internal detail the contract never tracks. It MUST be read whenever a change touches an atom the Contract Surface Grid below classifies as surface.
 3. **Contract Surface Grid** — whether a change to an atom requires touching `CONTRACT` is decided by reading the atom's existing fields, not by any new relationship:
-    - **Status gate**: only `STABLE` atoms are eligible. `DRAFT`/`REVIEW` atoms are pre-guarantee — changing or removing them never touches `CONTRACT`.
+    - **Status gate**: only `STABLE` atoms are eligible. `DRAFT`/`REVIEW` atoms are pre-guarantee — changing or removing them never touches `CONTRACT`. Moving a `STABLE` atom to `DEPRECATED` counts as removing it.
     - **Layer gate**: only `BUSINESS`/`ARCHITECTURE` atoms are eligible. `IMPLEMENTATION` atoms (`MECHANIC`) are always internal and free to change as long as the guarantee above them still holds.
     - **Family/Type default** (per the families in §1.3):
 
@@ -183,7 +184,7 @@ Atoms are grouped into **13 consolidated types** across three functional familie
       | Logic | `RULE` at `ARCHITECTURE` layer, `DOMAIN` | No |
       | Governance | `CONTRACT`, `VISION` | Excluded (self) |
 4. **Change classification** for a surface atom:
-    - **Removed, or altered such that a prior guarantee no longer holds** → breaking → `CONTRACT`'s `version` MUST take a MAJOR bump in the same change, with explicit human confirmation.
+    - **Removed, deprecated (`STABLE` → `DEPRECATED`), or altered such that a prior guarantee no longer holds** → breaking → `CONTRACT`'s `version` MUST take a MAJOR bump in the same change, with explicit human confirmation. Deprecation is the breaking step: the later commit that deletes the file changes nothing more.
     - **Newly promoted to `STABLE`, entering the surface for the first time** → additive → `CONTRACT`'s `version` takes a MINOR bump in the same change.
     - Anything the grid marks not-surface, or still `DRAFT`/`REVIEW` → `CONTRACT` is untouched.
 5. **Overrides**: a breaking or additive surface change landing without the corresponding `CONTRACT` bump is a governance violation — reject it, or bump `CONTRACT` in the same change. Same principle for `VISION`: a `BUSINESS` atom outside its stated scope requires `VISION` to be updated to match, never silently allowed through.
@@ -336,7 +337,7 @@ Once the ATD base is established, atoms and code co-evolve through recurring sta
 Atoms move through maturity levels as they are refined:
 
 ```
-DRAFT ──► REVIEW ──► STABLE ──► (DEPRECATED) ──► (ARCHIVED)
+DRAFT ──► REVIEW ──► STABLE ──► DEPRECATED ──► (file deleted)
   │          │          │
   └──────────┴──────────┘  (can demote if spec changes)
 ```
@@ -344,7 +345,19 @@ DRAFT ──► REVIEW ──► STABLE ──► (DEPRECATED) ──► (ARCHIV
 - **DRAFT:** Initial ideas, brainstorming artifacts, early specs. Low validation overhead.
 - **REVIEW:** Ready for peer or stakeholder validation. Subject to audit checks.
 - **STABLE:** Approved and enforced. Code must comply. Changes require impact analysis.
-- **DEPRECATED / ARCHIVED:** End-of-life (see ISS-033).
+- **DEPRECATED:** Retired. Atoms describe what is true now (`VISION` excepted), so an atom whose rule no longer holds is retired; an atom at any status may be deprecated. There is no `ARCHIVED` status: git history is the archive.
+
+#### Retiring an Atom
+
+Retirement takes two commits:
+
+1. **Deprecate.** Set `status: DEPRECATED` and, when another atom replaces it, `superseded_by: [[replacement_id]]`. Move `@spec-link`/`@test-link` tags and `parents:` entries that should survive to the replacement, then commit. A `STABLE` atom on the contract surface takes the `CONTRACT` MAJOR bump in this commit (§1.4).
+2. **Delete.** Remove the file in the next natural commit, once nothing links to it.
+
+Between the two commits:
+- `atd lint` warns, without failing, on every `parents:`/`dependents:` entry and every `@spec-link`/`@test-link` tag that still points at the `DEPRECATED` atom, naming the live replacement when `superseded_by` leads to one. `atd check` marks the atom's row `DEPRECATED` and warns when code or tests still link to it.
+- `atd search`, `atd query` and their MCP tools leave `DEPRECATED` atoms out. `atd query` includes them when it filters on `status` or `id` (`--field status --search DEPRECATED` lists them).
+- `atd stats` and the WebUI stats count `DEPRECATED` atoms in a separate figure and leave them out of every other one.
 
 > **Layer-specific governance:** `BUSINESS` layer atoms at `STABLE` require heavy human sign-off to modify. `ARCHITECTURE` atoms require impact analysis. `IMPLEMENTATION` atoms can be updated more freely as code evolves.
 
@@ -407,7 +420,7 @@ These tools NEVER call an LLM. They are safe, cheap, and fast.
 | `search` | string | ✅ | Value to match (case-insensitive substring). |
 | `field` | string | ❌ | Frontmatter field to search (e.g., `type`, `status`, `id`, `layer`, `tags`). Omit to search all fields. |
 
-**Output:** JSON array of matching atoms with full frontmatter.
+**Output:** JSON array of matching atoms with full frontmatter. `DEPRECATED` atoms are left out unless `field` is `status` or `id`.
 
 **When to use:** During **Plan** stage to find existing atoms before creating new ones, or to locate all atoms matching a criteria.
 
@@ -489,7 +502,7 @@ These tools NEVER call an LLM. They are safe, cheap, and fast.
 
 #### `atd_stats`
 
-**Purpose:** Produce quantitative documentation health metrics: total atoms, atoms by type, status, domain, coverage ratio, and orphan count.
+**Purpose:** Produce quantitative documentation health metrics: total atoms, atoms by type, status, domain, coverage ratio, and orphan count. `DEPRECATED` atoms are counted in `deprecated_atoms` and left out of every other figure.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -514,7 +527,7 @@ These tools NEVER call an LLM. They are safe, cheap, and fast.
 | `target` | string | ❌ | Target commit/ref to compare to (defaults to working tree). |
 | `semantic` | boolean | ❌ | Add LLM compliance check per `@spec-link` link. Returns PASS/FAIL per link. **Uses LLM — consumes tokens.** |
 
-**Output:** Structured coverage report with impl/test link status per atom. With `semantic:true`, each impl link also gets a PASS/FAIL compliance verdict from the configured LLM.
+**Output:** Structured coverage report with impl/test link status per atom; a `DEPRECATED` atom's row reads `DEPRECATED`, with a warning naming its replacement when code or tests still link to it. With `semantic:true`, each impl link also gets a PASS/FAIL compliance verdict from the configured LLM.
 
 **When to use:** During **Verify** stage (pre-commit or CI). Use without `semantic` for fast structural checks; add `semantic:true` for full spec compliance verification before promoting an atom to `STABLE`.
 
@@ -873,7 +886,7 @@ These issues are already filed and represent known gaps:
 | Ref | Gap | Impact |
 |---|---|---|
 | **ISS-009** | **Version management is ignored.** The `version` field is parsed but never used for conflict resolution or latest-version selection. | Multiple versions of the same atom can silently coexist. |
-| **ISS-010** | **Status has no enforcement.** `DRAFT`, `REVIEW`, `STABLE` are labels without workflow logic. No gated transitions, no stricter validation for `STABLE`. | All atoms are treated equally regardless of maturity. |
+| **ISS-010** | **Status has little enforcement.** `atd lint` rejects unknown values and the tools honour `DEPRECATED` (§1.6), but `DRAFT`, `REVIEW`, `STABLE` are labels without workflow logic. No gated transitions, no stricter validation for `STABLE`. | Live atoms are treated equally regardless of maturity. |
 | **ISS-025** | **Creation produces sparse atoms.** `atd update` only populates `intent`; `parents`, `version`, `logic`, and `expectation` are left empty. | New atoms are incomplete and require manual cleanup. |
 | **ISS-019** | **API atoms lose payload details.** `type: API` atoms created from detailed contracts capture only a subset of the specification. | API documentation is unreliable for contract verification. |
 | **ISS-030** | **No targeted impact analysis.** `atd crawl` returns the entire graph; no `--target` flag for scoped ripple-effect analysis. | Architects cannot quickly assess the blast radius of a change. |
@@ -886,9 +899,7 @@ Beyond the backlog, the following capabilities would round out ATD as a comprehe
 
 #### 3.2.1 Atom Deprecation & Archival
 
-**Problem:** There is no `DEPRECATED` or `ARCHIVED` status. When a feature is removed, the corresponding atom lingers as `STABLE` with no formal lifecycle end.
-
-**Recommendation:** Add `DEPRECATED` and `ARCHIVED` statuses. `DEPRECATED` atoms should trigger warnings in `atd audit` if code still links to them. `ARCHIVED` atoms should be excluded from all tool outputs unless explicitly queried.
+**Addressed.** `DEPRECATED` is an official status with an optional `superseded_by` field, and retirement is a two-commit procedure ending in file deletion (§1.6). There is no `ARCHIVED` status: git history is the archive.
 
 #### 3.2.2 Change History / Changelog per Atom
 
@@ -939,7 +950,7 @@ Beyond the backlog, the following capabilities would round out ATD as a comprehe
 | Cold-start + audit via MCP (ISS-031) | High — unblocks MCP-only workflows | Medium | **P0** |
 | Targeted impact analysis (ISS-030) | High — unblocks Architect mode | Low | **P0** |
 | Status enforcement (ISS-010) | High — governance foundation | Medium | **P1** |
-| Atom deprecation (§3.2.1) | Medium — lifecycle completeness | Low | **P1** |
+| Atom deprecation (§3.2.1) | Done | — | — |
 | Batch operations (§3.2.5) | Medium — MCP efficiency | Medium | **P1** |
 | Change history sidecar (§3.2.2) | Medium — audit trail | Medium | **P2** |
 | Type-specific templates (§3.2.7) | Medium — atom quality | Low | **P2** |

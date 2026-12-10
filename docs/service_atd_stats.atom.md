@@ -19,6 +19,7 @@ To provide a quantitative overview of documentation health and coverage metrics 
 
 ## THE RULE / LOGIC
 Analyzes all ATD atoms in the project to compute:
+- Deprecated count (`deprecated_atoms`): atoms whose `status` is `DEPRECATED`. These atoms are left out of every figure below.
 - Total atom count.
 - Breakdown by `type` (e.g., MECHANIC, SERVICE, DOMAIN).
 - Breakdown by `status` (DRAFT, REVIEW, STABLE).

@@ -115,6 +115,7 @@ func RegisterMCPTools(r *mcp.Registry) {
 		Name: "atd_query",
 		Description: `Search ATD atoms by frontmatter field value (e.g. type, status, id, layer, tags).
 Use during PLAN stage to find existing atoms before creating new ones, or to locate all atoms matching a criteria (e.g. all STABLE atoms, all RULE types, atoms tagged 'auth').
+DEPRECATED atoms are skipped unless field is 'status' or 'id' (field=status, search=DEPRECATED lists them).
 Returns a JSON array of matching atoms with full frontmatter.`,
 		InputSchema: map[string]any{
 			"type": "object",
@@ -276,6 +277,7 @@ Use during cold-start PLAN stage to prioritize which files to document first.`,
 	r.Register(mcp.Tool{
 		Name: "atd_stats",
 		Description: `Produce quantitative documentation health metrics: total atoms, atoms by type/status/layer, @spec-link coverage ratio, and orphan count.
+DEPRECATED atoms are counted separately (deprecated_atoms) and left out of every other figure.
 Use during VERIFY stage to assess overall documentation quality, or in CI to generate health badges.`,
 		InputSchema: map[string]any{
 			"type": "object",
@@ -458,7 +460,8 @@ Defaults to indexing the entire project ('all' mode) using the .atd configuratio
 		Description: `Search the project semantically or by keyword.
 Semantic mode (query): embeds the query via Nomic and finds the most similar code/doc chunks by cosine similarity. Requires a built index (run atd_index first).
 Keyword mode (grep): literal string search across all project files.
-Use during PLAN stage to find related code or atoms by meaning, or to locate implementations when atom IDs are unknown.`,
+Use during PLAN stage to find related code or atoms by meaning, or to locate implementations when atom IDs are unknown.
+DEPRECATED atoms are left out of results; use atd_query (field=status, search=DEPRECATED) to list them.`,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -628,8 +631,9 @@ Use 'task'+'model' to reassign which LLM model handles a specific task type (e.g
 	r.Register(mcp.Tool{
 		Name: "atd_lint",
 		Description: `Perform fast, deterministic structural validation on all ATD atoms (no LLM, no tokens).
-Catches: missing mandatory fields, malformed [[id]] references, broken parent/dependent links, empty H2 sections,
+Catches: missing mandatory fields, invalid status values, unresolved or cyclic superseded_by chains, malformed [[id]] references, broken parent/dependent links, empty H2 sections,
 and outside-document references (markdown links, URLs, prose [[id]] links to atoms outside parents/dependents, doc path or § citations).
+Warns, without failing, on parent/dependent links and @spec-link/@test-link tags that still point at a DEPRECATED atom, naming its replacement.
 Use during VERIFY stage as a cheap first-pass before running the heavier atd_audit.`,
 		InputSchema: map[string]any{
 			"type":       "object",

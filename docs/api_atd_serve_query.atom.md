@@ -25,6 +25,7 @@ This atom describes the JSON schema and functionality as exposed to the MCP clie
 ## THE RULE / LOGIC
 - **JSON-RPC Method**: `tools/call` with name `atd_query`.
 - **Endpoint Responsibility**: Acts as a bridge between the MCP protocol and the internal ATD CLI functionality.
+- **Deprecated Atoms**: `DEPRECATED` atoms are left out of the results unless `field` is `status` or `id` (`field=status`, `search=DEPRECATED` lists them).
 - **Paths Only Mode**: If `paths_only` is true, the response is a JSON array of strings containing absolute file paths.
 
 ## TECHNICAL INTERFACE (The Bridge)

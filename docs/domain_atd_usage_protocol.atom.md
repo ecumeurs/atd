@@ -10,6 +10,7 @@ parents:
   - [[domain_atd_philosophy]]
   - [[domain_atd_structure]]
 dependents:
+  - [[specification_atd_atom_retirement]]
   - [[usage_atd_use_case_auditing]]
   - [[usage_atd_use_case_code_sync]]
   - [[usage_atd_use_case_cold_start]]

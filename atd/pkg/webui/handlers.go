@@ -347,12 +347,18 @@ func (s *Server) handleStats(c *gin.Context) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
-	var total, covered, tested, orphans int
+	var total, covered, tested, orphans, deprecated int
 	var byLayer = map[string]int{"BUSINESS": 0, "ARCHITECTURE": 0, "IMPLEMENTATION": 0, "UNKNOWN": 0}
 	var byStatus = map[string]int{"DRAFT": 0, "REVIEW": 0, "STABLE": 0, "UNKNOWN": 0}
 
 	if s.explorer.Graph != nil {
 		for _, node := range s.explorer.Graph.Atoms {
+			// Retired atoms are counted apart from every other figure.
+			// @spec-link [[specification_atd_atom_retirement]]
+			if atom.IsDeprecated(node.Status) {
+				deprecated++
+				continue
+			}
 			total++
 			if len(node.Implementations) > 0 {
 				covered++
@@ -382,6 +388,7 @@ func (s *Server) handleStats(c *gin.Context) {
 		"SpecCoverage": covered,
 		"TestCoverage": tested,
 		"Orphans":      orphans,
+		"Deprecated":   deprecated,
 		"ByLayer":      byLayer,
 		"ByStatus":     byStatus,
 	})

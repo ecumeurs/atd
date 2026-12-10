@@ -24,8 +24,11 @@ Perform a fast, deterministic structural validation across all ATD atoms in a do
 - **Enum Validation**:
     - `layer` must be one of: `BUSINESS`, `ARCHITECTURE`, `IMPLEMENTATION`.
     - `priority` must be one of: `1`, `2`, `3`, `4`, `5`, `CORE`.
+    - `status` must be one of: `DRAFT`, `REVIEW`, `STABLE`, `DEPRECATED` (case-insensitive).
 - **Mandatory Sections**: Verifies non-empty content for `## INTENT`, `## THE RULE / LOGIC`, `## TECHNICAL INTERFACE`, and `## EXPECTATION`.
 - **Reference Integrity**: Verifies that all IDs listed in `parents` and `dependents` exist within the scanned set of atoms.
+- **Supersession**: A `superseded_by` value must name an existing atom other than the atom itself, and following the `superseded_by` chain must reach a non-`DEPRECATED` atom without a cycle. A missing target, a self-reference, a cycle, or a chain ending at a `DEPRECATED` atom with no successor is an error.
+- **Deprecated Links**: Every `parents`/`dependents` entry of a non-`DEPRECATED` atom and every `@spec-link`/`@test-link` tag that names a `DEPRECATED` atom is reported under `[WARNINGS: links to DEPRECATED atoms]`, naming the first live atom on its `superseded_by` chain or saying no replacement is named. Warnings do not fail the lint.
 - **Governance Isolation**: `CONTRACT`/`VISION` atoms sit outside the ancestry graph. Flags a governance atom that declares a non-empty `parents` or `dependents`, and flags any atom that names a governance atom in either of its own link fields.
 - **Project Governance**: Flags more than one `CONTRACT` or `VISION` atom, and — once the corpus holds at least one `BUSINESS`-layer atom — a missing one.
 - **Self-Sufficiency**: An atom may link out only through its structural edges — `parents`, `dependents`, and `@spec-link`/`@test-link` tags. Flags, per atom and once per distinct reference:
@@ -48,4 +51,6 @@ Perform a fast, deterministic structural validation across all ATD atoms in a do
 - Running `atd lint` on a directory where a `CONTRACT` or `VISION` atom declares any `parents` or `dependents` returns an error naming the offending references.
 - Running `atd lint` on a directory where an atom's body contains a markdown link, a prose URL, a prose `[[id]]` naming an atom outside its `parents`/`dependents`, or a document citation (a document path with a directory component, or a document followed by a `§` marker) returns an error naming each reference.
 - Running `atd lint` on an atom whose prose names only its own parents/dependents, or whose `[[id]]` and URLs appear only inside code spans or fenced blocks, reports no self-sufficiency error.
+- Running `atd lint` on a directory with an atom whose `status` is outside `DRAFT`/`REVIEW`/`STABLE`/`DEPRECATED`, or whose `superseded_by` names a missing atom, itself, a cycle, or a chain ending at a `DEPRECATED` atom with no successor, returns a non-zero exit code naming the error.
+- Running `atd lint` on a directory where a live atom's `parents` or a `@spec-link` names a `DEPRECATED` atom prints a warning naming the replacement and exits 0.
 - Running `atd lint` on a fully compliant documentation directory returns "All atoms passed structural validation." and exit code 0.

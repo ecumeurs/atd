@@ -699,3 +699,10 @@ ATD is your **project's foundation**—not just documentation, but a living syst
 When ATD and code are in sync, development is **predictable, verifiable, and maintainable**. When they're out of sync, you have **immediate visibility** into what's broken and why.
 
 **Start every feature with ATD, link every implementation with @spec-link, and you'll have a project that scales gracefully with confidence.**
+
+## Declared intent
+
+This project records its declared intent with ATD: atoms in
+`docs/*.atom.md`, linked from code by `@spec-link` / `@test-link`, managed
+with the `atd` tool. `documentalist` owns it; leaders gate every change
+through it (skill `intent-gating-protocol`).

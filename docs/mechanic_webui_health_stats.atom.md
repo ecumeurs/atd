@@ -18,7 +18,7 @@ version: 1.0
 Compute and assemble project documentation health metrics.
 
 ## THE RULE / LOGIC
-Compute total atoms, coverage metrics and orphan counts directly from the memory map.
+Compute total atoms, coverage metrics and orphan counts directly from the memory map. Atoms whose `status` is `DEPRECATED` are counted only in a separate `Deprecated` figure and skipped for every other count.
 
 ## TECHNICAL INTERFACE
 

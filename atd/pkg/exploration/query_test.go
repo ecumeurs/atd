@@ -7,6 +7,7 @@ package exploration
 
 import (
 	"sort"
+	"strings"
 	"testing"
 
 	"atd-tools/pkg/atom"
@@ -83,4 +84,32 @@ func TestQuery(t *testing.T) {
 			t.Errorf("expected no matches, got %v", got)
 		}
 	})
+}
+
+// @test-link [[specification_atd_atom_retirement]]
+func TestQuerySkipsDeprecatedByDefault(t *testing.T) {
+	e := &Explorer{Graph: &DependencyGraph{Atoms: map[string]*atom.AtomData{
+		"zz_live": {ID: "zz_live", Status: "STABLE", Type: "RULE", Tags: []string{"zzdep"}},
+		"zz_old":  {ID: "zz_old", Status: "DEPRECATED", Type: "RULE", Tags: []string{"zzdep"}},
+	}}}
+	cases := []struct {
+		field, search string
+		want          []string
+	}{
+		{"", "zzdep", []string{"zz_live"}},
+		{"type", "RULE", []string{"zz_live"}},
+		{"tags", "zzdep", []string{"zz_live"}},
+		{"status", "DEPRECATED", []string{"zz_old"}},
+		{"id", "zz_old", []string{"zz_old"}},
+	}
+	for _, tc := range cases {
+		var got []string
+		for _, m := range e.Query(tc.field, tc.search) {
+			got = append(got, m.ID)
+		}
+		sort.Strings(got)
+		if strings.Join(got, ",") != strings.Join(tc.want, ",") {
+			t.Errorf("Query(%q, %q) = %v, want %v", tc.field, tc.search, got, tc.want)
+		}
+	}
 }
