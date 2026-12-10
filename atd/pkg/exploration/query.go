@@ -9,7 +9,16 @@ func (e *Explorer) Query(field, search string) []*atom.AtomData {
 	var matches []*atom.AtomData
 	search = strings.ToLower(search)
 
+	// DEPRECATED atoms are skipped unless the query filters on status (asking
+	// for them by name) or is an id lookup.
+	// @spec-link [[specification_atd_atom_retirement]]
+	f := strings.ToLower(field)
+	includeDeprecated := f == "status" || f == "id"
+
 	for _, a := range e.Graph.Atoms {
+		if !includeDeprecated && atom.IsDeprecated(a.Status) {
+			continue
+		}
 		match := false
 		if field == "" {
 			if strings.Contains(strings.ToLower(a.ID), search) ||

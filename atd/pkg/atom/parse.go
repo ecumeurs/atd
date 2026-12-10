@@ -52,6 +52,8 @@ type AtomData struct {
 	HumanName   string   `json:"human_name"`
 	Type        string   `json:"type"`
 	Status      string   `json:"status"`
+	// SupersededBy names the atom that replaces a DEPRECATED one (optional).
+	SupersededBy string  `json:"superseded_by,omitempty"`
 	Priority    string   `json:"priority"`
 	Layer       string   `json:"layer"`
 	Tags        []string `json:"tags"`
@@ -132,6 +134,12 @@ func Parse(path string) (AtomData, error) {
 			if strings.HasPrefix(line, "status:") {
 				data.Status = stripQuotes(strings.TrimPrefix(line, "status:"))
 				inParents = false
+				continue
+			}
+			if strings.HasPrefix(line, "superseded_by:") {
+				data.SupersededBy = strings.TrimSpace(strings.Trim(stripQuotes(strings.TrimPrefix(line, "superseded_by:")), "[]"))
+				inParents = false
+				inDependents = false
 				continue
 			}
 			if strings.HasPrefix(line, "priority:") {

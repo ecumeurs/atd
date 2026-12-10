@@ -1,5 +1,6 @@
 {
   "total_atoms": 9,
+  "deprecated_atoms": 0,
   "by_type": {
     "API": 1,
     "CONTRACT": 1,

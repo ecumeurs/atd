@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"atd-tools/config"
+	"atd-tools/pkg/atom"
 	"atd-tools/pkg/cosine"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/store"
@@ -172,6 +173,9 @@ func GrepSearchWithConfig(keyword, root, projectName string, cfg *config.Config)
 		if err != nil { return nil }
 
 		if strings.Contains(string(content), keyword) {
+			if strings.HasSuffix(path, ".atom.md") && atom.FileIsDeprecated(path) {
+				return nil
+			}
 			rel, _ := filepath.Rel(root, path)
 			results = append(results, SearchResult{
 				FilePath:  rel,
@@ -231,8 +235,21 @@ func SemanticSearch(query, dbPath string, limit int, scope, projectName string) 
 	}
 
 	var results []SearchResult
+	// DEPRECATED atoms are retired: their chunks are left out of results.
+	// @spec-link [[specification_atd_atom_retirement]]
+	deprecated := map[string]bool{}
 	for _, entry := range entries {
 		isAtom := strings.HasSuffix(entry.AtomPath, ".atom.md")
+		if isAtom {
+			dep, seen := deprecated[entry.AtomPath]
+			if !seen {
+				dep = atom.FileIsDeprecated(entry.AtomPath)
+				deprecated[entry.AtomPath] = dep
+			}
+			if dep {
+				continue
+			}
+		}
 		switch scope {
 		case "code":
 			if isAtom {

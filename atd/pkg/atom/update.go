@@ -119,6 +119,9 @@ func Update(opts UpdateOptions) (string, error) {
 			if key == "id" {
 				newID = val
 			}
+			if key == "status" && !IsKnownStatus(val) {
+				return "", fmt.Errorf("invalid status %q: expected one of %s", val, strings.Join(KnownStatuses, ", "))
+			}
 		}
 	}
 

@@ -16,7 +16,10 @@ import (
 )
 
 type StatsReport struct {
-	TotalAtoms             int            `json:"total_atoms"`
+	TotalAtoms int `json:"total_atoms"`
+	// DeprecatedAtoms counts retired atoms; they are left out of every other
+	// figure in the report.
+	DeprecatedAtoms        int            `json:"deprecated_atoms"`
 	ByType                 map[string]int `json:"by_type"`
 	ByStatus               map[string]int `json:"by_status"`
 	ByLayer                map[string]int `json:"by_layer"`
@@ -31,7 +34,8 @@ type StatsReport struct {
 var statsCmd = &cobra.Command{
 	Use:   "stats",
 	Short: "Generate quantitative documentation health metrics",
-	Long:  `Generate quantitative documentation health metrics including total atoms, breakdown by type, status, domain, coverage ratio, and orphan count.`,
+	Long: `Generate quantitative documentation health metrics including total atoms, breakdown by type, status, domain, coverage ratio, and orphan count.
+DEPRECATED atoms are counted separately (deprecated_atoms) and left out of every other figure.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		srcPath, _ := cmd.Flags().GetString("src")
 		docsDir, _ := cmd.Flags().GetString("docs")
@@ -141,6 +145,11 @@ func runStats(srcPath, docsDir string, workspaceFlag bool) (string, error) {
 
 	for id, node := range graph.Atoms {
 		if !isLocalAtom(id, node) {
+			continue
+		}
+		// @spec-link [[specification_atd_atom_retirement]]
+		if atom.IsDeprecated(node.Status) {
+			report.DeprecatedAtoms++
 			continue
 		}
 

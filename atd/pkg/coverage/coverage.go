@@ -2,6 +2,7 @@ package coverage
 
 import (
 	"atd-tools/config"
+	"atd-tools/pkg/atom"
 	"atd-tools/pkg/exploration"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/pipeline"
@@ -23,6 +24,8 @@ type CheckAtomRow struct {
 	Semantic  string `json:"semantic"`
 	Resolution string `json:"resolution,omitempty"`
 	Status    string `json:"status"`
+	// SupersededBy names the replacement of a DEPRECATED atom, when known.
+	SupersededBy string `json:"superseded_by,omitempty"`
 }
 
 type CheckSummary struct {
@@ -166,6 +169,11 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 			row.Status = "NO_TESTS"
 		default:
 			row.Status = "OK"
+		}
+		// @spec-link [[specification_atd_atom_retirement]]
+		if node, ok := explorer.Graph.Atoms[id]; ok && atom.IsDeprecated(node.Status) {
+			row.Status = "DEPRECATED"
+			row.SupersededBy = node.SupersededBy
 		}
 
 		if semantic && len(implLinks) > 0 {
@@ -348,6 +356,22 @@ func formatCheckReport(r *CheckReport) string {
 			r.Summary.SemanticPass, r.Summary.SemanticFail))
 	}
 	sb.WriteString("\n")
+
+	hasDeprecated := false
+	for _, row := range r.Rows {
+		if row.Status != "DEPRECATED" || row.ImplLinks+row.TestLinks == 0 {
+			continue
+		}
+		if !hasDeprecated {
+			sb.WriteString("\n--- WARNING: links to DEPRECATED atoms ---\n")
+			hasDeprecated = true
+		}
+		replacement := "no replacement named"
+		if row.SupersededBy != "" {
+			replacement = "superseded by [[" + row.SupersededBy + "]]"
+		}
+		sb.WriteString(fmt.Sprintf("[%s]: %d @spec-link, %d @test-link still point here; %s\n", row.AtomID, row.ImplLinks, row.TestLinks, replacement))
+	}
 
 	hasFailures := false
 	for _, row := range r.Rows {

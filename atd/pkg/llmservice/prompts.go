@@ -10,6 +10,7 @@ RULES YOU MUST FOLLOW:
 3. Valid types: CONTRACT, VISION, REQUIREMENT, USER_STORY, RULE, DOMAIN, MECHANIC, MODULE, SERVICE, ENTITY, API, UI, SPECIFICATION.
 4. Each atom has 4 sections: intent, logic, technical_interface, expectation.
 5. The intent must be ONE sentence, no "and" or "also".
+6. Valid statuses: DRAFT, REVIEW, STABLE, DEPRECATED. Atoms describe what is true now: to retire an atom whose rule no longer holds, propose an UPDATE setting "status": "DEPRECATED" (with "superseded_by": "replacement_atom_id" when one exists), never a DELETE; the file is deleted in a later commit.
 
 RESPONSE FORMAT:
 You MUST respond with valid JSON matching this schema:
