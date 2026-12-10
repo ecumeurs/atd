@@ -58,12 +58,17 @@ type SupersessionLookup func(id string) (status, supersededBy string, ok bool)
 // ResolveSuccessor follows the superseded_by chain starting at the atom start
 // names and returns the first live (non-DEPRECATED) atom id on it. It errors
 // when a link names a missing atom, when the chain loops, or when it ends at a
-// DEPRECATED atom that names no successor.
+// DEPRECATED atom that names no successor. A hop into another project
+// ("project:id") ends the walk and is returned as is, for the caller to
+// resolve.
 // @spec-link [[specification_atd_atom_retirement]]
 func ResolveSuccessor(start string, lookup SupersessionLookup) (string, error) {
 	seen := map[string]bool{}
-	id := BareAtomID(start)
+	id := strings.TrimSpace(strings.Trim(strings.TrimSpace(start), "[]"))
 	for {
+		if strings.Contains(id, ":") {
+			return id, nil
+		}
 		if seen[id] {
 			return "", fmt.Errorf("superseded_by cycle through [[%s]]", id)
 		}
@@ -78,6 +83,6 @@ func ResolveSuccessor(start string, lookup SupersessionLookup) (string, error) {
 		if strings.TrimSpace(next) == "" {
 			return "", fmt.Errorf("superseded_by chain ends at DEPRECATED atom [[%s]], which names no successor", id)
 		}
-		id = BareAtomID(next)
+		id = strings.TrimSpace(strings.Trim(strings.TrimSpace(next), "[]"))
 	}
 }

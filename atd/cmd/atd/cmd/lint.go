@@ -139,7 +139,10 @@ func runLint(dir string) (string, error) {
 	// deprecatedNote returns, for a reference to a DEPRECATED local atom, the
 	// warning suffix naming its replacement when known.
 	deprecatedNote := func(ref string) (string, bool) {
-		target, ok := localAtoms[atom.BareAtomID(ref)]
+		if strings.Contains(ref, ":") {
+			return "", false
+		}
+		target, ok := localAtoms[strings.TrimSpace(ref)]
 		if !ok || !atom.IsDeprecated(target.Status) {
 			return "", false
 		}
@@ -185,14 +188,18 @@ func runLint(dir string) (string, error) {
 			atomErrors = append(atomErrors, fmt.Sprintf("Invalid status enum: %s (expected one of %s)", a.Status, strings.Join(atom.KnownStatuses, ", ")))
 		}
 		if a.SupersededBy != "" {
-			if strings.Contains(a.SupersededBy, ":") {
-				if _, err := explorer.ResolveAtom(a.SupersededBy); err != nil {
-					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved superseded_by link: [[%s]]", a.SupersededBy))
-				}
-			} else if atom.BareAtomID(a.SupersededBy) == a.ID {
+			if a.SupersededBy == a.ID {
 				atomErrors = append(atomErrors, "superseded_by names the atom itself")
-			} else if _, err := atom.ResolveSuccessor(a.SupersededBy, supersessionLookup); err != nil {
+			} else if end, err := atom.ResolveSuccessor(a.SupersededBy, supersessionLookup); err != nil {
 				atomErrors = append(atomErrors, err.Error())
+			} else if strings.Contains(end, ":") {
+				// Another project's atom: lint checks that it resolves and is
+				// live; its own chain is that project's lint.
+				if target, err := explorer.ResolveAtom(end); err != nil {
+					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved superseded_by link: [[%s]]", end))
+				} else if atom.IsDeprecated(target.Status) {
+					atomErrors = append(atomErrors, fmt.Sprintf("superseded_by chain ends at DEPRECATED atom [[%s]] in another project", end))
+				}
 			}
 		}
 

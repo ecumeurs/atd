@@ -39,6 +39,8 @@ func TestResolveSuccessor(t *testing.T) {
 		"dep_ghost": {"DEPRECATED", "ghost"},
 		"cyc_a":     {"DEPRECATED", "cyc_b"},
 		"cyc_b":     {"DEPRECATED", "cyc_a"},
+		"dep_xproj": {"DEPRECATED", "other:rule_c"},
+		"rule_c":    {"DEPRECATED", ""},
 	}
 	lookup := func(id string) (string, string, bool) {
 		a, ok := atoms[id]
@@ -56,6 +58,8 @@ func TestResolveSuccessor(t *testing.T) {
 		{"dep_ghost", "", "missing atom: [[ghost]]"},
 		{"ghost", "", "missing atom: [[ghost]]"},
 		{"cyc_a", "", "cycle"},
+		{"dep_xproj", "other:rule_c", ""},
+		{"[[other:rule_x]]", "other:rule_x", ""},
 	}
 	for _, tc := range cases {
 		got, err := ResolveSuccessor(tc.start, lookup)
