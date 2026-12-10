@@ -25,6 +25,7 @@ Exposes the ATD project health metrics to MCP clients (such as IDEs or AI agents
 ## THE RULE / LOGIC
 - **JSON-RPC Method**: `tools/call` with name `atd_stats`.
 - **Logic**: Invokes the internal `runStats` function which crawls atoms and source code to aggregate metrics.
+- **Deprecated Atoms**: `DEPRECATED` atoms are counted in `deprecated_atoms` and left out of every other figure.
 
 ## TECHNICAL INTERFACE (The Bridge)
 ### Description
@@ -55,4 +56,4 @@ Produce quantitative documentation health metrics: total atoms, atoms by type, s
 None
 
 ## EXPECTATION (For Testing)
-Returns a JSON-RPC response containing a `StatsReport` object with `total_atoms`, `by_type`, `by_status`, `by_domain`, `coverage_ratio`, and `orphan_count`.
+Returns a JSON-RPC response containing a `StatsReport` object with `total_atoms`, `deprecated_atoms`, `by_type`, `by_status`, `by_domain`, `coverage_ratio`, and `orphan_count`.

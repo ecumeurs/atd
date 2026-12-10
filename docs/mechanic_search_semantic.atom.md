@@ -20,7 +20,8 @@ To describe how `atd search` performs semantic similarity search against the vec
 ## THE RULE / LOGIC
 1. **Query Embedding:** The user's query string is embedded via `ollama.QueryEmbed()` using the `embed` task model (nomic-embed-text). No IDE Agent fallback — Ollama must be available.
 2. **Database Load:** All rows from `atom_index` are loaded from the SQLite database.
-3. **Scope Filtering:** Rows are filtered by `scope` parameter:
+3. **Deprecation Filtering:** Rows from an `.atom.md` file whose current `status` is `DEPRECATED` are dropped.
+   **Scope Filtering:** Rows are filtered by `scope` parameter:
    - `code`: Exclude rows where `file_path` ends with `.atom.md`.
    - `docs`: Include only rows where `file_path` ends with `.atom.md`.
    - `all`: No filtering.
@@ -41,4 +42,5 @@ To describe how `atd search` performs semantic similarity search against the vec
 - `scope=code` must never return `.atom.md` file results.
 - `scope=docs` must only return `.atom.md` file results.
 - Results must be sorted by descending similarity.
+- A `DEPRECATED` atom's chunks never appear in results, in any scope.
 - When `paths_only` is true, the response must contain only unique absolute file paths.

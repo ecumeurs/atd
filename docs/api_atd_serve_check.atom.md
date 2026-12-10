@@ -30,6 +30,7 @@ This atom describes the JSON schema and functionality as exposed to the MCP clie
 - **`full`**: audit the entire project's coverage regardless of what has changed.
 - **`file`**: narrow the check to a specific source file.
 - **`semantic`**: additionally runs an LLM compliance check per impl link — the linked code is compared against the atom specification and returns PASS/FAIL per link. This consumes tokens via the configured LLM provider.
+- **Deprecated atoms**: a `DEPRECATED` atom's row reports status `DEPRECATED`; when code or tests still link to it, the report adds a warning naming its `superseded_by` target, or saying no replacement is named.
 - **CLI counterpart**: the standalone `atd check` CLI command (see `check_coverage.go`) exposes an overlapping but distinct flag set — `--atom` (check one atom's full coverage), `--file`, `--full`, `--semantic`, `--out` (write report to file), and `--docs` (override docs directory). The MCP tool schema below reflects only the arguments accepted by the `atd_check` MCP tool itself.
 
 ## TECHNICAL INTERFACE (The Bridge)
