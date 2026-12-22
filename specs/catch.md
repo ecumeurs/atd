@@ -375,3 +375,36 @@ atd is one binary over one engine. `pkg/exploration` walks the project, parses a
 - I read only tool names, dates and counts from OpenCode's database. The 18 December date may be when sessions were migrated, not when the calls were made.
 
 Nothing in `/home/bastien/work/atd-catch` was changed. The probes are in `/tmp/claude-1001/s/467466434874/scratchpad/p` and can be deleted. The inventory used is `/home/bastien/work/atd-catch/specs/catch.md`; its "MCP unused" line should say "in Claude Code" wherever the owner will read it.
+
+## The owner's decisions
+
+Status: **decided** by the owner, or **proposed** and waiting for an answer.
+
+| # | Part | Decision | Status |
+|---|---|---|---|
+| 1 | Atom, tag and `.atd` formats | Frozen | proposed |
+| 2 | Core commands and the hook | Keep | proposed |
+| 3 | Which atoms count | Change: those under the docs path, in every command | proposed |
+| 4 | MCP server | Drop, on the condition that the agents use only the CLI (2026-12-22) | decided |
+| 5 | Workspaces | Keep, as an important feature: infinite-flow may need it as it grows (2026-12-22) | decided |
+| 6 | Model-backed commands | Keep `map`, `index`, search; drop `audit`, `fix`, `compare`, `congruence`, `reconcile`, `assemble`, `continue` and the IDE fallback | proposed |
+| 7 | Web UI | Drop: working with a coding agent in the terminal replaced it (2026-12-22) | decided |
+| 8 | Renaming an atom reaches every tag | Fix | proposed |
+| 9 | Two Go modules | Merge | proposed |
+| 10 | Heatmap, roadmap, shipped skills, evaluation harness, broken scripts | Drop | proposed |
+| 11 | VS Code extension | Keep: a good option, little used lately (2026-12-22) | decided |
+
+What the decisions rest on:
+
+- **MCP:** every OpenCode agent of the team that works with atoms is allowed
+  the shell, so none needs the server. OpenCode's own configuration still
+  starts it, and must stop doing so before the server goes.
+- **Workspaces do not work yet for infinite_flow and library-project.** They
+  share 303 atom IDs. With both registered (tried on copies), a plain tag
+  resolves to the first registered project: `check --full` in the library goes
+  from 214 of 305 atoms implemented to 0, and in infinite_flow from 541 to 242
+  when the order is reversed. The version before 22 December does the same.
+  What should happen is open: whether a plain ID means the project the file is
+  in, and whether shared atoms should exist twice at all.
+- **Extension:** it only calls core commands. Its two known bugs (the first
+  chunk of output only, rename not waiting for the update) come with it.
