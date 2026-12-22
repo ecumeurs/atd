@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os/exec"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,6 +22,9 @@ type ChangedFile struct {
 	// file, or a change git reports without line detail (a binary file).
 	Whole bool
 	Lines []LineRange
+	// seams are the entries of Lines where the change only deleted: the lines
+	// on either side, which it touched but did not write.
+	seams []LineRange
 	// Unedited is true when the file was only renamed or changed mode: its
 	// declarations are in scope, but the change wrote none of its lines.
 	Unedited bool
@@ -45,7 +49,15 @@ func (f ChangedFile) Touches(from, to int) bool {
 
 // Adds reports whether the change wrote the given line.
 func (f ChangedFile) Adds(line int) bool {
-	return !f.Unedited && f.Touches(line, line)
+	if f.Whole {
+		return !f.Unedited
+	}
+	for _, r := range f.Lines {
+		if r.From <= line && line <= r.To && !slices.Contains(f.seams, r) {
+			return true
+		}
+	}
+	return false
 }
 
 // Scope is the set of files a check looks at, and where it came from.
@@ -288,7 +300,9 @@ func parsePatch(patch string) []ChangedFile {
 				if from < 1 {
 					from = 1
 				}
-				cur.Lines = append(cur.Lines, LineRange{from, from + 1})
+				seam := LineRange{from, from + 1}
+				cur.Lines = append(cur.Lines, seam)
+				cur.seams = append(cur.seams, seam)
 				continue
 			}
 			cur.Lines = append(cur.Lines, LineRange{from, from + n - 1})

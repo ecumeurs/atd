@@ -221,7 +221,7 @@ func resolveScope(e *exploration.Explorer, scope *Scope, wholeFiles bool) *chang
 			p.Detail = "the atom is deleted by this change"
 			c.newProblems = append(c.newProblems, p)
 		case !inScope:
-		case f.Adds(p.Tag.Line) && p.Code != exploration.ProblemUnsure:
+		case scope.AddsProblem(e, f, p):
 			c.newProblems = append(c.newProblems, p)
 		default:
 			c.oldProblems++
@@ -229,6 +229,40 @@ func resolveScope(e *exploration.Explorer, scope *Scope, wholeFiles bool) *chang
 	}
 	sort.Strings(c.deletedAtoms)
 	return c
+}
+
+// AddsProblem reports whether the change is what made p a problem: it wrote
+// the tag, or it deleted lines beside a tag that was on a declaration before.
+//
+// @spec-link [[rule_atd_new_link_problems_fail]]
+func (s *Scope) AddsProblem(e *exploration.Explorer, f ChangedFile, p exploration.LinkProblem) bool {
+	if f.Deleted || p.Code == exploration.ProblemUnsure {
+		return false
+	}
+	if f.Adds(p.Tag.Line) {
+		return true
+	}
+	if p.Code != exploration.ProblemFileWide || f.Whole || !f.Touches(p.Tag.Line, p.Tag.Line) || s.OldRef == "" {
+		return false
+	}
+	oldPath := f.Path
+	if f.OldPath != "" {
+		oldPath = f.OldPath
+	}
+	before, err := gitBytes(e.ProjectRoot, "show", s.OldRef+":./"+oldPath)
+	if err != nil {
+		return false
+	}
+	var patterns []string
+	if e.Config != nil {
+		patterns = e.Config.E2EPaths
+	}
+	for _, t := range links.ScanFile(oldPath, before, links.Options{E2EPatterns: patterns}).Tags {
+		if t.Kind == p.Tag.Kind && t.ID == p.Tag.ID && t.Scope == links.ScopeFile {
+			return false
+		}
+	}
+	return true
 }
 
 // findRemoved compares the tags a file held before the change with the
