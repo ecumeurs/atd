@@ -1,6 +1,6 @@
 # atd, first version (v1): build plan
 
-Status: v2 (2026-12-22): the architect's corrections are in; awaiting the
+Status: v3 (2026-12-22): the architect's verdict is STRUCTURE OK; awaiting the
 owner's approval. Written from the [master spec](master-spec.md) and
 [design.md](design.md), both approved on 2026-12-22, and from the atoms of
 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -24,7 +24,7 @@ states only what differs from it. "Items" are those of the spec's
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | open: the verdict is given, the approval isn't |
+| G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | open: STRUCTURE OK from the architect; waits only for the owner |
 | G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | open |
 | G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open |
 | G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | open |
@@ -276,7 +276,8 @@ Architecture doc: section 8
 
 - Goal: the web UI, its chat and its dependencies are gone.
 - Scope: `webui`, `chat`, all of `llmservice`. Its fallback helper, still called
-  by six commands, moves next to them until chunk 10a. The `webui` keys of
+  by six commands, moves next to them until chunk 10a. The `webui` field leaves
+  `Config`, so a new `.atd` no longer gets it. The `webui` keys of
   `.atd` are still accepted. `.gitignore` loses the lines of the web UI and of
   what chunk 8 removes.
 - Creates: `atd/cmd/atd/cmd/ide_fallback.go`
@@ -426,9 +427,10 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   and accepts the missing column only when the base has it, the new binary
   doesn't, and every base cell is `-`. The `bloating`, `verify`,
   `diff_similarity_threshold` and `passthrough` settings are accepted and
-  ignored. `Config` keeps the fields `DiffSimilarityThreshold` and
-  `BloatingFactor`, which `init` still fills until chunk 11; chunk 14 removes
-  them. The tests of `weave` and `trace` that sit in
+  ignored. The `verify` field leaves `Config`. `DiffSimilarityThreshold` and
+  `BloatingFactor` stay until chunk 14, since `init` fills them until chunk 11,
+  but are tagged `omitzero`: `init` writes the whole `Config`, and `omitempty`
+  doesn't drop an empty struct. The tests of `weave` and `trace` that sit in
   `congruence_workspace_test.go` are kept in a file of their own.
 - Creates: `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
   `atd/cmd/atd/cmd/weave_workspace_test.go`,
@@ -529,8 +531,11 @@ Architecture doc: none
 - Done when: each case of item 17 but the broken `.atd` has a test; a second
   `init --upgrade` doesn't save atd's own hook as if it were foreign; a hook saved
   earlier is never overwritten; hooks written by earlier versions of atd are
-  recognised by their header line.
-- Verification: chunk checks, plus the comparison.
+  recognised by their header line; a test shows that a new `.atd` has none of the
+  keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`.
+- Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
+  keys passes only once 10 and 11 are both merged: it is the one failure allowed
+  in this chunk, and must pass at the wave gate.
 
 ### Chunk 12 — Go 1.27.5 and the dependencies that are left
 
@@ -843,10 +848,11 @@ Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
 
 - Goal: a tag opens the atom that atd would find.
 - Scope: atd runs from the open file's directory, and `trace`'s answer gives the
-  atom's file. `trace` is lenient, so the extension compares the atom's own `id`
-  in the answer's `context` (`target_id` only repeats what was typed) with the ID
-  in the tag, its project prefix aside; if they differ, the tag names no atom and
-  opens nothing. A link is worked out when it is followed, not for every tag of a
+  atom's file: the `file_path` of the entry `context[target_id]`, and no other,
+  since `context` also holds parents and dependents, where another project's atom
+  can have the same `id`. `trace` is lenient, so the extension compares that
+  entry's `id` with the ID in the tag, its project prefix aside; if they differ,
+  the tag names no atom and opens nothing. A link is worked out when it is followed, not for every tag of a
   file. Reading `.atd` to build a path goes; the project switch only chooses what
   the graph and the tree show when no atom is open.
 - Creates: `extension/test/resolve.test.js`
@@ -865,7 +871,8 @@ Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
 - Done when: no code of the extension joins a docs path and an ID; the tests read
   the same stored `trace` answer as atd's own; with two projects sharing an ID, a
   plain ID opens the open file's own, whichever project is selected; a tag with a
-  redundant prefix, which `trace` answers, opens nothing.
+  redundant prefix, which `trace` answers, opens nothing; when the context also
+  holds another project's atom with the same ID, the right file opens.
 - Verification: chunk checks; M2 at the wave gate.
 
 ## Release gate
