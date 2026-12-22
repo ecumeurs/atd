@@ -181,7 +181,7 @@ command waits for the second. Cut 1 waits for neither.
 | 2a. Web UI | Its packages. The fallback helper `map` calls moves to its caller | It holds `assemble`, `heatmap`, search and most dependencies in place | Comparison identical; gin and genai gone from `go.mod` |
 | 2b. Heatmap, roadmap | Their commands and server tools | Only the server still calls them | Identical |
 | 2c. MCP server | `pkg/mcp`, `serve` | It calls every command below | Identical |
-| 2d. Model commands | The dropped commands. The semantic search moves to `indexer`; `map` fails cleanly without a model | Their last callers are gone | Identical. The imports test has no model exception left. `map` with no model: status 1, no file |
+| 2d. Model commands | The dropped commands. The semantic search moves to `indexer`; `map` fails cleanly without a model | Their last callers are gone | Identical, except that `check`'s "Semantic" column goes: `check --semantic` is dropped, and without it every cell is `-`. The imports test has no model exception left. `map` with no model: status 1, no file |
 | 2e. Skills, harness, scripts | With the install script | Any time | Install works |
 | 3. Go 1.27.5 and the dependencies left | As the spec says | Fewest packages to move | Identical |
 | 4a. One loader, one file list | `workspace` owns projects, files, atoms, settings; `config` returns an error on a bad `.atd`; `lint` refuses a wrong or repeated ID | Everything after uses it. After the removals, because five of the old lookup's callers are then gone | Identical on every project. atd itself: 162 atoms, not 204. `lint` fails on a planted wrong ID and a planted repeated one |
@@ -207,7 +207,8 @@ functions that lint, trace and update an atom.
    `check --full`, `lint`, `links`, `links --problems`, `crawl --gaps` and
    `query`, exit statuses included. It takes seconds. It runs at every cut, by
    hand, since those projects aren't in the repository.
-   **Allowed differences:** in 4a, atd's own counts and any file the new git
+   **Allowed differences:** in 2d, `check`'s "Semantic" column, gone; in 4a,
+   atd's own counts and any file the new git
    rule adds or drops, each explained; in 4b and later, better suggestions in
    messages. Nothing else.
 2. **In the gate:** the existing tests and golden files, the allowed-imports
