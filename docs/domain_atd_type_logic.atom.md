@@ -3,7 +3,7 @@ id: domain_atd_type_logic
 human_name: "Logic Atoms: RULE, MECHANIC, DOMAIN"
 type: DOMAIN
 version: 1.0
-status: STABLE
+status: DRAFT
 priority: 5
 tags: [atd, types, logic, rules]
 parents:
@@ -26,7 +26,7 @@ These types represent the "Meat" of the system:
 
 ### Specificity
 - **Granularity**: Strict "One Rule" enforcement. Split if compound logic is found.
-- **Linking**: `@spec-link` for a `RULE` is placed at the validation point. `MECHANIC` links go above the implementation function/class. `DOMAIN` links are often in documentation or orchestration files.
+- **Linking**: `@spec-link` for a `RULE` is placed at the validation point. `MECHANIC` links go above the implementation function/class. `DOMAIN` links go on orchestration declarations; Markdown files are never read for tags.
 
 ## TECHNICAL INTERFACE
 - **Type Tag:** `type: RULE | MECHANIC | DOMAIN`.
