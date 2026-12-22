@@ -327,3 +327,27 @@ func TestRenamedFileDoesNotAddItsOldTags(t *testing.T) {
 		t.Errorf("a rename that adds a file-wide tag: exit %d, want %d\n%s", res.Exit, ExitFindings, res.Text)
 	}
 }
+
+// Deleting lines writes none: a bad tag that sat next to them is not the
+// change's. A tag left without its declaration by the deletion is.
+//
+// @test-link [[rule_atd_new_link_problems_fail]]
+func TestDeletedLinesDoNotAddTheTagsBesideThem(t *testing.T) {
+	sb := testutil.Sandbox(t, "fixture_project")
+	file := filepath.Join(sb.SrcDir, "seam.go")
+	write(t, file, "// Package src.\n// @spec-link [[rule_zzfix_untested]]\n// a line to delete\n\npackage src\n\n// @spec-link [[mech_zzfix_gamma]]\nfunc Seam() {}\n")
+	sb.Git(t)
+
+	write(t, file, "// Package src.\n// @spec-link [[rule_zzfix_untested]]\n\npackage src\n\n// @spec-link [[mech_zzfix_gamma]]\nfunc Seam() {}\n")
+	gitIn(t, sb.Root, "add", "-A")
+	if res := runCheck(t, sb, Options{Staged: true}); res.Exit != ExitOK {
+		t.Errorf("a deletion beside an old file-wide tag: exit %d, want %d\n%s", res.Exit, ExitOK, res.Text)
+	}
+
+	write(t, file, "// Package src.\n// @spec-link [[rule_zzfix_untested]]\n// a line to delete\n\npackage src\n\n// @spec-link [[mech_zzfix_gamma]]\n")
+	gitIn(t, sb.Root, "add", "-A")
+	res := runCheck(t, sb, Options{Staged: true})
+	if res.Exit != ExitFindings || !strings.Contains(res.Text, "seam.go:7") || strings.Contains(res.Text, "seam.go:2 ") {
+		t.Errorf("a deletion that strands a tag: exit %d, want %d naming line 7 only\n%s", res.Exit, ExitFindings, res.Text)
+	}
+}
