@@ -296,13 +296,18 @@ func attach(fs *FileScan, r rawTag, lines []string, lg *language, blockOnly bool
 	}
 
 	next := r.blockEnd + 1 // first line after the tag's run of comments
+	// A comment that opens the file describes the file. It is placed only
+	// when it sits directly above a named declaration; above a statement
+	// (`set -e`, `defineOptions(...)`), an import or a package line it is
+	// a header, and a tag in it is file-wide.
 	header := lg.family != famBlock && !blockOnly0(r) && isHeader(fs, r, lines)
-	if !header && !r.docstring && next <= len(lines) && strings.TrimSpace(lines[next-1]) != "" {
+	if !r.docstring && next <= len(lines) && strings.TrimSpace(lines[next-1]) != "" {
 		if i := startingAt(fs, next); i >= 0 {
-			if !fs.Decls[i].Skip {
+			d := fs.Decls[i]
+			if !d.Skip && (!header || (d.Named && d.Kind != "sfc-block" && d.Kind != "flag-macro")) {
 				return anchor(fs, t, i, HowAbove)
 			}
-		} else if in := innermost(fs, r.line); in < 0 && blockOnly {
+		} else if in := innermost(fs, r.line); in < 0 && blockOnly && !header {
 			// No declarations here: the tag belongs to the block below it.
 			end := blockEnd(lines, next)
 			t.Scope, t.How = ScopeBlock, HowAbove

@@ -21,6 +21,10 @@ type ChangedFile struct {
 	// file, or a change git reports without line detail (a binary file).
 	Whole bool
 	Lines []LineRange
+	// New is true when the file did not exist before the change.
+	New bool
+	// OldPath is the file's path before the change when it was renamed.
+	OldPath string
 }
 
 // Touches reports whether the change touched any line in [from, to].
@@ -48,6 +52,9 @@ type Scope struct {
 	// Detailed is false for legacy scopes where the four counts are not
 	// known (raw git diff arguments).
 	Detailed bool
+	// OldRef is the commit that holds the state before the change, used to
+	// find the links the change removed. Empty when it cannot be told.
+	OldRef string
 }
 
 func (s *Scope) byPath() map[string]ChangedFile {
@@ -125,7 +132,7 @@ func SinceScope(root, base string) (*Scope, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Scope{Label: label, Detailed: true, Files: parsePatch(patch)}
+	s := &Scope{Label: label, Detailed: true, Files: parsePatch(patch), OldRef: start}
 	seen := s.byPath()
 
 	untracked, err := git(root, "ls-files", "--others", "--exclude-standard")
@@ -135,7 +142,7 @@ func SinceScope(root, base string) (*Scope, error) {
 	for _, p := range nameList(untracked) {
 		s.Untracked++
 		if _, ok := seen[p]; !ok {
-			s.Files = append(s.Files, ChangedFile{Path: p, Whole: true})
+			s.Files = append(s.Files, ChangedFile{Path: p, Whole: true, New: true})
 		}
 	}
 	if out, err := git(root, "diff", "--relative", "--name-only", start, "HEAD"); err == nil {
@@ -157,7 +164,7 @@ func StagedScope(root string) (*Scope, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Scope{Label: "staged changes", Files: parsePatch(patch)}
+	s := &Scope{Label: "staged changes", Files: parsePatch(patch), OldRef: "HEAD"}
 	return s, nil
 }
 
@@ -169,7 +176,50 @@ func DiffArgsScope(root string, args []string) (*Scope, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Scope{Label: "git diff " + strings.Join(args, " "), Files: parsePatch(patch)}, nil
+	return &Scope{Label: "git diff " + strings.Join(args, " "), Files: parsePatch(patch), OldRef: diffOldRef(root, args)}, nil
+}
+
+// diffOldRef works out which commit is the "before" side of `git diff
+// <args>` for the argument forms in use: none or --cached (HEAD), "A",
+// "A B", "A..B" (A), and "A...B" (the merge-base). Anything else gives "".
+func diffOldRef(root string, args []string) string {
+	var revs []string
+	for _, a := range args {
+		if a == "--" {
+			break
+		}
+		if a == "--cached" || a == "--staged" {
+			continue
+		}
+		if strings.HasPrefix(a, "-") {
+			return ""
+		}
+		revs = append(revs, a)
+	}
+	ref := "HEAD"
+	switch {
+	case len(revs) == 0:
+	case len(revs) > 2:
+		return ""
+	case strings.Contains(revs[0], "..."):
+		a, b, _ := strings.Cut(revs[0], "...")
+		if b == "" {
+			b = "HEAD"
+		}
+		mb, err := git(root, "merge-base", a, b)
+		if err != nil {
+			return ""
+		}
+		ref = strings.TrimSpace(mb)
+	case strings.Contains(revs[0], ".."):
+		ref, _, _ = strings.Cut(revs[0], "..")
+	default:
+		ref = revs[0]
+	}
+	if _, err := git(root, "rev-parse", "--verify", "--quiet", ref+"^{commit}"); err != nil {
+		return ""
+	}
+	return ref
 }
 
 var hunkRegex = regexp.MustCompile(`^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@`)
@@ -202,6 +252,9 @@ func parsePatch(patch string) []ChangedFile {
 			cur.Deleted = true
 		case strings.HasPrefix(l, "new file mode"):
 			cur.Whole = true
+			cur.New = true
+		case strings.HasPrefix(l, "rename from "):
+			cur.OldPath = strings.TrimPrefix(l, "rename from ")
 		case strings.HasPrefix(l, "rename to "):
 			cur.Path = strings.TrimPrefix(l, "rename to ")
 		case strings.HasPrefix(l, "+++ b/"):
@@ -230,4 +283,15 @@ func parsePatch(patch string) []ChangedFile {
 	}
 	flush()
 	return files
+}
+
+// gitBytes runs git and returns its raw output, for file contents.
+func gitBytes(root string, args ...string) ([]byte, error) {
+	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	if err := cmd.Run(); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }

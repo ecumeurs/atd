@@ -338,3 +338,57 @@ func TestUnbalancedSourceIsUnknown(t *testing.T) {
 		t.Errorf("unbalanced braces must be reported as unsure")
 	}
 }
+
+// A tag directly above the first declaration of a file is on that
+// declaration even when nothing (no import, no package line) comes before
+// it; a comment that opens the file above anything else stays a header.
+//
+// @test-link [[specification_atd_link_placement]]
+func TestFirstDeclarationOfAFileCanBeTagged(t *testing.T) {
+	placed := map[string]string{
+		"a.ts":  "// @spec-link [[x]]\nexport function first() {}\n",
+		"a.py":  "# @spec-link [[x]]\ndef first():\n    pass\n",
+		"a.c":   "/* @spec-link [[x]] */\nint first(void) { return 0; }\n",
+		"a.sql": "-- @spec-link [[x]]\nCREATE TABLE first (id int);\n",
+		"a.sh":  "#!/bin/sh\n# @spec-link [[x]]\nfirst() {\n  echo\n}\n",
+		"a.vue": "<script setup lang=\"ts\">\n// @spec-link [[x]]\nconst first = 1\n</script>\n<template><p/></template>\n",
+		// A longer comment glued to the declaration is that declaration's.
+		"b.ts": "// Does the first thing.\n// @spec-link [[x]]\nexport function first() {}\n",
+	}
+	for file, src := range placed {
+		fs := ScanFile(file, []byte(src), Options{})
+		if len(fs.Tags) != 1 || fs.Tags[0].Scope != ScopeDecl || !strings.Contains(fs.Tags[0].DeclName, "first") || fs.Tags[0].How != HowAbove {
+			t.Errorf("%s: the tag must be on the first declaration, got %s (%+v)", file, got(fs), fs.Tags)
+		}
+	}
+	header := map[string]string{
+		"blank.ts":    "// @spec-link [[x]]\n\nexport function first() {}\n",
+		"import.ts":   "// @spec-link [[x]]\nimport y from 'y'\nexport function first() {}\n",
+		"import.py":   "# @spec-link [[x]]\nimport os\ndef first():\n    pass\n",
+		"include.c":   "/* @spec-link [[x]] */\n#include <x.h>\nint first(void) { return 0; }\n",
+		"feature.c":   "/* @spec-link [[x]] */\n#define _GNU_SOURCE\n#include <x.h>\nint first(void) { return 0; }\n",
+		"set.sh":      "#!/bin/sh\n# @spec-link [[x]]\nset -eu\nfirst() {\n  echo\n}\n",
+		"options.vue": "<script setup lang=\"ts\">\n// @spec-link [[x]]\ndefineOptions({ name: 'x' })\nconst first = 1\n</script>\n<template>\n  <p/>\n</template>\n",
+		"package.go":  "// @spec-link [[x]]\npackage p\n\nfunc first() {}\n",
+	}
+	for file, src := range header {
+		fs := ScanFile(file, []byte(src), Options{})
+		if len(fs.Tags) != 1 || fs.Tags[0].Scope != ScopeFile {
+			t.Errorf("%s: a header comment must stay file-wide, got %s", file, got(fs))
+		}
+	}
+
+	// `links add` on the first declaration of a file that starts with it
+	// writes a tag that reads back as attached.
+	for file, src := range map[string]string{"n.ts": "export function first() {}\nexport function second() {}\n", "n.py": "def first():\n    pass\n", "n.sh": "first() {\n  echo\n}\n"} {
+		out, _, err := Add(file, []byte(src), "first", "spec", "x", Options{})
+		if err != nil {
+			t.Errorf("%s: %v", file, err)
+			continue
+		}
+		fs := ScanFile(file, out, Options{})
+		if len(fs.Tags) != 1 || fs.Tags[0].Scope != ScopeDecl {
+			t.Errorf("%s after add: %s\n%s", file, got(fs), out)
+		}
+	}
+}

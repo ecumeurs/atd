@@ -212,3 +212,98 @@ func TestCheckFailsOnLinkProblemsTheChangeAdds(t *testing.T) {
 		}
 	}
 }
+
+// A change that takes a link away brings the atom it linked into scope,
+// says the link was removed, and the atom counts under --strict: deleting
+// a tag, deleting the declaration that carried it, deleting a whole source
+// file, deleting a whole test file.
+//
+// @test-link [[rule_atd_removed_links_are_in_scope]]
+func TestCheckSinceSeesRemovedLinks(t *testing.T) {
+	gamma := "package src\n\n// @spec-link [[mech_zzfix_gamma]]\nfunc Gamma() int {\n\treturn 7\n}\n"
+	cases := []struct {
+		name   string
+		change func(t *testing.T, root string)
+		atom   string
+		says   []string
+		status string
+	}{
+		{"tag deleted", func(t *testing.T, root string) {
+			write(t, filepath.Join(root, "src", "gamma.go"), strings.Replace(gamma, "// @spec-link [[mech_zzfix_gamma]]\n", "", 1))
+		}, "mech_zzfix_gamma", []string{"src/gamma.go: @spec-link [[mech_zzfix_gamma]] was on Gamma (tag or declaration deleted)"}, "NO_IMPL"},
+		{"declaration deleted", func(t *testing.T, root string) {
+			write(t, filepath.Join(root, "src", "gamma.go"), "package src\n")
+			gitIn(t, root, "rm", "-q", "src/gamma_test.go")
+		}, "mech_zzfix_gamma", []string{"src/gamma.go: @spec-link [[mech_zzfix_gamma]] was on Gamma (tag or declaration deleted)", "src/gamma_test.go: @test-link [[mech_zzfix_gamma]] was on TestGamma (file deleted)"}, "NO_IMPL"},
+		{"source file deleted, committed", func(t *testing.T, root string) {
+			gitIn(t, root, "rm", "-q", "src/untested.go")
+			gitIn(t, root, "commit", "-qm", "drop")
+		}, "rule_zzfix_untested", []string{"src/untested.go: @spec-link [[rule_zzfix_untested]]", "(file deleted)"}, "NO_IMPL"},
+		{"test file deleted, not staged", func(t *testing.T, root string) {
+			if err := os.Remove(filepath.Join(root, "src", "gamma_test.go")); err != nil {
+				t.Fatal(err)
+			}
+		}, "mech_zzfix_gamma", []string{"src/gamma_test.go: @test-link [[mech_zzfix_gamma]] was on TestGamma (file deleted)"}, "NO_TESTS"},
+		{"one of two links deleted", func(t *testing.T, root string) {
+			p := filepath.Join(root, "src", "beta.go")
+			b, _ := os.ReadFile(p)
+			i := strings.Index(string(b), "// @spec-link [[api_zzfix_beta]]\nfunc BetaHelper")
+			write(t, p, string(b)[:i])
+		}, "api_zzfix_beta", []string{"src/beta.go: @spec-link [[api_zzfix_beta]] was on BetaHelper"}, "OK"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sb := testutil.Sandbox(t, "fixture_project")
+			sb.Git(t)
+			gitIn(t, sb.Root, "tag", "start")
+			c.change(t, sb.Root)
+			res := runCheck(t, sb, Options{Since: "start"})
+			if !strings.Contains(res.Text, "Links removed by this change") {
+				t.Fatalf("the report must say a link was removed:\n%s", res.Text)
+			}
+			for _, s := range c.says {
+				if !strings.Contains(res.Text, s) {
+					t.Errorf("report lacks %q:\n%s", s, res.Text)
+				}
+			}
+			row := ""
+			for _, r := range res.Report.Rows {
+				if r.AtomID == c.atom {
+					row = r.Status
+				}
+			}
+			if row != c.status {
+				t.Errorf("atom %s must be in scope with status %s, got %q:\n%s", c.atom, c.status, row, res.Text)
+			}
+			if res.Exit != ExitOK {
+				t.Errorf("without --strict a removed link does not fail the check (exit %d)", res.Exit)
+			}
+			strict := runCheck(t, sb, Options{Since: "start", Strict: true})
+			want := ExitFindings
+			if c.status == "OK" {
+				want = ExitOK
+			}
+			if strict.Exit != want {
+				t.Errorf("--strict exit = %d, want %d:\n%s", strict.Exit, want, strict.Text)
+			}
+		})
+	}
+}
+
+// Renaming a tagged declaration, moving its tag from the file header onto
+// it, or renaming the file removes no link.
+//
+// @test-link [[rule_atd_removed_links_are_in_scope]]
+func TestCheckSinceDoesNotInventRemovedLinks(t *testing.T) {
+	sb := testutil.Sandbox(t, "fixture_project")
+	write(t, filepath.Join(sb.SrcDir, "wide.go"), "// @spec-link [[rule_zzfix_untested]]\n\npackage src\n\nfunc Wide() {}\n")
+	sb.Git(t)
+	gitIn(t, sb.Root, "tag", "start")
+	write(t, filepath.Join(sb.SrcDir, "gamma.go"), "package src\n\n// @spec-link [[mech_zzfix_gamma]]\nfunc GammaRenamed() int {\n\treturn 7\n}\n")
+	write(t, filepath.Join(sb.SrcDir, "wide.go"), "package src\n\n// @spec-link [[rule_zzfix_untested]]\nfunc Wide() {}\n")
+	gitIn(t, sb.Root, "mv", "src/beta.go", "src/beta_moved.go")
+	res := runCheck(t, sb, Options{Since: "start"})
+	if strings.Contains(res.Text, "Links removed by this change") || strings.Contains(res.Text, "link removed") {
+		t.Errorf("no link was removed:\n%s", res.Text)
+	}
+}

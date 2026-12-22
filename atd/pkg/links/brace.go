@@ -43,6 +43,12 @@ func braceRun(lx *lexed, lg *language, from, to, ctx int, prefix string) ([]Decl
 				d := Decl{Kind: "preprocessor", Skip: true, Start: i + 1, End: j + 1}
 				if m := cDefine.FindStringSubmatch(trim); m != nil {
 					d = Decl{Name: "#define " + m[1], Kind: "macro", Named: true, Start: i + 1, End: j + 1}
+					// A define with no value is a switch (an include
+					// guard, _GNU_SOURCE): file headers sit right above
+					// these, so a header comment is not placed on one.
+					if strings.TrimSpace(trim[strings.Index(trim, m[1])+len(m[1]):]) == "" {
+						d.Kind = "flag-macro"
+					}
 				}
 				out = append(out, d)
 				i, start = j, -1

@@ -20,6 +20,7 @@ dependents:
   - [[rule_atd_check_strict_is_opt_in]]
   - [[rule_atd_new_link_problems_fail]]
   - [[rule_atd_paths_any_spelling]]
+  - [[rule_atd_removed_links_are_in_scope]]
   - [[rule_atd_update_passage_must_match_once]]
   - [[service_atd_audit]]
   - [[service_atd_check]]

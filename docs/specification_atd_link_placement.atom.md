@@ -32,7 +32,7 @@ Attachment, in order:
 1. A tag in a comment that ends on the line directly above a declaration, with no blank line between, belongs to that declaration. Several comment lines and several tags may be stacked.
 2. A tag inside the body of a declaration belongs to the innermost declaration that contains it.
 3. A tag in a trailing comment belongs to the declaration that starts on, or contains, that line.
-4. A tag in the comment at the top of a file — before the first declaration and separated from it by a blank line or by a statement such as `package` or an import — is file-wide. In a Vue single-file component the same holds for the comment at the top of the `<script>` block.
+4. The comment that opens a file (nothing but blank lines or an interpreter line before it) is placed only when it sits directly above a named declaration: a file may start with its first function, and a tag above that function is on it. When a blank line, a `package` line, an import, an include, a `#define` without a value (an include guard, `_GNU_SOURCE`), or a plain statement such as `set -eu` or `defineOptions(...)` comes next, the comment is the file's header and a tag in it is file-wide. In a Vue single-file component the same holds for the comment that opens the `<script>` block.
 5. A Python docstring belongs to the function or class it documents, never to the declaration below it.
 6. Anything else is file-wide.
 
@@ -50,6 +50,7 @@ Files scanned: every file that is not prose, data or binary. Declarations are re
 ## EXPECTATION
 - A tag directly above `func Attack(...)` has scope `decl` and declaration `Attack`, and its range is the function's lines.
 - The same tag in the header comment above `package combat` has scope `file`.
+- In a TypeScript file whose first line is a tag comment and whose second line is `export function first() {}`, the tag has scope `decl` and declaration `first`; with a blank line or an import between them it has scope `file`.
 - A tag inside a method body is attached to that method.
 - `"@spec-link [[x]]"` inside a string literal produces no tag.
 - A Go file that does not parse yields tags with scope `unknown`.

@@ -383,7 +383,7 @@ All tools read from a **`.atd`** JSON file at project root (created by `atd init
 
 These commands are deterministic: no model, no network.
 
-**Where a tag goes.** A `@spec-link [[id]]` / `@test-link [[id]]` tag belongs to a declaration: write it in the comment directly above the function, method, type, constant, test, SQL table or query it is about (no blank line between), or inside its body. In a file without declarations (YAML, Dockerfile) it belongs to the line or block it sits on. A tag in the comment at the top of a file is attached to nothing: it is *file-wide*, which no atom type may use. `REQUIREMENT`, `USER_STORY`, `VISION` and `CONTRACT` atoms are not linked from code or unit tests at all (their coverage status is `N/A`); end-to-end tests may link any type, on each `test()`, and a file with a single test may keep its tags at the top.
+**Where a tag goes.** A `@spec-link [[id]]` / `@test-link [[id]]` tag belongs to a declaration: write it in the comment directly above the function, method, type, constant, test, SQL table or query it is about (no blank line between), or inside its body. In a file without declarations (YAML, Dockerfile) it belongs to the line or block it sits on. A tag in the header comment at the top of a file — followed by a blank line, a `package` line, an import or a plain statement — is attached to nothing: it is *file-wide*, which no atom type may use. A file may start directly with its first declaration; a tag in the comment right above that declaration is on it. `REQUIREMENT`, `USER_STORY`, `VISION` and `CONTRACT` atoms are not linked from code or unit tests at all (their coverage status is `N/A`); end-to-end tests may link any type, on each `test()`, and a file with a single test may keep its tags at the top.
 
 | Command | What it does |
 |---|---|
@@ -405,7 +405,7 @@ atd check --since <base>            # e.g. --since main, --since HEAD~3, --since
 atd check --since <base> --strict   # also fail when an atom in scope lacks implementation or tests
 ```
 
-The first lines say what was looked at (base, number of files). An atom is in scope when its atom file changed or when a changed line falls inside a declaration that carries its tag (a file-wide tag covers its whole file; `--whole-files` widens every tag that way). Other scopes: no flag (working tree against `HEAD`), `--staged`, `--diff <git args>`, `--file <path>`, `--atom <id>`, `--full`.
+The first lines say what was looked at (base, number of files). An atom is in scope when its atom file changed, when a changed line falls inside a declaration that carries its tag (a file-wide tag covers its whole file; `--whole-files` widens every tag that way), or when the change removed a link to it — a deleted tag, a deleted tagged declaration, a deleted source or test file. Removed links are listed in their own section, and an atom left without implementation or tests by a removal fails `--strict`. Other scopes: no flag (working tree against `HEAD`), `--staged`, `--diff <git args>`, `--file <path>`, `--atom <id>`, `--full`.
 
 | Exit status of `atd check` | Meaning |
 |---|---|

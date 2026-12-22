@@ -74,6 +74,12 @@ type changeScope struct {
 	// were already in the changed files.
 	newProblems []exploration.LinkProblem
 	oldProblems int
+	// removed lists the links the change took away: a deleted tag, a
+	// deleted declaration that carried one, or a deleted file.
+	removed []removedLink
+	// removedUnknown is true when the state before the change could not
+	// be read, so removed links were not looked for.
+	removedUnknown bool
 	// untagged lists changed declarations no tag covers, as "file:line name".
 	untagged      []string
 	untaggedFiles int
@@ -85,6 +91,13 @@ type changeScope struct {
 type touchedAnchor struct {
 	file, where string
 	atoms       []string
+}
+
+// removedLink is one link that existed before the change and does not
+// after it.
+type removedLink struct {
+	file, kind, atomID, where string
+	fileDeleted               bool
 }
 
 type linkRef struct {
@@ -171,6 +184,7 @@ func resolveScope(e *exploration.Explorer, scope *Scope, wholeFiles bool) *chang
 		default:
 			c.codeFiles++
 		}
+		c.findRemoved(e, f, byFile[f.Path], deleted, add)
 		if f.Deleted {
 			continue
 		}
@@ -215,6 +229,124 @@ func resolveScope(e *exploration.Explorer, scope *Scope, wholeFiles bool) *chang
 	}
 	sort.Strings(c.deletedAtoms)
 	return c
+}
+
+// findRemoved compares the tags a file held before the change with the
+// ones it holds now. An atom that the file linked more often before than
+// now has lost a link: its tag was deleted, the declaration carrying it
+// was deleted, or the whole file was. Such an atom is in scope, because
+// the change may have taken away its only implementation or test.
+// Renaming a declaration or moving a tag within the file removes nothing.
+//
+// @spec-link [[rule_atd_removed_links_are_in_scope]]
+func (c *changeScope) findRemoved(e *exploration.Explorer, f ChangedFile, now []linkRef, deletedAtoms map[string]bool, add func(id, why string)) {
+	if f.New || !links.Scannable(f.Path) {
+		return
+	}
+	if c.scope.OldRef == "" {
+		c.removedUnknown = true
+		return
+	}
+	oldPath := f.Path
+	if f.OldPath != "" {
+		oldPath = f.OldPath
+	}
+	if outsideScan(oldPath) {
+		return
+	}
+	before, err := gitBytes(e.ProjectRoot, "show", c.scope.OldRef+":./"+oldPath)
+	if err != nil || !links.HasTags(before) || len(before) > 4<<20 {
+		return // the file did not exist at the base, or held no tag
+	}
+	var patterns []string
+	if e.Config != nil {
+		patterns = e.Config.E2EPaths
+	}
+	if !f.Deleted && e.Scans[f.Path] == nil {
+		// The project scan holds no tag for this file. Either the tags
+		// are gone, or the file is one the scan leaves out (ignored,
+		// too large): then it carried no link before either.
+		if fs, err := e.ScanOne(f.Path); err != nil || len(fs.Tags) > 0 {
+			return
+		}
+	}
+	type key struct{ kind, id string }
+	count := map[key]int{}
+	names := map[key]map[string]bool{}
+	for _, ref := range now {
+		if f.Deleted {
+			break
+		}
+		k := key{ref.tag.Kind, ref.atomID}
+		count[k]++
+		if names[k] == nil {
+			names[k] = map[string]bool{}
+		}
+		names[k][ref.tag.Where()] = true
+	}
+	old := links.ScanFile(oldPath, before, links.Options{E2EPatterns: patterns})
+	was := map[key][]string{}
+	var order []key
+	for _, t := range old.Tags {
+		id, ok := e.ResolveTagID(t.ID)
+		if !ok || deletedAtoms[id] {
+			continue // named no atom, or its atom is deleted by this change
+		}
+		k := key{t.Kind, id}
+		if _, seen := was[k]; !seen {
+			order = append(order, k)
+		}
+		was[k] = append(was[k], t.Where())
+	}
+	for _, k := range order {
+		if len(was[k]) <= count[k] {
+			continue
+		}
+		// Name the places that no longer carry the link.
+		var gone []string
+		for _, w := range was[k] {
+			if !names[k][w] {
+				gone = append(gone, w)
+			}
+		}
+		if len(gone) == 0 {
+			gone = was[k][:len(was[k])-count[k]]
+		}
+		where := "on " + strings.Join(dedup(gone), ", ")
+		if where == "on FILE-WIDE" {
+			where = "a file-wide tag"
+		}
+		c.removed = append(c.removed, removedLink{file: f.Path, kind: k.kind, atomID: k.id, where: where, fileDeleted: f.Deleted})
+		what := "link removed"
+		if f.Deleted {
+			what = "file deleted"
+		}
+		add(k.id, fmt.Sprintf("%s\x00%s: @%s-link was %s", f.Path, what, k.kind, where))
+	}
+}
+
+func dedup(in []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, s := range in {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// outsideScan reports whether a path is in a directory the project scan
+// never reads, so that a file deleted there is not taken for a lost link.
+func outsideScan(rel string) bool {
+	segs := strings.Split(rel, "/")
+	for _, s := range segs[:len(segs)-1] {
+		if strings.HasPrefix(s, ".") || s == "vendor" || s == "node_modules" || s == "dist" || s == "build" {
+			return true
+		}
+	}
+	return false
 }
 
 // findUntagged records the declarations of a changed file that the change
@@ -291,6 +423,19 @@ func (c *changeScope) footer(o Options) string {
 				sb.WriteString(fmt.Sprintf("    put it directly above the declaration it is about; `atd links %s` lists them\n", p.Tag.File))
 			}
 		}
+	}
+	if len(c.removed) > 0 {
+		sb.WriteString(fmt.Sprintf("\nLinks removed by this change (%d); the atoms are in the table above with what they have left:\n", len(c.removed)))
+		for _, r := range c.removed {
+			how := "tag or declaration deleted"
+			if r.fileDeleted {
+				how = "file deleted"
+			}
+			sb.WriteString(fmt.Sprintf("  %s: @%s-link [[%s]] was %s (%s)\n", r.file, r.kind, r.atomID, r.where, how))
+		}
+	}
+	if c.removedUnknown {
+		sb.WriteString("\nNote: removed links were not looked for: the commit this diff starts from could not be determined (use --since <base>).\n")
 	}
 	if c.oldProblems > 0 {
 		sb.WriteString(fmt.Sprintf("\nNote: %d link problems were already in the changed files (atd links --problems <file> lists them).\n", c.oldProblems))

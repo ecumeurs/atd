@@ -36,6 +36,9 @@ In a change scope an atom is in when its .atom.md file changed, or when the
 change touched a declaration that carries a tag for it. A tag attached to no
 declaration (file-wide) brings its atom in whenever its file changes.
 --whole-files brings in every atom linked from a changed file instead.
+An atom is also in when the change removed a link to it (a tag, a tagged
+declaration or a whole file was deleted): the report lists those links, and
+an atom left without implementation or tests fails --strict.
 
 The first lines of the report say what was looked at: the base, the number of
 files, how many were committed, staged, unstaged and untracked.

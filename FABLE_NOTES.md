@@ -79,16 +79,55 @@ This is the list the brief asked for. Each is a deliberate change.
 11. **The pre-commit hook changed**, but only for projects that reinstall it
     (`atd init --upgrade`). Installed hooks are untouched. The new hook skips the
     link check when the `atd` on PATH has no `links --staged`.
-12. `coverage.GenerateReport` keeps its signature; its report text has a new
+12. **A change that deletes tagged code now has more atoms in scope**, and
+    `--strict` fails when a deletion leaves an atom without implementation or
+    tests. Before, such a change could show nothing at all.
+13. **A tag in the comment that opens a file, directly above a named
+    declaration, is now on that declaration** instead of file-wide. Neither
+    fixture has such a tag; a project that has one sees it move from "file-wide"
+    to "on a declaration" with no edit.
+14. `coverage.GenerateReport` keeps its signature; its report text has a new
     header and footer. `atom.ApplySpecLink` and the two `UpdateOptions` fields
     behind it are gone (nothing else in the repo used them).
 
+## Two gaps closed after review
+
+**The first declaration of a file could not be tagged.** The header rule read
+every comment that opens a file as file-wide, so in a file that starts with its
+first function (no import, no package line) the tag above that function was
+file-wide and `links add` refused its own output. The rule is now: the comment
+that opens a file is placed only when it sits directly above a *named
+declaration*. Above a blank line, a `package` line, an import or include, a
+plain statement (`set -eu`, `defineOptions(...)`), or a `#define` without a
+value (include guard, `_GNU_SOURCE`) it is still a header and file-wide. Effect
+on the fixtures: no tag changes its reading in either (4,499 and 585 tags
+compared before and after). The value-less `#define` exception exists because
+without it two retro-hamsters headers attached to `#define _GNU_SOURCE`. What
+this cannot tell apart: a licence or description comment glued, with no blank
+line, to the first function of a file is read as that function's.
+
+**`atd check --since` ignored removed links.** A deleted tag, tagged
+declaration or file left no code to bring its atom into scope, so the atom that
+had just lost its implementation or test was not shown. The check now reads
+each changed file as it was at the start of the change and compares tag counts
+per atom and kind; an atom linked less often than before is in scope, listed
+under "Links removed by this change", and fails `--strict` if nothing is left.
+Renaming a declaration, moving a tag within its file, or renaming the file
+removes nothing. On arch_gm, `--since HEAD~30` (449 files) reports 221 removed
+links and takes 0.67 s. Limits: for `atd check <git-diff-args>` forms other
+than `A`, `A..B`, `A...B` and `--cached` the start commit cannot be told and the
+report says removed links were not looked for; a link moved to another file
+shows as removed from the first (the atom is then simply in scope with status
+OK); the "after" side is always the working tree, as for the rest of the check.
+
 ## Choices the brief did not settle
 
-**The header-comment rule.** A tag in the comment at the top of a file, before
-the first declaration, is file-wide even when no blank line separates it from
-`package x` or the first statement. Without this, shell and Vue headers attached
-to `set -euo pipefail` or `defineOptions(...)`, which looks placed and is not.
+**The header-comment rule.** A tag in the header comment at the top of a file is
+file-wide even when no blank line separates it from `package x`, an import or
+the first statement. Without this, shell and Vue headers attached to
+`set -euo pipefail` or `defineOptions(...)`, which looks placed and is not.
+(Narrowed after review, see above: directly above a named declaration it is
+placed.)
 
 **Files without declarations.** I took "the line or block it sits on" literally:
 trailing comment → that line; comment above → the line below plus everything

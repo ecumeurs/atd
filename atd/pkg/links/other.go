@@ -244,6 +244,10 @@ func scanVue(src string) ([]Decl, []rawTag, string) {
 			continue
 		}
 		end := -1
+		if strings.Contains(lines[i], "</"+m[1]+">") { // opened and closed on one line
+			secs = append(secs, section{m[1], i, i})
+			continue
+		}
 		for j := len(lines) - 1; j > i; j-- {
 			if strings.HasPrefix(lines[j], "</"+m[1]+">") {
 				end = j
