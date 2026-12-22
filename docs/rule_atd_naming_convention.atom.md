@@ -4,7 +4,7 @@ human_name: "ATD Naming Convention"
 type: RULE
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DRAFT
 priority: 5
 tags: [atd, naming, convention, id, filename]
 parents:
@@ -26,7 +26,7 @@ Filename: <id>.atom.md
 ```
 
 ### Rules
-1. **ID prefix:** The `id` field MUST start with the lowercase version of the atom's `type` (e.g., `service_`, `mechanic_`, `rule_`, `module_`).
+1. **ID prefix:** The `id` field MUST start with the lowercase version of the atom's `type` (e.g., `service_`, `mechanic_`, `rule_`, `module_`) or an accepted short form (`mech_`, `req_`).
 2. **Slug:** After the type prefix, use a descriptive `snake_case` slug that reflects the atom's `human_name`.
 3. **Filename:** The filename MUST be `<id>.atom.md` — no exceptions, no variations.
 4. **No project prefix:** Do NOT add project-level prefixes (e.g., `atd_`) to the ID. The type prefix is sufficient for namespace differentiation.
@@ -44,7 +44,7 @@ Filename: <id>.atom.md
 
 ### Enforcement
 - `atd update` automatically enforces this convention when an `id` is set alongside a `type`.
-- `atd lint` should flag atoms whose filename does not match `<id>.atom.md`.
+- (Not built) `atd lint` fails on an atom whose filename does not match `<id>.atom.md`, and on two files with one id in a project.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[rule_atd_naming_convention]]`

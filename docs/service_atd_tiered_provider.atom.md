@@ -18,6 +18,10 @@ layer: ARCHITECTURE
 To automatically resolve which LLM provider and model to use for any given task type, by checking providers in priority order and falling back gracefully to IDE Agent passthrough when no Ollama instance is available.
 
 ## THE RULE / LOGIC
+(Not built: there is no passthrough hand-over to an IDE agent. When no model answers, the command that needed one fails with status 1, names the missing model and writes nothing; a `passthrough` provider entry is accepted and ignored.)
+
+`atd config model` shows which servers and models answer.
+
 Given a task type (e.g. `audit_code`, `audit_bloat`, `embed`):
 1. Look up which model handles this task from `llm.models` in `.atd`
 2. For each provider in `llm.providers` order:

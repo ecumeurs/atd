@@ -3,7 +3,7 @@ id: service_atd_lint
 human_name: "ATD Structural Linter"
 type: MECHANIC
 version: 0.1.0
-status: STABLE
+status: DRAFT
 priority: 3
 tags: [atd, cli, lint, validation]
 parents:
@@ -39,6 +39,8 @@ Perform a fast, deterministic structural validation across all ATD atoms in a do
   Fenced code blocks are skipped. The frontmatter `description` value is scanned as prose; other frontmatter keys are structural and ignored.
 - **Link Tags**: Reads the `@spec-link`/`@test-link` tags of the project's source files. A tag naming an atom that does not exist is an error, listed under `[LINK TAGS]` with its file, line and the closest existing id. Tags attached to no declaration (file-wide), tags linking a `REQUIREMENT`, `USER_STORY`, `VISION` or `CONTRACT` atom outside an end-to-end test, and tags in files that could not be read are counted, one line per kind, under `[WARNINGS: link placement]`; these do not fail the lint.
 - **Deterministic**: No LLM or network calls.
+- **Id is the file name** (not built): an atom file whose `id` field differs from its file name, and two files with one id in a project, are errors. Today one hides the other silently.
+- **One set of atoms** (not built): lint checks every atom file under the docs path, at any depth, the same set the other commands count. Today it reads only the top level of the directory.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Binary:** `atd/cmd/atd/cmd/lint.go`

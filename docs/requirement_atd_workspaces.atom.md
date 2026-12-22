@@ -7,7 +7,8 @@ version: 1.0
 priority: 4
 parents:
   - [[requirement_atd_traceability]]
-dependents: []
+dependents:
+  - [[module_atd_projects]]
 type: REQUIREMENT
 ---
 

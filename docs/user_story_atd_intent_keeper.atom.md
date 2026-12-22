@@ -8,7 +8,8 @@ parents:
 type: USER_STORY
 version: 1.0
 human_name: Keeping Atoms True
-dependents: []
+dependents:
+  - [[module_atd_rename]]
 ---
 
 # Keeping Atoms True

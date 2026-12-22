@@ -1,7 +1,8 @@
 ---
 id: rule_atd_core_needs_no_model
 status: DRAFT
-dependents: []
+dependents:
+  - [[rule_atd_model_code_above_engine]]
 type: RULE
 priority: 5
 parents:

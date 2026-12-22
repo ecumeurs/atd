@@ -8,7 +8,7 @@ status: DRAFT
 priority: 5
 tags: [core, audit, heatmap]
 parents:
-  - [[requirement_webui_documentation_management]]
+  - [[rule_atd_formats_stay_valid]]
 dependents:
   - [[mechanic_atd_heatmap_calculation]]
   - [[ui_webui_heatmap_explorer]]
@@ -22,6 +22,8 @@ heatmap: all
 Allow fine-grained control over documentation audits and health visualizations for specific atoms that deviate from standard granularity rules.
 
 ## THE RULE / LOGIC
+(Not built: once the audit and heatmap commands are removed, both fields are still accepted and kept, and do nothing.)
+
 - **bloating**: `on|off` (default `on`). If `off`, `atd audit` skips the bloat check for this atom. Useful for broad CUSTOMER requirements.
 - **heatmap**: `all|no_dep|no_code|none` (default `all`).
     - `no_dep`: Ignore coupling heat (returns OPTIMAL).

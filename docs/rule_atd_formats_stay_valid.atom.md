@@ -3,7 +3,8 @@ id: rule_atd_formats_stay_valid
 status: DRAFT
 layer: BUSINESS
 priority: 5
-dependents: []
+dependents:
+  - [[rule_atd_atom_overrides]]
 type: RULE
 version: 1.0
 parents:

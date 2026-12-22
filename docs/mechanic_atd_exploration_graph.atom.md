@@ -18,6 +18,7 @@ dependents: []
 To implement robust structs and walker functions capable of ingesting the disk files into an interoperable in-memory graph, mapped by Atom IDs.
 
 ## THE RULE / LOGIC
+- (Not built) The graph holds one project's own atoms, keyed by plain id. Another project's atom is identified by its project and id and kept apart, so that `stats`, `query`, `crawl`, `lint` and `check --full` count the same atoms with no filter of their own. The project's files and atoms are those the owner of projects and workspaces lists.
 - Export a `DependencyGraph` structure containing an `Atoms` map linking IDs to their specific metadata and topology structure (`AtomNode`).
 - **`CrawlDocs(dir)`:** Walk all `.atom.md` files handling broken structures safely but mapping as much parent and directional data as mathematically possible.
 - **`CrawlSrc(dir)`:** Walk non-ignored source files and read each file's link tags together with the declaration each tag belongs to. A tag whose id resolves to an atom becomes a spec link or a test link carrying its file, line and declaration; a tag whose id resolves to nothing is kept in a list of unresolved tags so that it can be reported.

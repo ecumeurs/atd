@@ -36,6 +36,7 @@ dependents:
   - [[service_atd_roadmap]]
   - [[service_atd_serve]]
   - [[service_atd_stats]]
+  - [[service_atd_trace]]
   - [[service_atd_update]]
   - [[service_atd_update_passages]]
   - [[service_atd_verify]]

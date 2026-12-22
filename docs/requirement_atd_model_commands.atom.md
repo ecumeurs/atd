@@ -5,7 +5,8 @@ human_name: Commands That Use A Model
 priority: 4
 parents:
   - [[requirement_atd_traceability]]
-dependents: []
+dependents:
+  - [[service_atd_map]]
 type: REQUIREMENT
 layer: BUSINESS
 version: 1.0

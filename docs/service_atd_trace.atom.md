@@ -1,11 +1,11 @@
 ---
 id: service_atd_trace
-status: REVIEW
+status: DRAFT
 type: SERVICE
 layer: IMPLEMENTATION
 priority: 3
 parents:
-  - [[api_atd_mcp_ops]]
+  - [[module_atd_cli]]
 version: 1.0
 dependents:
   - [[atd_health_snapshot_schema]]
