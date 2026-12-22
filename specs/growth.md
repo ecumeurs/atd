@@ -1,6 +1,6 @@
 # atd: growth rules
 
-Status: draft, waiting for the owner's signature
+Status: signed by the owner, 2026-12-22
 
 The rules every part of atd follows, so that it grows by adding a part and not
 by reopening the others. Every structural change is checked against them. They
@@ -43,7 +43,8 @@ every check work with no model, no network and no database.
 **4. A project alone is a workspace of one.** An atom is identified by its
 project and its ID, always. Only the owner of that question knows whether a
 workspace file exists; no other part has a separate path for it. Each project
-is read with its own settings.
+is read with its own settings. A project the workspace file doesn't list gets
+the results it gets alone.
 *Checked by:* a test that gives the same project alone, registered first,
 registered last, and unregistered under a workspace, and expects the same
 answers (**to add**).

@@ -9,6 +9,7 @@ Status: current, 2026-12-22
 | [coding-rules.md](coding-rules.md) | The rules the code follows and what checks them |
 | [open-questions.md](open-questions.md) | What waits for the owner |
 | [decisions.md](decisions.md) | What was decided, and where it is now stated |
+| [design.md](design.md) | The first version's structural design: a draft awaiting the owner's approval |
 | [catch.md](catch.md) | The inventory, assessment and decision table this spec was written from |
 
 [architecture.md](architecture.md) and [growth.md](growth.md) are the
