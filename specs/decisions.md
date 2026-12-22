@@ -1,0 +1,50 @@
+# Decisions
+
+Status: draft v1
+
+The owner's rulings of the catch, with their evidence, are in
+[catch.md](catch.md#the-owners-decisions). D1 to D9 point to where the spec
+now states them. D10 to D14 were settled while writing the spec, from the
+evidence and not by the owner, who can overturn any of them.
+
+- **D1 (2026-12-22): the atom, tag and `.atd` formats are frozen.** Now in:
+  [master spec, section 3](master-spec.md#3-the-formats-frozen).
+- **D2 (2026-12-22): the core commands and the hook are kept, and changed in
+  place.** Rejected: a rewrite, which would have to reproduce behaviour that
+  1,400 atoms and 20,000 tags already pin. Now in:
+  [sections 6 and 7](master-spec.md#6-writing-atoms-and-tags).
+- **D3 (2026-12-22): the atoms that count are those under the docs path, in
+  every command.** Now in: [section 4](master-spec.md#4-which-atoms-and-files-count).
+- **D4 (2026-12-22): a rename reaches every tag.** Now in:
+  [section 6](master-spec.md#6-writing-atoms-and-tags).
+- **D5 (2026-12-22): workspaces are kept, and a plain ID means the atom of the
+  file's own project.** Another project's atom is `[[project:id]]`. Now in:
+  [section 8](master-spec.md#8-workspaces).
+- **D6 (2026-12-22): of the commands that use a model, only `map`, `index` and
+  search stay.** Now in: [section 9](master-spec.md#9-commands-that-use-a-model).
+- **D7 (2026-12-22): the web UI, the MCP server, heatmap, roadmap, the shipped
+  skills, the harness and the broken scripts go.** The terminal and an agent
+  replaced the web UI; every agent that handles atoms can use the CLI. The
+  server goes only after OpenCode stops starting it. Now in:
+  [section 11](master-spec.md#11-what-atd-is-not).
+- **D8 (2026-12-22): the VS Code extension stays,** with its two bugs fixed.
+  Now in: [section 10](master-spec.md#10-the-vs-code-extension).
+- **D9 (2026-12-22): one Go module.** Now in:
+  [section 12](master-spec.md#12-the-first-version).
+- **D10 (2026-12-22): `check --semantic`, `trace --summary` and
+  `config bloating-factor` go too.** The owner's table doesn't name them. The
+  first two are model calls inside the engine, which the accepted
+  recommendation drops with "the rest"; the third only served `audit`. Now in:
+  [section 11](master-spec.md#11-what-atd-is-not).
+- **D11 (2026-12-22): a rename to an id that is taken is refused.** Tried on a
+  scratch project: today it replaces the other atom's file and reports success.
+  Now in: [section 6](master-spec.md#6-writing-atoms-and-tags).
+- **D12 (2026-12-22): with no model, `map` fails and writes nothing.** It
+  follows from dropping the hand-over to an IDE agent. Now in:
+  [section 9](master-spec.md#9-commands-that-use-a-model).
+- **D13 (2026-12-22): Go 1.27.5, not 1.26.12.** Go supports its two latest
+  versions, so 1.26 would need another move within about two months. Now in:
+  [section 12](master-spec.md#12-the-first-version).
+- **D14 (2026-12-22): the coding rules live in the spec tree for now.** Their
+  place is `CLAUDE.md`, but that file is another project's guide and is not
+  rewritten in this step. Now in: [coding-rules.md](coding-rules.md).
