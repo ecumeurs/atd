@@ -71,8 +71,9 @@ This is the list the brief asked for. Each is a deliberate change.
    relying on "always succeeds, always line 1" will get an error.
 9. **`atd update --logic ""`** (any section flag with empty text) is an error,
    not a silent "Success". **Section text holding a line that starts with one of
-   the four headings is refused** (CLI and the MCP `atd_update` tool, which
-   shares `atom.Update`). It used to be written and open a stray section.
+   the four headings is refused** (CLI, the MCP `atd_update` tool and the web
+   UI's save, which all go through `atom.Update`). It used to be written and
+   open a stray section.
 10. **Error output for `check`, `links`, `update` no longer prints cobra's usage
     block**, just the message.
 11. **The pre-commit hook changed**, but only for projects that reinstall it
@@ -236,7 +237,7 @@ time is higher than wall time.
   purpose. The MCP `atd_check` tool goes through the same report code, so its
   text shows the new header and statuses; its schema has no `since`. Its tests
   pass; I did not exercise it by hand.
-- **`make -C atd verify-race`** was not run; `verify` was.
+- `make -C atd verify-race` was run once at the end and passes.
 - **`atd_management_skill/`** holds older copies of `ATD.md` and the skills; I
   updated the root `ATD.md` and `.agent/rules/ATD.md` only.
 - **CLAUDE.md / AGENTS.md** still show `mcp__atd__…` examples and old figures.
