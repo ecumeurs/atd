@@ -174,7 +174,8 @@ Tried on scratch projects unless marked (read).
    `mechanic_foo`) is accepted in a workspace and unknown without one.
 5. **A project at the workspace root has two identities**, its own name and
    `shared`. `check --full` lists its atom under each, with the links on one
-   side. It also reads the files of the projects registered below it.
+   side. It also reads the files of the projects registered below it, and any
+   project reads those of a directory below it that has its own `.atd`.
 6. **`--workspace` reads every project with the current one's settings:**
    docs path, end-to-end patterns, ignore patterns (read). `-p` loads the
    chosen `.atd` over the previous one, so keys it doesn't set leak (read).
@@ -213,7 +214,7 @@ Tried on scratch projects unless marked (read).
     ([coding rules](coding-rules.md#size-limits-not-built)); no check exists.
 
 Items 1 to 9 and 11 meet in one place, how the explorer is built and what it
-is handed. They need one design before the build plan.
+is handed. [design.md](design.md) says how each is settled and in what order.
 
 ## 8. Going, in this order
 

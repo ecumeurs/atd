@@ -1,11 +1,10 @@
 # atd, first version: structural design
 
-Status: draft, awaiting the owner's approval
+Status: approved by the owner, 2026-12-22
 
 How the code gets from [architecture.md, section 7](architecture.md#7-where-the-code-differs-from-what-is-decided)
 to the [master spec](master-spec.md), under the [growth rules](growth.md). That
-section is the map; it isn't repeated here. **What the owner decides is the
-table in section 9.** The text is written on the recommended answers.
+section is the map; it isn't repeated here.
 
 ## 1. The target
 
@@ -38,6 +37,10 @@ table in section 9.** The text is written on the recommended answers.
 All references are concrete and point down. No interface is needed: nothing
 below has to ask something of what is above.
 
+The single workspace loader is part of the first version: both of today's choose
+the current project, each from a different starting point, and the rules below
+would have to be written in each.
+
 ## 2. Projects and atoms
 
 ### What a project is
@@ -46,9 +49,13 @@ below has to ask something of what is above.
   registered in the workspace file. If there is none, it is the workspace root
   when a workspace file exists, else the current directory, as today.
 - **Its files** are those git doesn't ignore under that root, less the ones
-  below another project's root (O7) and less its own `gitignore_patterns`.
+  below another project's root and less its own `gitignore_patterns`.
   Outside a git repository, today's walk stays as the fallback, in the same
   function.
+- **Each file has one project.** A directory with its own `.atd` is another
+  project, registered or not, so the project around it doesn't count its files.
+  Otherwise a rename in the outer project would rewrite the inner one's tags,
+  where the same plain ID means another atom.
 - **Its atoms** are the `*.atom.md` files among them under its docs path.
 - **Its settings** come from its own `.atd` over the defaults, never over
   another project's. Without an `.atd`, a registered project gets the defaults
@@ -61,6 +68,10 @@ below has to ask something of what is above.
 **An atom is a pair: the project, and the ID.** The pair is a Go type, not a
 string with a colon in it. Text such as `lib:x` exists only where a file or a
 message is read or written.
+
+**The ID is the file's name.** `lint` refuses an atom file whose `id` field
+differs from its name, and two files with one ID in a project. Today one hides
+the other silently.
 
 - The graph holds one project's own atoms, by plain ID. Another project's atom
   is fetched through its pair and kept apart. So `stats`, `query`, `crawl`,
@@ -81,7 +92,9 @@ One function: *this text, written in a file of this project*.
 It answers with a pair, or says why not: **unknown**, with the right spelling
 when there is one (`lib:x` for a plain `x` that only `lib` has, `mechanic_foo`
 for `rule_mechanic_foo`); or **not checked**, when there is no workspace file or
-the project's directory isn't on this machine (R1).
+the project is registered but its directory isn't on this machine. Such a tag is
+counted and never fails the hook, so a machine with one of two repositories can
+still commit.
 
 The second argument matters. A parent read in another project's atom means that
 project's atom, so `trace` and `weave` pass the project the text came from.
@@ -116,7 +129,9 @@ in turn.
 ## 3. The rename
 
 **It lives in its own package, beside `coverage`.** It needs the file list, the
-graph and the tag reader, and `atom` is below all three.
+graph and the tag reader, and `atom` is below all three. It isn't in
+`exploration`: the graph would then write across the source tree, and grow with
+each operation of this kind.
 
 1. **Plan.** `atom` computes the final ID and the new content without writing.
    If the ID changes, `rename` collects every change in memory: tags, through
@@ -149,8 +164,8 @@ command waits for the second. Cut 1 waits for neither.
 | 2d. Model commands | The dropped commands. The semantic search moves to `indexer`; `map` fails cleanly without a model | Their last callers are gone | Identical. The imports test has no model exception left. `map` with no model: status 1, no file |
 | 2e. Skills, harness, scripts | With the install script | Any time | Install works |
 | 3. Go 1.27.5 and the dependencies left | As the spec says | Fewest packages to move | Identical |
-| 4a. One loader, one file list | `workspace` owns projects, files, atoms, settings; `config` returns an error on a bad `.atd` | Everything after uses it. After the removals, because five of the old lookup's callers are then gone | Identical on every project. atd itself: 162 atoms, not 204 |
-| 4b. References | The pair, the strict function and the lenient one, one graph per project | Needs 4a | The identity test (section 5). Identical alone |
+| 4a. One loader, one file list | `workspace` owns projects, files, atoms, settings; `config` returns an error on a bad `.atd`; `lint` refuses a wrong or repeated ID | Everything after uses it. After the removals, because five of the old lookup's callers are then gone | Identical on every project. atd itself: 162 atoms, not 204. `lint` fails on a planted wrong ID and a planted repeated one |
+| 4b. References | The pair, the strict function and the lenient one, one graph per project | Needs 4a | The identity test (section 5). Identical alone. A tag naming an absent project is counted, and the hook passes |
 | 4c. `weave` and `--workspace` | Section 2 | Needs 4b | A weave in one project changes no other. Totals are the sum of the projects |
 | **Stop: the owner looks** | Results on copies of infinite_flow and its library registered together | Before anyone creates a workspace file in `~/work` | |
 | 5. Rename | Section 3 | Needs the file list, the pair and the lookup | The round trip (section 5); a taken ID and an ignored directory left untouched |
@@ -242,15 +257,3 @@ What the prototype taught, for the plan:
   there. That is so today, and stays.
 - Submodules without an `.atd` or an entry are no longer read by the project
   around them, because git doesn't list their files. No active project has any.
-
-## 9. What the owner decides
-
-Costliest to reverse first.
-
-| # | Question | Recommendation | The other answer |
-|---|---|---|---|
-| O8 | Does the single workspace loader enter the first version? | **Yes.** It isn't an extra: 4a is that loader. Both of today's choose the current project, each from a different starting point | The new rules are written twice and must agree. `config.go` stays over its limit, growth rules 1 and 4 stay unmet, and the later merge reopens the same files and tests |
-| O7 | Do an unregistered project's files count in the project around it? | **No.** One file, one project. A rename in the outer project would otherwise rewrite the inner one's tags, where the same plain ID means another atom | Its files count twice. The rename needs an exception to stay safe, and the file list needs a different limit for registered and unregistered. Changes 4a and 5 only |
-| R2 | Is the rename a package of its own? | **Yes,** beside `coverage` | Inside `exploration`, beside `weave`: one package fewer, but the graph then writes across the source tree and grows with each such operation. Changes cut 5 only |
-| R1 | What is `[[lib:x]]` when `lib` is registered but its directory isn't on this machine? | **Not checked,** and counted, as without a workspace file | Unknown: a machine with one of the two repositories fails its hook on correct tags. Changes one case in 4b |
-| R3 | An atom file whose `id` differs from its name, or two files with one ID in a project: does `lint` refuse it? | **Yes.** Today one hides the other silently. No active project has a case | The lookup takes the file name, the first path wins, and nobody is told. Changes nothing in the structure |
