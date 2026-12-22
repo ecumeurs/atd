@@ -14,6 +14,10 @@ func gitIn(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	c := exec.Command("git", args...)
 	c.Dir = dir
+	c.Env = append(os.Environ(), // a machine may have no git identity
+		"GIT_AUTHOR_NAME=atd-testutil", "GIT_AUTHOR_EMAIL=atd-testutil@example.com",
+		"GIT_COMMITTER_NAME=atd-testutil", "GIT_COMMITTER_EMAIL=atd-testutil@example.com",
+	)
 	if out, err := c.CombinedOutput(); err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
