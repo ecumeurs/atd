@@ -1,0 +1,66 @@
+abstain          internal/content/account_renews.go [[api_registry_entry_interfaces]] (medium)
+                   label: ['type accountRenews']
+                   atd:   [] 5 declarations: which ones is a judgment atd does not make
+exact            internal/content/decline_offer.go [[rule_offer_answer_actions]] (medium)
+                   label: ['declineOfferEntry']
+                   atd:   ['declineOfferEntry'] only-declaration
+abstain          internal/content/go_on_site.go [[rule_listing_target_kind]] (medium)
+                   label: ['goOnSite.Targets']
+                   atd:   [] 9 declarations: which ones is a judgment atd does not make
+abstain          internal/content/swap_part.go [[rule_swap_part_action]] (high)
+                   label: ['swapPart.ApplyOn', 'swapPart.AvailableOn', 'swapPart.ModelChoices']
+                   atd:   [] 11 declarations: which ones is a judgment atd does not make
+abstain          internal/customers/contract.go [[rule_renewal_outlook]] (high)
+                   label: ['Outlook']
+                   atd:   [] 26 declarations: which ones is a judgment atd does not make
+abstain          internal/customers/segment.go [[rule_remembered_satisfaction]] (medium)
+                   label: ['(*Segment).Recall', 'type State']
+                   atd:   [] 18 declarations: which ones is a judgment atd does not make
+exact            internal/flow/erlang.go [[api_flow_step]] (medium)
+                   label: ['ErlangCWait']
+                   atd:   ['ErlangCWait'] only-declaration
+abstain          internal/flow/flow.go [[rule_request_holds_upstream_box]] (high)
+                   label: ['memoryStage']
+                   atd:   [] 22 declarations: which ones is a judgment atd does not make
+abstain          internal/hardware/curve.go [[rule_part_failure_drawn_once_at_install]] (medium)
+                   label: ['Hazard', 'TimeToFailure']
+                   atd:   [] 5 declarations: which ones is a judgment atd does not make
+abstain          internal/httpapi/guards.go [[rule_host_and_origin_checked]] (high)
+                   label: ['hostCheck.check', 'newHostCheck']
+                   atd:   [] 32 declarations: which ones is a judgment atd does not make
+abstain          internal/httpapi/scenarios.go [[api_http_server]] (medium)
+                   label: ['(*Server).scenarios', 'type ScenariosDocument']
+                   atd:   [] 4 declarations: which ones is a judgment atd does not make
+abstain          internal/live/store.go [[specification_snapshot_validity]] (medium)
+                   label: ['(*Driver).reload', '(*Game).persist']
+                   atd:   [] 9 declarations: which ones is a judgment atd does not make
+not-file-wide    internal/scenario/hardware.go [[specification_hardware_directory]] (high)
+                   label: ['ReadCatalogue']
+abstain          internal/session/session.go [[api_session]] (medium)
+                   label: ['Load', 'New', 'type Session']
+                   atd:   [] 36 declarations: which ones is a judgment atd does not make
+abstain          internal/sim/observables.go [[api_game_reads]] (medium)
+                   label: ['(*Game).BoxStatus', '(*Game).InPlayerView', '(*Game).Lookup', '(*Game).Observables', '(*Game).OwnAction', '(*Game).Reputation', '(*Game).Segments', '(*Game).Value']
+                   atd:   [] 85 declarations: which ones is a judgment atd does not make
+abstain          internal/sim/push.go [[rule_push_visitors_are_not_customers]] (medium)
+                   label: ['(*Game).addPushMinute', '(*Game).layoutPushes']
+                   atd:   [] 30 declarations: which ones is a judgment atd does not make
+abstain-rightly  internal/sim/result.go [[rule_hardware_ledger_entry_kinds]] (medium)
+                   label: []
+                   atd:   [] 17 declarations: which ones is a judgment atd does not make
+abstain          internal/sim/signals.go [[rule_social_spike]] (medium)
+                   label: ['(*Game).baseline15', '(*Game).socialSpike', 'signalsStage']
+                   atd:   [] 13 declarations: which ones is a judgment atd does not make
+abstain          internal/validate/validate.go [[rule_validator_runs_with_hardware]] (medium)
+                   label: ['(*validator).stages']
+                   atd:   [] 40 declarations: which ones is a judgment atd does not make
+abstain          internal/view/view.go [[rule_end_of_game_result]] (medium)
+                   label: ['omniscient', 'playerResult']
+                   atd:   [] 68 declarations: which ones is a judgment atd does not make
+
+exact            2
+partial          0
+wrong            0
+abstain          16
+abstain-rightly  1
+not-file-wide    1
