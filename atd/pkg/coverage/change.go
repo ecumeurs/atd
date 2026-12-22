@@ -221,7 +221,7 @@ func resolveScope(e *exploration.Explorer, scope *Scope, wholeFiles bool) *chang
 			p.Detail = "the atom is deleted by this change"
 			c.newProblems = append(c.newProblems, p)
 		case !inScope:
-		case f.Touches(p.Tag.Line, p.Tag.Line) && p.Code != exploration.ProblemUnsure:
+		case f.Adds(p.Tag.Line) && p.Code != exploration.ProblemUnsure:
 			c.newProblems = append(c.newProblems, p)
 		default:
 			c.oldProblems++

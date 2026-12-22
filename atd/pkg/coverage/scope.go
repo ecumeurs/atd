@@ -21,6 +21,9 @@ type ChangedFile struct {
 	// file, or a change git reports without line detail (a binary file).
 	Whole bool
 	Lines []LineRange
+	// Unedited is true when the file was only renamed or changed mode: its
+	// declarations are in scope, but the change wrote none of its lines.
+	Unedited bool
 	// New is true when the file did not exist before the change.
 	New bool
 	// OldPath is the file's path before the change when it was renamed.
@@ -38,6 +41,11 @@ func (f ChangedFile) Touches(from, to int) bool {
 		}
 	}
 	return false
+}
+
+// Adds reports whether the change wrote the given line.
+func (f ChangedFile) Adds(line int) bool {
+	return !f.Unedited && f.Touches(line, line)
 }
 
 // Scope is the set of files a check looks at, and where it came from.
@@ -228,14 +236,17 @@ var hunkRegex = regexp.MustCompile(`^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@`)
 func parsePatch(patch string) []ChangedFile {
 	var files []ChangedFile
 	var cur *ChangedFile
+	binary := false
 	flush := func() {
 		if cur != nil && cur.Path != "" {
 			if !cur.Deleted && len(cur.Lines) == 0 {
 				cur.Whole = true // mode change, rename without edits, binary
+				cur.Unedited = !cur.New && !binary
 			}
 			files = append(files, *cur)
 		}
 		cur = nil
+		binary = false
 	}
 	for _, l := range strings.Split(patch, "\n") {
 		switch {
@@ -248,6 +259,8 @@ func parsePatch(patch string) []ChangedFile {
 				cur.Path = l[i+3:]
 			}
 		case cur == nil:
+		case strings.HasPrefix(l, "Binary files "):
+			binary = true
 		case strings.HasPrefix(l, "deleted file mode"):
 			cur.Deleted = true
 		case strings.HasPrefix(l, "new file mode"):

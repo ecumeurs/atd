@@ -307,3 +307,23 @@ func TestCheckSinceDoesNotInventRemovedLinks(t *testing.T) {
 		t.Errorf("no link was removed:\n%s", res.Text)
 	}
 }
+
+// Renaming a file, or changing its mode, writes none of its lines: the bad
+// tags it already held are not the change's, though its atoms are in scope.
+//
+// @test-link [[rule_atd_new_link_problems_fail]]
+func TestRenamedFileDoesNotAddItsOldTags(t *testing.T) {
+	sb := testutil.Sandbox(t, "fixture_project")
+	write(t, filepath.Join(sb.SrcDir, "wide.go"), "// @spec-link [[rule_zzfix_untested]]\n\npackage src\n\nfunc Wide() {}\n")
+	sb.Git(t)
+	gitIn(t, sb.Root, "mv", "src/wide.go", "src/wide_moved.go")
+	res := runCheck(t, sb, Options{Staged: true})
+	if res.Exit != ExitOK || !strings.Contains(res.Text, "rule_zzfix_untested") {
+		t.Errorf("a pure rename: exit %d, want %d with the atom in scope\n%s", res.Exit, ExitOK, res.Text)
+	}
+	write(t, filepath.Join(sb.SrcDir, "wide_moved.go"), "// @spec-link [[rule_zzfix_untested]]\n// @spec-link [[mech_zzfix_gamma]]\n\npackage src\n\nfunc Wide() {}\n")
+	gitIn(t, sb.Root, "add", "-A")
+	if res = runCheck(t, sb, Options{Staged: true}); res.Exit != ExitFindings {
+		t.Errorf("a rename that adds a file-wide tag: exit %d, want %d\n%s", res.Exit, ExitFindings, res.Text)
+	}
+}

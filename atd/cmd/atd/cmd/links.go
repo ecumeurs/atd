@@ -104,7 +104,7 @@ func stagedLinkProblems(e *exploration.Explorer) error {
 	var added []exploration.LinkProblem
 	for _, p := range e.LinkProblems() {
 		f, ok := files[p.Tag.File]
-		if ok && !f.Deleted && p.Code != exploration.ProblemUnsure && f.Touches(p.Tag.Line, p.Tag.Line) {
+		if ok && !f.Deleted && p.Code != exploration.ProblemUnsure && f.Adds(p.Tag.Line) {
 			added = append(added, p)
 		}
 	}
