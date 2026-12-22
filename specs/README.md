@@ -11,7 +11,8 @@ Status: current, 2026-12-22
 | [decisions.md](decisions.md) | What was decided, and where it is now stated |
 | [catch.md](catch.md) | The inventory, assessment and decision table this spec was written from |
 
-`architecture.md` and `growth.md` are the architect's, and come next.
+[architecture.md](architecture.md) and [growth.md](growth.md) are the
+architect's: the structure as it stands, and the rules it grows by.
 
 ## Where things stand
 
@@ -23,4 +24,7 @@ Status: current, 2026-12-22
 - Decided and not built: one rule for which atoms count, renames that reach
   every tag, plain IDs in a workspace, writing only in the current project, four
   small faults, size limits in the gate, one Go module.
-- Open questions: none.
+- Added to the approved spec the same day: an unregistered project gets the
+  results it gets alone, and a redundant type prefix makes an ID unknown.
+- Open: O7 (an unregistered project inside another) and O8 (one workspace
+  loader now or later).

@@ -62,3 +62,11 @@ spec, and put to the owner, who didn't object when approving it.
 - **D18 (2026-12-22): the owner's usual size limits apply, checked by the
   gate.** What is over today is on a list that may only shrink. Closes O6. Now
   in: [coding-rules.md](coding-rules.md#size-limits-not-built).
+- **D19 (2026-12-22): an unregistered project under a workspace file gets the
+  results it gets alone.** Its `[[project:id]]` references are checked against
+  the registered projects. Now in: [section 8](master-spec.md#8-workspaces).
+- **D20 (2026-12-22): a redundant type prefix makes an ID unknown in tags and
+  atom links.** The message gives the right ID. IDs typed on the command line
+  stay lenient. Now in: [section 8](master-spec.md#8-workspaces).
+- **D21 (2026-12-22): the owner signed the growth rules.** They bind the
+  structure, not the behaviour. Now in: [growth.md](growth.md).
