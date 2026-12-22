@@ -140,8 +140,28 @@ each operation of this kind.
 2. **Check.** A taken ID, or a file that can't be read back with the same tags,
    stops everything with nothing written.
 3. **Write.** References first, the atom under its new name next, the old file
-   removed last. If a write fails, it goes on, names the files left, and ends
-   with status 1. Running the same command again finishes the job.
+   removed last, and only if every other write succeeded. If one fails, it goes
+   on, names the files left, and ends with status 1. Running the same command
+   again finishes the job.
+
+**When the new ID is taken by the rename's own copy.** A run stopped before the
+last step leaves both files. The next run takes the new file for its own only if
+it is at the exact path it would write **and holds, byte for byte, what it would
+write**. It then skips that write and does the rest. Anything else is another
+atom, and the rename is refused: a different atom, the copy edited since, the old
+file edited since, or a run with other options. The message names both files.
+So no atom's content can be lost: the only file ever accepted already holds the
+result.
+
+This needs three things of the write:
+
+- **The same command gives the same bytes.** Today the fields `update` adds come
+  out in a random order (it walks a Go map); they get a fixed one.
+- **The old file isn't changed on the way.** Its references to itself are
+  rewritten only in the new content.
+- **The new file appears whole, and never over another.** It is written under a
+  temporary name in the same directory, then linked to its final name, which
+  fails if that name exists.
 
 It writes only in files of the project's list, so nothing git ignores and
 nothing of another project. It then lists the references other registered
@@ -168,7 +188,7 @@ command waits for the second. Cut 1 waits for neither.
 | 4b. References | The pair, the strict function and the lenient one, one graph per project | Needs 4a | The identity test (section 5). Identical alone. A tag naming an absent project is counted, and the hook passes |
 | 4c. `weave` and `--workspace` | Section 2 | Needs 4b | A weave in one project changes no other. Totals are the sum of the projects |
 | **Stop: the owner looks** | Results on copies of infinite_flow and its library registered together | Before anyone creates a workspace file in `~/work` | |
-| 5. Rename | Section 3 | Needs the file list, the pair and the lookup | The round trip (section 5); a taken ID and an ignored directory left untouched |
+| 5. Rename | Section 3 | Needs the file list, the pair and the lookup | The round trip and the interruption test (section 5); a taken ID and an ignored directory left untouched |
 | 6. Extension | It asks the CLI, from the open file's directory (`trace` already gives an atom's file); its two bugs | Needs the CLI's answers settled | Its tests; the stored JSON examples |
 | Small faults | The hook kept, the comma, `query`'s fields | Any time after 2 | Their tests |
 
@@ -197,6 +217,11 @@ functions that lint, trace and update an atom.
    root. Same answers each time.
 4. **The rename round trip, in the gate.** Every tag of a fixture with each kind
    of reader is renamed and read back: same number, same declarations.
+   **And the interruption test.** The rename is stopped after each write in turn,
+   and once by a reference that can't be written. Run again, it ends with the same
+   files as a run that wasn't stopped, on an atom that refers to itself and gains
+   several fields. With both files present, one byte changed in the new file, or
+   in the old one, gives a refusal, status 1, and every file as it was.
 5. **Tests that pin the old rule are changed by name in the plan,** not found
    on the way: `resolve_test.go` and the workspace cases of `weave_test.go`,
    `workspace_ref_test.go` (a plain ID falling through to another project), and
