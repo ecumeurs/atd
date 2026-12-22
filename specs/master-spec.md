@@ -182,8 +182,9 @@ parents, dependents and `superseded_by` in other atoms, every tag that
   and writes nothing.
 - The atom's old file is removed last. If a write fails, it goes on, names the
   files it couldn't change and ends with status 1. After that, or after an
-  interruption, the same command run again finishes the job: the new file the
-  first run left isn't "another atom".
+  interruption, the same command run again finishes the job, if neither the old
+  file nor the new one changed in between. Otherwise it is refused, names both
+  files and writes nothing.
 - It ends with the number of files changed.
 
 Today it uses a fixed list of extensions, skips Go test files, writes in
@@ -521,54 +522,54 @@ team's atd reference and its four atd skills no longer name dropped commands.
 - This repository's `.atd` gives its embedding model the task `embedding`; the
   code looks for `embed`, so semantic search here may pick the wrong model.
 
-### Done when
+### Definition of done
 
-- No [Not built] mark is left in this document.
-- `make -C atd verify`, the race tests, the coverage floors and the check of
-  atd on itself pass, from one module.
-- On every active project, `lint`, `stats`, `check --full` and
-  `links --problems` give the same results as before, except where section 4
-  explains the difference. No project uses a redundant prefix today.
-- A tag in a tracked file under `rebuild/`, or in one a `!` line of `.gitignore`
-  brings back, is read; a file ignored by a nested `.gitignore` is not.
-- After renaming an atom tagged in Go, Go tests, GDScript and TypeScript,
-  `links --problems` shows nothing new, an ignored directory is untouched, and
-  a rename to a taken id is refused with both atoms intact. A rename stopped
-  halfway, then run again, leaves the same files as one that wasn't.
-- With infinite_flow and its library registered together, in either order,
-  each gives the results it gives alone.
-- `[[b:x]]` finds b's atom when project a has an `x` too, and a plain `x` that
-  only b has is reported with `[[b:x]]` as the correction.
-- A project gives the same results alone, registered, and unregistered under a
-  workspace file, where a wrong `[[b:x]]` is also reported.
-- A project with an `.atd` inside another, unregistered, changes none of the
-  outer one's results, and a rename in the outer one leaves its files alone.
-- With b listed but absent, `[[b:x]]` is counted as not checked and the hook
-  passes. With c not listed, `[[c:x]]` is reported.
-- `[[shared:x]]`, `[[parent:x]]` and the root's own name give the same atom.
-- `lint` fails on an atom file whose id isn't its name, and on two files with
-  one id.
-- Outside a git repository, `stats`, `lint` and `links` give today's results,
-  apart from the rule for atoms.
-- `rule_mechanic_foo` in a tag or a parent is reported with `mechanic_foo` as
-  the correction, in a workspace or not; `trace rule_mechanic_foo` answers.
-- In that workspace, a rename and a `weave` run in one project change no file of
-  the other, and the rename lists what the other still holds. With
-  `--workspace`, both projects are updated. A dependent from an absent project
-  survives a `weave`.
-- With `--workspace`, `stats` is the sum of the projects, each with its own
-  docs path.
-- With a broken `.atd`, commands fail and name it. After `init`, a hook that was
-  already there is still on disk. `query -f parents` fails and lists the valid
-  fields. `--set 'tags=[a, b]'` writes `[a, b]`.
-- The gate fails on a function, nesting or file over the limits that isn't on
-  the list, and on a listed one that grew.
-- With no model reachable, every command of sections 6 to 8 works, and those of
-  section 9 fail with status 1 and leave no file.
-- The extension reads a trace larger than one chunk of output, and its rename
-  leaves `dependents` correct. A plain ID opens the atom of the open file's own
-  project, whichever project is selected.
-- No OpenCode or Claude Code agent of the team calls a removed command.
+1. No [Not built] mark is left in this document.
+2. `make -C atd verify`, the race tests, the coverage floors and the check of
+   atd on itself pass, from one module.
+3. On every active project, `lint`, `stats`, `check --full` and
+   `links --problems` give the same results as before, except where section 4
+   explains the difference. No project uses a redundant prefix today.
+4. A tag in a tracked file under `rebuild/`, or in one a `!` line of `.gitignore`
+   brings back, is read; a file ignored by a nested `.gitignore` is not.
+5. After renaming an atom tagged in Go, Go tests, GDScript and TypeScript,
+   `links --problems` shows nothing new, an ignored directory is untouched, and
+   a rename to a taken id is refused with both atoms intact. A rename stopped
+   halfway, then run again, leaves the same files as one that wasn't.
+6. With infinite_flow and its library registered together, in either order,
+   each gives the results it gives alone.
+7. `[[b:x]]` finds b's atom when project a has an `x` too, and a plain `x` that
+   only b has is reported with `[[b:x]]` as the correction.
+8. A project gives the same results alone, registered, and unregistered under a
+   workspace file, where a wrong `[[b:x]]` is also reported.
+9. A project with an `.atd` inside another, unregistered, changes none of the
+   outer one's results, and a rename in the outer one leaves its files alone.
+10. With b listed but absent, `[[b:x]]` is counted as not checked and the hook
+    passes. With c not listed, `[[c:x]]` is reported.
+11. `[[shared:x]]`, `[[parent:x]]` and the root's own name give the same atom.
+12. `lint` fails on an atom file whose id isn't its name, and on two files with
+    one id.
+13. Outside a git repository, `stats`, `lint` and `links` give today's results,
+    apart from the rule for atoms.
+14. `rule_mechanic_foo` in a tag or a parent is reported with `mechanic_foo` as
+    the correction, in a workspace or not; `trace rule_mechanic_foo` answers.
+15. In that workspace, a rename and a `weave` run in one project change no file of
+    the other, and the rename lists what the other still holds. With
+    `--workspace`, both projects are updated. A dependent from an absent project
+    survives a `weave`.
+16. With `--workspace`, `stats` is the sum of the projects, each with its own
+    docs path.
+17. With a broken `.atd`, commands fail and name it. After `init`, a hook that was
+    already there is still on disk. `query -f parents` fails and lists the valid
+    fields. `--set 'tags=[a, b]'` writes `[a, b]`.
+18. The gate fails on a function, nesting or file over the limits that isn't on
+    the list, and on a listed one that grew.
+19. With no model reachable, every command of sections 6 to 8 works, and those of
+    section 9 fail with status 1 and leave no file.
+20. The extension reads a trace larger than one chunk of output, and its rename
+    leaves `dependents` correct. A plain ID opens the atom of the open file's own
+    project, whichever project is selected.
+21. No OpenCode or Claude Code agent of the team calls a removed command.
 
 ## 13. Constraints on the build
 

@@ -1,0 +1,818 @@
+# atd, first version (v1): build plan
+
+Status: v1 (2026-12-22): first draft, awaiting the architect's verdict and the
+owner's approval. Written from the [master spec](master-spec.md) and
+[design.md](design.md), both approved on 2026-12-22, and from the atoms of
+5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
+states only what differs from it. "Items" are those of the spec's
+[definition of done](master-spec.md#definition-of-done).
+
+## Read first
+
+- **"[Not built]" in the spec and "(Not built)" in an atom mark work to do,**
+  even where `atd check` shows the atom as linked: the tag sits on the code that
+  will change.
+- **`CLAUDE.md` and `AGENTS.md` describe another project** until chunk 5 is
+  merged. Ignore them in chunks 1 to 4.
+- **The atd on the PATH is not the one being built.** It still serves every
+  project's commits. Use the binary built in the worktree; install nothing
+  (gates I1 to I3).
+- **atd's own atoms and checks move with it.** Its commit hook uses the PATH's
+  atd, its gate the code of the branch.
+
+## Gates
+
+| Gate | What | Cleared by | Blocks | Status |
+|---|---|---|---|---|
+| G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | open |
+| G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | open |
+| G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open |
+| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | open |
+| G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
+| M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | open |
+| M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a rename, a project switch | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
+| I1 | Install the binary of wave 3 (the drops, one module, the small faults) | top-level session, on the owner's yes | release | open |
+| I2 | Install the binary and the extension of wave 5 (files, references, `weave`) | top-level session, on the owner's yes | release | open |
+| I3 | Install the released binary and extension | top-level session, on the owner's yes | release | open |
+
+After each install, `atd links --staged` and `atd lint` are run in two other
+projects before anyone goes on. The previous binary is kept beside it until the
+next one.
+
+There is no data gate: the repository has no data register, and atd holds
+nothing about people.
+
+## Waves
+
+| Wave | Chunks | Waits for | Status |
+|---|---|---|---|
+| 1. Guards | 1, 2, 3, 4, 5 | G0 | planned |
+| 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | planned |
+| 3. Models above the engine | 10 (a, b), 11, 12 | wave 2; G3 for 12 | planned |
+| 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
+| 5. Across projects | 16, 17, 19 | wave 4 | planned |
+| 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
+
+```
+1 -> 3         6 -> 7a -> 7b -> 10a -> 10b -> 12
+1 -> 6                                  |
+2, 4 -> 6                     10b -> 14 -> 15 -> 16 -> G4 -> 18
+5, 8, 11: no chunk waits on them         |     -> 17         -> 13
+                                         +----> 19 (also after 9)
+```
+
+**Chains inside a wave.** 1 before 3, 6 before 7, 10 before 12: the second needs
+only that something is gone, so there is no interface to record. 14 before 15,
+and 18 before 13: the interface is in atoms already written
+(`module_atd_projects`, `specification_atd_atom_reference`, `module_atd_rename`).
+
+## Workflow deltas
+
+- **Branches:** `v1-w<n>`, `v1-c<id>-<slug>`. **κ:** 1.
+- **14, 15 and 16 go to one owner session if its context allows,** in that order:
+  they change the same files. If a condition of design section 4 isn't met, work
+  stops and goes to the owner.
+- **Extra line in a chunk, `Deletes:`** files it removes, tests included.
+- **Commands.** Chunk checks: `go build ./... && go vet ./...` and the tests of
+  the packages touched, from `atd/`; `make -C atd dogfood-quick`; from chunk 3
+  on, the guards (`go test ./internal/guards/`); from chunk 9 on, `npm test` and
+  `npm run lint` in `extension/` when it changed. Wave gate: `make -C atd
+  verify-race`, `coverage-floors`, `dogfood`, and the comparison below.
+- **The comparison** (chunk 2) runs at the end of every chunk from 6 on that
+  changes Go code, and at each wave gate. The base is commit fe265ae. Projects:
+  arch_gm, infinite_flow, library-project, writer, slime_train, app-project,
+  retro-hamsters-ds and this one, always on clones. Any difference that the
+  chunk's **Done when** doesn't allow stops it.
+- **Removing atoms.** The chunk removes code and tags and touches no atom. The
+  wave sync then retires the atoms listed under **Revisions** in two commits, as
+  `specification_atd_atom_retirement` says: DEPRECATED, then deleted once
+  nothing links to them. Approving this plan is the owner's word for the STABLE
+  BUSINESS atoms among them, which need `--force`. An atom outside the lists
+  that names something removed is drift, and is reported.
+- **"(Not built)" marks** come off an atom at the sync of the wave that builds
+  it, and off the master spec by `spec-writer` at the same time.
+- **Shared lists:** `atd/testdata/dogfood_baseline.txt`,
+  `atd/internal/guards/size-list.txt`, `atd/internal/guards/imports-allowed.txt`.
+  Each may only lose lines; the baseline is regenerated by its target.
+
+## Chunks
+
+### Chunk 1 — One Go module
+
+Status: planned
+Wave: 1
+Owner: builder
+Depends on: G0
+Architecture capture: none
+Architecture doc: section 2
+
+- Goal: one module, so that one command builds and tests everything.
+- Scope: the module files, the one import that names the old module, the targets
+  and CI steps that loop over two. No package moves.
+- Changes: `atd/go.mod`, `atd/go.sum`, `atd/cmd/atd/main.go`, `atd/Makefile`,
+  `.github/workflows/ci.yml`, `.github/workflows/live.yml`.
+- Deletes: `atd/cmd/atd/go.mod`, `atd/cmd/atd/go.sum`, `atd/go.work`,
+  `atd/go.work.sum`.
+- Interfaces: `make -C atd verify`, `verify-race`, `dogfood`, `dogfood-quick`
+  and `coverage-floors` keep their names; the installed hook calls
+  `dogfood-quick`.
+- Spec sections: [the first version](master-spec.md#12-the-first-version), items 2
+- Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cut 1
+- Atoms: `module_atd_cli`
+- Done when: `go test ./...` from `atd/` runs the commands' tests; the number of
+  tests is the same as before; no `replace` and no `go.work` is left; the
+  Makefile has no loop over modules.
+- Verification: chunk checks, plus `make -C atd verify` and `make -C atd dogfood`.
+
+### Chunk 2 — The comparison with today's atd
+
+Status: planned
+Wave: 1
+Owner: builder
+Depends on: G0
+Architecture capture: none
+Architecture doc: none
+
+- Goal: a script that shows whether a new binary answers as the old one does on
+  real projects.
+- Scope: it builds a base commit and the current tree, clones each project given
+  on its command line into a temporary directory, runs both binaries, and
+  reports differences in output and exit status. Read commands: `stats`,
+  `check --full`, `lint`, `links`, `links --problems`, `crawl --gaps`, `query`
+  on each field, `trace` on ten atoms. Writing commands, one clone per binary,
+  then `git diff` of both: `update --set`, `update --replace`, `links add`,
+  `weave`, a commit through the hook. Project names aren't in the script. No
+  network, no model.
+- Creates: `atd/scripts/compare.py`, `atd/scripts/test_compare.py`
+- Design docs: [design.md, section 5](design.md#5-what-proves-that-behaviour-stayed-the-same)
+- Atoms: none
+- Done when: comparing a commit with itself on the eight projects reports no
+  difference; a planted change in one count, one status and one written file is
+  reported each time; the original projects are untouched; output in a different
+  order that means the same (`trace`'s file lists) isn't reported.
+- Verification: chunk checks, plus the run on the eight projects.
+
+### Chunk 3 — Guards for the coding rules
+
+Status: planned
+Wave: 1
+Owner: builder
+Depends on: 1
+Architecture capture: none
+Architecture doc: section 2 ("What holds the direction")
+
+- Goal: the size limits and the direction of dependencies fail the gate instead
+  of waiting for a reader.
+- Scope: Go only, tests excluded; the extension gets its own in chunk 9. Size:
+  function 200 lines, nesting 5, file 600, measured on the syntax tree. Imports:
+  the allowed ones of design section 1, with today's exceptions listed, each
+  with the chunk that removes it. Both run inside `go test ./...`, so `verify`
+  has them.
+- Creates: `atd/internal/guards/size_test.go`,
+  `atd/internal/guards/imports_test.go`, `atd/internal/guards/measure.go`,
+  `atd/internal/guards/size-list.txt`,
+  `atd/internal/guards/imports-allowed.txt`
+- Spec sections: [the first version](master-spec.md#12-the-first-version), items 18
+- Design docs: [growth.md](growth.md) rules 2 and 3;
+  [coding-rules.md](coding-rules.md)
+- Atoms: `rule_atd_model_code_above_engine`
+- Done when: the lists hold exactly what is over or forbidden today; each guard
+  fails on a planted case of every kind (a long function, deep nesting, a long
+  file, a listed item that grew, a forbidden import, a listed exception that no
+  longer exists); the message names the file, the figure and the limit.
+- Verification: chunk checks.
+
+### Chunk 4 — Tests for kept behaviour that has none
+
+Status: planned
+Wave: 1
+Owner: builder
+Depends on: G0
+Architecture capture: none
+Architecture doc: none
+
+- Goal: what the owner keeps is pinned before anything around it is removed.
+- Scope: through the commands, on the fixture projects, offline. Exit statuses
+  0 to 3 as the process returns them; `init` (refuses, `--force`, `--upgrade`,
+  no hooks directory); `update --filter`; `links` in each listing form and
+  `--json`; `search --grep` and `-P`; `workspace init`, `add`, `list`;
+  `config list`; `index` skipping an unchanged file, with the fake provider; a
+  stored example of the `trace` and `crawl` JSON. The scenario tests and the
+  `trace`, `map` and update cases that today go through the MCP registry are
+  rewritten on the commands. Out: the four small faults and everything marked
+  [Not built], which get their tests where they are built.
+- Creates: `atd/cmd/atd/cmd/exit_status_test.go`,
+  `atd/cmd/atd/cmd/init_command_test.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go`,
+  `atd/cmd/atd/cmd/index_command_test.go`, `atd/testdata/golden/trace.json`,
+  `atd/testdata/golden/crawl.json`
+- Changes: `atd/cmd/atd/cmd/scenario_test.go`,
+  `atd/cmd/atd/cmd/workspace_integration_test.go`,
+  `atd/cmd/atd/cmd/golden_test.go`, `atd/cmd/atd/cmd/update_test.go`
+- Interfaces: `Sandbox`, `Golden` — `atd/pkg/testutil/testutil.go`;
+  `InstallOllama` — `atd/pkg/testutil/fakeprovider/fakeprovider.go`
+- Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
+  [checking and reading](master-spec.md#7-checking-and-reading)
+- Atoms: `service_atd_init`, `service_atd_links`, `service_atd_search`,
+  `mechanic_search_grep`, `service_atd_index`, `service_atd_crawl`,
+  `service_atd_trace`
+- Done when: no test of a kept command imports `pkg/mcp`, apart from the MCP
+  server's own; each behaviour of the scope has a test that fails when the
+  behaviour is broken by hand.
+- Verification: chunk checks.
+
+### Chunk 5 — atd's own project instructions
+
+Status: planned
+Wave: 1
+Owner: builder
+Depends on: G0
+Architecture capture: none
+Architecture doc: none
+
+- Goal: an agent opening this repository reads atd's rules, not UpsilonBattle's.
+- Scope: what atd is, in a few lines; how to build, test and check it; where the
+  documents are; the coding rules, whole; the "Declared intent" section. Under
+  200 lines. `AGENTS.md` is a link to `CLAUDE.md`, so they can't differ. The
+  commands are named as they are after chunks 1 and 3.
+- Changes: `CLAUDE.md`, `AGENTS.md`, `specs/coding-rules.md` (one line at its
+  top: the rules now live in `CLAUDE.md`)
+- Interfaces: the guards and their commands — chunk 3
+- Design docs: [coding-rules.md](coding-rules.md), [growth.md](growth.md)
+- Atoms: none
+- Done when: `CLAUDE.md` has "Declared intent" and "Coding rules" sections, each
+  rule marked checked (with its command) or reviewed; nothing in either file
+  names UpsilonBattle, the MCP server or a command that is going.
+- Verification: chunk checks; every command quoted is run at the wave gate.
+
+### Chunk 6 — Remove the web UI
+
+Status: planned
+Wave: 2
+Owner: builder
+Depends on: 1, 2, 4
+Architecture capture: none
+Architecture doc: section 8
+
+- Goal: the web UI, its chat and its dependencies are gone.
+- Scope: `webui`, `chat`, all of `llmservice`. Its fallback helper, still called
+  by six commands, moves next to them until chunk 10a. The `webui` keys of
+  `.atd` are still accepted. `.gitignore` loses the lines of the web UI and of
+  what chunk 8 removes.
+- Creates: `atd/cmd/atd/cmd/ide_fallback.go`
+- Changes: `atd/cmd/atd/cmd/compare.go`, `atd/cmd/atd/cmd/congruence.go`,
+  `atd/cmd/atd/cmd/fix.go`, `atd/cmd/atd/cmd/map.go`,
+  `atd/cmd/atd/cmd/reconcile.go`, `atd/cmd/atd/cmd/trace.go`,
+  `atd/cmd/atd/cmd/mcp_docs_equality_test.go`, `atd/config/config.go`,
+  `atd/pkg/testutil/fakeprovider/fakeprovider.go`, `atd/go.mod`, `atd/go.sum`,
+  `.gitignore`
+- Deletes: `atd/pkg/webui/`, `atd/pkg/chat/`, `atd/pkg/llmservice/`,
+  `atd/cmd/atd/cmd/webui.go`
+- Shared: `atd/testdata/dogfood_baseline.txt`,
+  `atd/internal/guards/size-list.txt`, `atd/internal/guards/imports-allowed.txt`
+- Spec sections: [what atd is not](master-spec.md#11-what-atd-is-not)
+- Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cut 2a
+- Atoms: `module_webui`
+- Revisions: retire the 56 `*webui*` atoms.
+- Done when: no package or command of the web UI is left, nor any tag on its
+  atoms; `gin` and `genai` are gone from `atd/go.mod`; an `.atd` holding a
+  `webui` block still loads; the comparison is identical.
+- Verification: chunk checks, plus the comparison.
+
+### Chunk 7 — Remove heatmap, roadmap and the MCP server
+
+Status: planned
+Wave: 2
+Owner: builder
+Depends on: 6, G1 (for 7b)
+Architecture capture: none
+Architecture doc: section 8
+
+- Goal: the two unused reports go, then the server that was their last caller.
+- Scope: 7a and 7b below. `config`'s task-to-model writing has no caller but the
+  server, and goes with it.
+- Changes: `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/check_coverage.go`,
+  `atd/cmd/atd/cmd/mcp_tools.go`, `atd/cmd/atd/cmd/mcp_contract_test.go`,
+  `atd/cmd/atd/cmd/mcp_docs_equality_test.go`,
+  `atd/cmd/atd/cmd/mcp_schema_completeness_test.go`,
+  `atd/cmd/atd/cmd/mcp_schema_honesty_test.go`,
+  `atd/pkg/testutil/testutil.go`
+- Deletes: 7a: `atd/cmd/atd/cmd/heatmap.go`, `atd/cmd/atd/cmd/roadmap.go`,
+  `atd/pkg/exploration/heatmap.go`, `atd/pkg/exploration/heatmap_test.go`.
+  7b: `atd/pkg/mcp/`, `atd/cmd/atd/cmd/serve.go`,
+  `atd/cmd/atd/cmd/mcp_tools.go`, the five `mcp_*_test.go` files and
+  `atd/cmd/atd/cmd/audit_mcp_scoping_test.go`,
+  `atd/cmd/atd/cmd/config_test.go`.
+- Shared: `atd/testdata/dogfood_baseline.txt`,
+  `atd/internal/guards/size-list.txt`, `atd/internal/guards/imports-allowed.txt`
+- Spec sections: [what atd is not](master-spec.md#11-what-atd-is-not)
+- Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cuts
+  2b and 2c
+- Atoms: `rule_atd_atom_overrides`, `module_atd_cli`
+- Revisions: 7a: retire `mechanic_atd_heatmap_calculation` and
+  `service_atd_roadmap`. 7b: retire the 24 `api_atd_serve_*`, `api_atd_mcp_ops`,
+  `service_atd_serve`, and `specification_atd_test_links`: its command existed
+  only as a server tool, and its tag is defined in
+  `specification_atd_link_placement`. Take the server and the web UI out of
+  `specification_atd_atom_retirement`, `service_atd_search`,
+  `service_atd_index`, `domain_atd_philosophy`, `domain_atd_structure`,
+  `domain_atd_usage_protocol`.
+- Done when: 7a: neither command nor any function computing heat is left. 7b: no
+  code speaks the protocol or listens on a port; nothing is left that only the
+  server called. An atom with a `heatmap` field still parses and keeps it.
+- Verification: chunk checks, plus the comparison after each half.
+- Split rule: always split. 7a: heatmap and roadmap. 7b: the MCP server. If G1
+  isn't cleared, 7b moves to wave 3 and chunk 10 waits for it.
+
+### Chunk 8 — Remove the shipped skills, the harness and the broken scripts
+
+Status: planned
+Wave: 2
+Owner: builder
+Depends on: G0
+Architecture capture: none
+Architecture doc: section 8
+
+- Goal: the repository ships the tool and the extension, nothing else.
+- Scope: the files below and the install script. It stops killing running `atd`
+  processes and replaces the binary by renaming a new file over it; it keeps the
+  previous one as `atd.previous`; it still copies the extension, only to the
+  editors that are there. `.agent/logs` stays ignored.
+- Creates: `tests/install_test.sh`
+- Changes: `compile_tools.sh`, `atd/Makefile`
+- Deletes: `atd_management_skill/`, `.agent/rules/`, `.agent/skills/`,
+  `tests/documentalist/`, `atd/atd-cold-start.sh`, `atd/atd-full-audit.sh`,
+  `atd/lib/logging.sh`
+- Spec sections: [what atd is not](master-spec.md#11-what-atd-is-not)
+- Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cut 2e
+- Atoms: none
+- Done when: the script, run with a temporary home directory, installs a working
+  binary while another `atd` runs, keeps the previous one, and creates no editor
+  directory; nothing refers to a deleted file outside `specs/` and dated reports.
+- Verification: chunk checks. Never run it against the real home directory.
+
+### Chunk 9 — The extension: tests, its two bugs, its packages
+
+Status: planned
+Wave: 4
+Owner: builder
+Depends on: G3
+Architecture capture: `mechanic_vscode_rename_atom` and
+`mechanic_vscode_switch_project`, which its code already names
+Architecture doc: section 3 ("The VS Code extension")
+
+- Goal: the extension reads the whole of what atd prints, renames in order, and
+  has tests that say so.
+- Scope: running atd moves to a module that needs no editor, tested with a fake
+  `atd`. A warning on the error output doesn't discard the answer; a failure is
+  shown. Rename waits, stops on failure, and opens the file under the id atd
+  reports. Packages at the versions of G3; unused ones go. ESLint checks the size
+  limits, with `activate` split to meet them. A `make` target and a CI job run
+  the tests. Out: which file an ID means (chunk 19).
+- Creates: `extension/lib/atd.js`, `extension/test/atd.test.js`,
+  `extension/test/rename.test.js`, `extension/test/fake-atd.js`
+- Changes: `extension/extension.js`, `extension/package.json`,
+  `extension/package-lock.json`, `extension/.eslintrc.json`,
+  `extension/README.md`, `extension/test/extension.test.js`, `atd/Makefile`,
+  `.github/workflows/ci.yml`
+- Shared: `atd/testdata/dogfood_baseline.txt`
+- Spec sections: [the extension](master-spec.md#10-the-vs-code-extension), items
+  20
+- Atoms: `service_vscode_linker_features`, `service_vscode_atd_ui`,
+  `specification_vscode_atd_linker`, `mechanic_vscode_codelens_provider`,
+  `mechanic_vscode_sidebar_tree`
+- Revisions: `specification_vscode_atd_linker`: the rename's "(Not built)" part.
+- Done when: an answer of 200 KB arrives whole; `weave` never starts before
+  `update` has ended with status 0; no function outside `lib/atd.js` starts a
+  process; both new atoms have a test; `extension.js` has no function over 200
+  lines; the baseline has lost its two extension lines.
+- Verification: chunk checks.
+
+### Chunk 10 — Drop the other model commands, and lift the rest above the engine
+
+Status: planned
+Wave: 3
+Owner: builder
+Depends on: 7
+Architecture capture: none
+Architecture doc: sections 2, 3 ("The model side") and 8
+
+- Goal: only `index`, `search --query`, `map` and `config model` know that models
+  exist, and they fail plainly when none answers.
+- Scope: 10a and 10b below. `check`'s report loses its Semantic column, which
+  nothing fills any more. The `bloating`, `verify`,
+  `diff_similarity_threshold` and `passthrough` settings are accepted and
+  ignored. The tests of `weave` and `trace` that sit in
+  `congruence_workspace_test.go` are kept in a file of their own.
+- Creates: `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
+  `atd/cmd/atd/cmd/weave_workspace_test.go`,
+  `atd/cmd/atd/cmd/no_model_test.go`
+- Changes: `atd/pkg/coverage/coverage.go`, `atd/pkg/coverage/coverage_test.go`,
+  `atd/cmd/atd/cmd/check_coverage.go`,
+  `atd/cmd/atd/cmd/check_coverage_test.go`, `atd/cmd/atd/cmd/trace.go`,
+  `atd/cmd/atd/cmd/map.go`, `atd/cmd/atd/cmd/map_test.go`,
+  `atd/cmd/atd/cmd/map_llm_test.go`,
+  `atd/cmd/atd/cmd/map_link_recommendation_known_defects_test.go`,
+  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
+  `atd/cmd/atd/cmd/index.go`, `atd/config/config.go`,
+  `atd/pkg/exploration/search.go`, `atd/pkg/indexer/index.go`,
+  `atd/pkg/ollama/provider.go`, `atd/pkg/ollama/provider_test.go`,
+  `atd/pkg/store/migrations.go`, `atd/pkg/store/store_test.go`,
+  `atd/pkg/prompt/golden_test.go`, `atd/pkg/prompt/prompt_test.go`,
+  `atd/testdata/golden/check_full.txt`, `atd/cmd/atd/cmd/scenario_test.go`
+- Deletes: 10a: in `atd/cmd/atd/cmd/`: `audit.go`, `fix.go`, `compare.go`,
+  `congruence.go`, `reconcile.go`, `assemble.go`, `continue.go`,
+  `verify_helpers.go`, `ide_fallback.go` and the tests of these;
+  `atd/pkg/audit/`, `atd/pkg/pipeline/`, `atd/pkg/exploration/assemble.go`,
+  `atd/pkg/store/audit.go`; in `atd/pkg/prompt/`: `audit_bloat.go`,
+  `audit_code.go`, `compare.go`, `congruence.go`,
+  `congruence_findings_test.go`, `fix_split.go`, `reconcile.go`,
+  `snapshot.go`, `trace_summary.go`, and their golden files.
+  10b: `atd/pkg/exploration/semantic_search_test.go`,
+  `atd/pkg/exploration/search_deprecated_test.go` and
+  `atd/pkg/exploration/semantic_search_staleness_known_defect_test.go`, their
+  cases moved to `indexer`.
+- Shared: `atd/testdata/dogfood_baseline.txt`,
+  `atd/internal/guards/size-list.txt`, `atd/internal/guards/imports-allowed.txt`
+- Interfaces: `LinkProblems`, `ListFiles` — `atd/pkg/exploration/explorer.go`
+- Spec sections: [commands that use a model](master-spec.md#9-commands-that-use-a-model),
+  [the formats](master-spec.md#3-the-formats-frozen), items 19
+- Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cut 2d
+- Atoms: `rule_atd_core_needs_no_model`, `rule_atd_model_code_above_engine`,
+  `requirement_atd_model_commands`, `service_atd_tiered_provider`,
+  `service_atd_map`, `service_atd_index`, `service_atd_search`,
+  `mechanic_search_semantic`, `rule_atd_formats_stay_valid`
+- Revisions: retire `service_atd_audit`, `mechanic_atd_compare`,
+  `mechanic_atd_congruence`, `mechanic_atd_fix`, `mechanic_atd_reconcile`,
+  `mechanic_atd_assemble`, `mechanic_atd_continue`,
+  `usage_atd_use_case_auditing`, and those already without code:
+  `service_atd_verify`, `usage_atd_use_case_code_sync`, `service_atd_discover`,
+  `mechanic_atd_recon`, `mechanic_test_atom`. Rewrite
+  `usage_atd_use_case_cold_start` on the kept commands. Bring up to date
+  `module_atd_cli`, `service_atd_search`, `service_atd_index`,
+  `service_atd_check`, `service_atd_tiered_provider`, `specification_atd_config`,
+  `rule_atd_atom_overrides`, `mechanic_index_chunking`,
+  `domain_atd_philosophy`, `domain_atd_type_interface`,
+  `domain_atd_type_ops_req`, `domain_atd_usage_protocol`. "(Not built)" comes off
+  the first four of the **Atoms** line, `rule_atd_atom_overrides` and
+  `rule_atd_formats_stay_valid`.
+- Done when: 10a: none of the dropped commands, options or prompts is left, nor
+  the hand-over to an IDE agent; `map` in its three forms, `index` and
+  `search --query` with no model give status 1, name the missing model and leave
+  no file. 10b: `store` and `cosine` are imported by `indexer` alone, no package
+  below `indexer` imports a model package, and the list of allowed exceptions is
+  empty of them. The comparison is identical but for the Semantic column.
+- Verification: chunk checks, plus the comparison after each half; M1 at the
+  wave gate.
+- Split rule: always split. 10a: the removals. 10b: the search moved to
+  `indexer`.
+
+### Chunk 11 — Three small faults
+
+Status: planned
+Wave: 3
+Owner: builder
+Depends on: 4
+Architecture capture: none
+Architecture doc: none
+
+- Goal: a mistake an agent makes is refused or kept safe, not hidden.
+- Scope: `init` keeps a hook it didn't write in a file beside the new one and
+  names it; it recognises its own older hooks. The starting atom recommends no
+  query atd can't answer, and a new `.atd` holds no setting of a removed part.
+  `--set` keeps a comma inside brackets, still taking several fields.
+  `query` refuses an unknown field and lists the known ones. The fourth fault,
+  an invalid `.atd`, is in chunk 14.
+- Changes: `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/update.go`,
+  `atd/cmd/atd/cmd/query.go`, `atd/pkg/exploration/query.go`,
+  `atd/pkg/exploration/query_test.go`, `atd/cmd/atd/cmd/update_test.go`,
+  `atd/cmd/atd/cmd/init_command_test.go`,
+  `atd/cmd/atd/cmd/init_precommit_hook_test.go`,
+  `atd/cmd/atd/cmd/init_generate_timeout_backfill_test.go`
+- Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
+  [looking things up](master-spec.md#looking-things-up), items 17
+- Atoms: `service_atd_init`, `service_atd_update`, `service_atd_query`,
+  `req_tech_debt_backlog`
+- Revisions: `service_atd_init`, `service_atd_update`, `service_atd_query`: the
+  new behaviour, marks off. `req_tech_debt_backlog`: the query it recommends.
+- Done when: each case of item 17 but the broken `.atd` has a test; a second
+  `init --upgrade` doesn't save atd's own hook as if it were foreign; a hook saved
+  earlier is never overwritten; hooks written by earlier versions of atd are
+  recognised by their header line.
+- Verification: chunk checks, plus the comparison.
+
+### Chunk 12 — Go 1.27.5 and the dependencies that are left
+
+Status: planned
+Wave: 3
+Owner: builder
+Depends on: 10, G3
+Architecture capture: none
+Architecture doc: none
+
+- Goal: supported versions of what atd is still built on.
+- Scope: Go 1.27.5, then the remaining modules, `mattn/go-sqlite3` at 1.14.55,
+  at the versions G3 gives. No code change beyond what they require.
+- Changes: `atd/go.mod`, `atd/go.sum`
+- Spec sections: [the first version](master-spec.md#12-the-first-version)
+- Atoms: none
+- Done when: `go version -m` on the binary shows these versions; an index written
+  by the old binary is still read; the comparison is identical;
+  security-advisor's second check is clean and `.tech` is up to date (its file).
+- Verification: chunk checks, plus the comparison.
+
+### Chunk 13 — README and ATD.md
+
+Status: planned
+Wave: 6
+Owner: builder
+Depends on: 18, G4
+Architecture capture: none
+Architecture doc: none
+
+- Goal: what a reader finds first describes the atd that exists.
+- Scope: `README.md`: what it is, install, the commands, workspaces, the
+  extension; no list of issues. `ATD.md`: the formats and the method, with every
+  removed command and field gone; what the spec says is linked, not repeated.
+  Issues about removed parts are closed with that reason. Out: the dated reports
+  at the root.
+- Changes: `README.md`, `ATD.md`, `issues/ISS-007_20260304_webui_binary_link.md`,
+  `issues/ISS-039_20260324_reconcile_mcp.md`,
+  `issues/ISS-048_20260325_atd_graph_visualization_improvements.md`,
+  `issues/ISS-066_20260403_webui_atd_reformulate_modal.md`,
+  `issues/ISS-067_20260403_webui_atd_tree_view.md`,
+  `issues/ISS-089_20260419_webui_search_docgen_regression.md`,
+  `issues/ISS-096_20260505_llm_api_key_management_gap.md`
+- Interfaces: `atd update --set id=` as it ends up — chunk 18
+- Spec sections: [purpose](master-spec.md#1-purpose),
+  [the formats](master-spec.md#3-the-formats-frozen),
+  [workspaces](master-spec.md#8-workspaces)
+- Atoms: none
+- Done when: every command and option either file names exists in the binary, and
+  every kept command is in the README; each closed issue concerned only a removed
+  part, the others stay open.
+- Verification: chunk checks.
+
+### Chunk 14 — One owner of projects, files, atoms and settings
+
+Status: planned
+Wave: 4
+Owner: senior (the same files and atoms as today on every project; only seven of
+the cases that differ are pinned)
+Depends on: 10
+Architecture capture: none (`module_atd_projects` holds it)
+Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
+
+- Goal: one part says what a project is, which files and atoms it has and what
+  its settings are; every command asks it.
+- Scope: design section 2, "What a project is". The two loaders become one, in
+  `workspace`; `config` reads one `.atd` and returns it or an error; one default
+  list of types allowed without code. git is asked with its environment
+  variables cleared; outside git the walk stays. Another project's atoms are
+  listed from its docs path alone. An invalid `.atd` stops every command with
+  status 1, except `init --force`. Out: what a reference means (chunk 15).
+- Creates: `atd/pkg/workspace/project.go`, `atd/pkg/workspace/files.go`,
+  `atd/pkg/workspace/project_test.go`, `atd/pkg/workspace/files_test.go`
+- Changes: `atd/pkg/workspace/config.go`, `atd/pkg/workspace/loader.go`,
+  `atd/pkg/workspace/registry.go`, `atd/config/config.go`,
+  `atd/config/workspace_test.go`, `atd/config/config_casing_test.go`,
+  `atd/pkg/exploration/explorer.go`, `atd/pkg/exploration/explorer_test.go`,
+  `atd/pkg/exploration/crawl.go`, `atd/pkg/exploration/crawl_test.go`,
+  `atd/pkg/exploration/orphan.go`, `atd/pkg/exploration/orphan_test.go`,
+  `atd/pkg/exploration/search.go`, `atd/pkg/coverage/coverage.go`,
+  `atd/pkg/coverage/coverage_test.go`, `atd/pkg/indexer/index.go`,
+  `atd/cmd/atd/cmd/root.go`, `atd/cmd/atd/cmd/lint.go`,
+  `atd/cmd/atd/cmd/lint_test.go`, `atd/cmd/atd/cmd/lint_deprecation_test.go`,
+  `atd/cmd/atd/cmd/stats.go`, `atd/cmd/atd/cmd/query.go`,
+  `atd/cmd/atd/cmd/crawl.go`, `atd/cmd/atd/cmd/update.go`,
+  `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/workspace.go`,
+  `atd/cmd/atd/cmd/config.go`, `atd/pkg/testutil/testutil.go`
+- Deletes: `atd/pkg/exploration/gitignore.go`
+- Shared: `atd/testdata/dogfood_baseline.txt`,
+  `atd/internal/guards/size-list.txt`
+- Interfaces: `ScanFile` — `atd/pkg/links/links.go`
+- Spec sections: [configuration](master-spec.md#configuration),
+  [which atoms and files count](master-spec.md#4-which-atoms-and-files-count),
+  items 4, 9, 13, 17
+- Design docs: [design.md, section 2](design.md#2-projects-and-atoms);
+  [section 7](design.md#7-tried)
+- Atoms: `module_atd_projects`, `rule_atd_atoms_are_those_under_docs_path`,
+  `rule_atd_file_has_one_project`, `rule_atd_project_own_settings`,
+  `specification_atd_config`, `module_atd_exploration`
+- Revisions: "(Not built)" off the first four and `specification_atd_config`, and
+  off `specification_atd_link_placement` for the files scanned.
+- Done when: `workspace` holds the only walk of a project's files and the only
+  choice of the current project; `config` knows no workspace; `exploration`
+  walks nothing; `check --full`, `stats`, `lint`, `query` and `crawl` give this
+  repository's atoms as one number, with no filter of their own; every
+  difference the comparison shows is a file the git rule adds or drops, listed
+  one by one in the wave log; the untried cases of design section 8 (`-p`, a
+  listed project without an `.atd`, settings per project) each have a test;
+  `config.go` is off the size list.
+- Verification: chunk checks, plus the comparison, and a commit through the hook
+  in a git worktree.
+- Split rule: when the owner's context passes 280k. 14a: `config` and
+  `workspace`, with their tests, beside the old code. 14b: every caller moved and
+  the old code deleted.
+
+### Chunk 15 — What a reference means
+
+Status: planned
+Wave: 4
+Owner: senior (an ID found in the wrong project is a plausible answer, not an
+error)
+Depends on: 14
+Architecture capture: none (`specification_atd_atom_reference` holds it)
+Architecture doc: sections 3 and 7 (items 1, 3 to 5)
+
+- Goal: one function says which atom a reference written in a file means.
+- Scope: design section 2, "The key" to "The root and the unregistered". An atom
+  is a pair, project and ID; a graph holds one project's atoms. A strict function
+  for what files hold, a lenient one for the ID typed in `trace`,
+  `check --atom`, `links --atom` and `links add`. Unknown with the right
+  spelling, or not checked. `weave` only keeps compiling and working for a
+  project alone; its new rules are chunk 16.
+- Creates: `atd/pkg/workspace/reference.go`,
+  `atd/pkg/workspace/reference_test.go`,
+  `atd/cmd/atd/cmd/identity_test.go`
+- Changes: `atd/pkg/workspace/registry.go`, `atd/pkg/exploration/resolve.go`,
+  `atd/pkg/exploration/resolve_test.go`, `atd/pkg/exploration/explorer.go`,
+  `atd/pkg/exploration/types.go`, `atd/pkg/exploration/problems.go`,
+  `atd/pkg/exploration/trace.go`, `atd/pkg/exploration/trace_test.go`,
+  `atd/pkg/exploration/weave.go`, `atd/pkg/exploration/weave_test.go`,
+  `atd/pkg/exploration/workspace_ref_test.go`,
+  `atd/pkg/exploration/workspace_search_test.go`,
+  `atd/pkg/coverage/change.go`, `atd/pkg/coverage/coverage.go`,
+  `atd/cmd/atd/cmd/lint.go`, `atd/cmd/atd/cmd/lint_test.go`,
+  `atd/cmd/atd/cmd/links.go`, `atd/cmd/atd/cmd/links_test.go`,
+  `atd/cmd/atd/cmd/trace.go`, `atd/cmd/atd/cmd/trace_test.go`,
+  `atd/cmd/atd/cmd/check_coverage.go`,
+  `atd/cmd/atd/cmd/map_link_validation.go`,
+  `atd/cmd/atd/cmd/weave_workspace_test.go`
+- Deletes: `atd/pkg/workspace/resolver.go`,
+  `atd/pkg/workspace/resolver_test.go`
+- Shared: `atd/internal/guards/size-list.txt`
+- Spec sections: [workspaces](master-spec.md#8-workspaces), items 6, 7, 8, 10, 11
+  and 14
+- Design docs: [design.md, section 2](design.md#2-projects-and-atoms);
+  [section 5](design.md#5-what-proves-that-behaviour-stayed-the-same)
+- Atoms: `specification_atd_atom_reference`,
+  `rule_atd_unknown_atom_tags_are_reported`, `module_atd_exploration`,
+  `mechanic_atd_exploration_graph`, `service_atd_links_add`,
+  `requirement_atd_workspaces`
+- Revisions: "(Not built)" off the first four; `service_atd_links_add`: a
+  redundant prefix is accepted and the right ID written.
+- Done when: the identity test gives the same answers for two projects sharing an
+  ID, each alone, registered first, registered last, unregistered and at the
+  root; no key made of a project name, a colon and an ID is left in a graph; no
+  code outside `workspace` tests whether a workspace exists; tests that pinned
+  the old rule are changed by name (design section 5, item 5); parents are
+  followed through another project's atoms, with a test. The comparison is
+  identical but for better suggestions.
+- Verification: chunk checks, plus the comparison; on clones of infinite_flow and
+  its library registered in both orders, against each alone.
+
+### Chunk 16 — `weave` and the whole workspace
+
+Status: planned
+Wave: 5
+Owner: senior (it rewrites atom files, and a link dropped wrongly leaves no
+trace)
+Depends on: 15
+Architecture capture: none (`mechanic_atd_weave` holds it)
+Architecture doc: sections 3 and 7 (items 1, 2 and 6)
+
+- Goal: `weave` writes in its own project only, and totals over a workspace are
+  the sum of its projects.
+- Scope: design section 2, "`weave`". One algorithm; `--workspace` runs it on
+  each registered project. `stats --workspace` and `crawl --workspace` add up
+  one graph per project, each with its own settings.
+- Changes: `atd/pkg/exploration/weave.go`, `atd/pkg/exploration/weave_test.go`,
+  `atd/pkg/exploration/crawl.go`, `atd/pkg/exploration/crawl_test.go`,
+  `atd/pkg/exploration/explorer.go`, `atd/cmd/atd/cmd/weave.go`,
+  `atd/cmd/atd/cmd/weave_workspace_test.go`, `atd/cmd/atd/cmd/stats.go`,
+  `atd/cmd/atd/cmd/crawl.go`,
+  `atd/cmd/atd/cmd/workspace_integration_test.go`
+- Shared: `atd/internal/guards/size-list.txt`
+- Interfaces: the reference function — chunk 15
+- Spec sections: [workspaces](master-spec.md#8-workspaces), items 15 and 16
+- Design docs: [design.md, section 2](design.md#2-projects-and-atoms)
+- Atoms: `mechanic_atd_weave`, `rule_atd_governance_graph_isolation`,
+  `service_atd_stats`, `service_atd_crawl`, `requirement_atd_workspaces`
+- Revisions: "(Not built)" off `mechanic_atd_weave`, and off
+  `requirement_atd_workspaces` except for the rename (chunk 18).
+- Done when: a weave in one project leaves the other's git status clean;
+  dependents of an absent, an unregistered and an unreadable project are kept and
+  named, each with a test; a plain parent is left as written; a second weave
+  changes nothing; `LoadWorkspace` is gone from the explorer.
+- Verification: chunk checks, plus the comparison, and the runs that G4 shows the
+  owner.
+
+### Chunk 17 — `lint`: an atom's ID is its file's name
+
+Status: planned
+Wave: 5
+Owner: builder
+Depends on: 15
+Architecture capture: none
+Architecture doc: section 7 (item 7)
+
+- Goal: one atom can't hide another.
+- Scope: two new errors in `lint`, and `lint`'s main function cut into its rules
+  so that it leaves the size list.
+- Changes: `atd/cmd/atd/cmd/lint.go`, `atd/cmd/atd/cmd/lint_test.go`
+- Shared: `atd/internal/guards/size-list.txt`
+- Spec sections: [lint](master-spec.md#atd-lint-are-the-atoms-well-formed), items
+  12
+- Atoms: `service_atd_lint`, `rule_atd_naming_convention`
+- Revisions: "(Not built)" off `rule_atd_naming_convention`; the two errors in
+  `service_atd_lint`.
+- Done when: a wrong name, two files with one ID, and one in a subdirectory are
+  each refused, both files named; no rule changed its answer: the comparison is
+  identical; no function of `lint.go` is over the limit.
+- Verification: chunk checks, plus the comparison.
+
+### Chunk 18 — Rename reaches everything and loses nothing
+
+Status: planned
+Wave: 6
+Owner: senior (the order of writes, and what a second run accepts as its own)
+Depends on: 16, G4
+Architecture capture: none (`module_atd_rename` holds it)
+Architecture doc: sections 2, 3, 5 and 7 (item 11)
+
+- Goal: after a rename nothing names the old ID, and no atom is ever replaced.
+- Scope: design section 3, whole, in a package of its own beside `coverage`.
+  `atom` only computes and writes the file it is given, its new fields in a fixed
+  order. `links` gains the rewriting of a tag's ID. `--workspace` on `update`.
+- Creates: `atd/pkg/rename/plan.go`, `atd/pkg/rename/write.go`,
+  `atd/pkg/rename/plan_test.go`, `atd/pkg/rename/write_test.go`,
+  `atd/cmd/atd/cmd/rename_test.go`
+- Changes: `atd/pkg/atom/update.go`, `atd/pkg/atom/update_scope_test.go`,
+  `atd/pkg/atom/update_links_substring_test.go`,
+  `atd/pkg/atom/update_known_defects_test.go`, `atd/pkg/links/write.go`,
+  `atd/pkg/links/links_test.go`, `atd/cmd/atd/cmd/update.go`,
+  `atd/cmd/atd/cmd/update_test.go`, `atd/cmd/atd/cmd/scenario_test.go`,
+  `atd/Makefile`
+- Shared: `atd/internal/guards/size-list.txt`,
+  `atd/internal/guards/imports-allowed.txt`
+- Interfaces: a project's files, the reference function — chunks 14 and 15
+- Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
+  [workspaces](master-spec.md#8-workspaces), items 5, 9 and 15
+- Design docs: [design.md, section 3](design.md#3-the-rename)
+- Atoms: `module_atd_rename`, `service_atd_update`, `requirement_atd_workspaces`
+- Revisions: "(Not built)" off the three.
+- Done when: `atom` writes no file but the one it is given; the round trip of
+  design section 5 passes with every kind of reader; a run stopped after each
+  write in turn, then run again, leaves the same files as one that wasn't; a
+  taken ID, an edited copy and an edited old file are each refused with nothing
+  written; the same command gives the same bytes ten times; `rename` has a
+  coverage floor; `atom/update.go` is off the size list.
+- Verification: chunk checks, plus the comparison, and on clones of arch_gm and
+  slime_train a rename of their most linked atom, then `links --problems`.
+
+### Chunk 19 — The extension asks atd what an ID means
+
+Status: planned
+Wave: 5
+Owner: builder
+Depends on: 9, 15
+Architecture capture: none
+Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
+
+- Goal: a tag opens the atom that atd would find.
+- Scope: atd runs from the open file's directory, and `trace`'s answer gives the
+  atom's file. A link is worked out when it is followed, not for every tag of a
+  file. Reading `.atd` to build a path goes; the project switch only chooses what
+  the graph and the tree show when no atom is open.
+- Creates: `extension/test/resolve.test.js`
+- Changes: `extension/extension.js`, `extension/lib/atd.js`,
+  `extension/test/fake-atd.js`, `extension/README.md`
+- Interfaces: `trace`'s JSON — `atd/testdata/golden/trace.json`
+- Spec sections: [the extension](master-spec.md#10-the-vs-code-extension), items
+  20
+- Design docs: [growth.md](growth.md) rule 8
+- Atoms: `requirement_atd_editor_reading_aid`, `mechanic_vscode_link_provider`,
+  `mechanic_vscode_hover_provider`, `mechanic_vscode_atd_config`,
+  `mechanic_vscode_atom_parser`
+- Revisions: "(Not built)" off `requirement_atd_editor_reading_aid`; the other
+  four, and the project switch's atom written for chunk 9, say who decides the
+  path.
+- Done when: no code of the extension joins a docs path and an ID; the tests read
+  the same stored `trace` answer as atd's own; with two projects sharing an ID, a
+  plain ID opens the open file's own, whichever project is selected.
+- Verification: chunk checks; M2 at the wave gate.
+
+## Release gate
+
+1. Every item of the spec's
+   [definition of done](master-spec.md#definition-of-done), on the merged code, with the comparison on the eight projects. Item 6 on fresh clones
+   of infinite_flow and its library. Item 21 by a search of both ports of
+   dev_team and of OpenCode's configuration.
+2. No "(Not built)" is left in an atom, no "[Not built]" in the spec, and no
+   exception on the list of allowed imports. On the size list: `lex.go`, and the
+   functions that trace and update an atom, if still over.
+3. `architecture.md` is up to date (architect). `atd check --since catch-start`
+   shows no problem.
+4. I3, then the tag `v1` on the owner's word.
+5. The milestone's archive: `catch.md` and the closed decisions.
