@@ -83,15 +83,19 @@ Sections: `## INTENT`, `## THE RULE / LOGIC` (or `## LOGIC`),
 ### Configuration
 
 `.atd` is JSON, found by walking up from the current directory; its directory
-is the project root. Without one, the current directory is the root and the
-defaults apply. An `.atd` that isn't valid JSON stops every command with status
-1, naming the file and the error; `init --force` can still replace it
-[Not built: it is ignored and the defaults apply]. The old PascalCase keys are
-read too. Keys that served dropped parts (`webui`, `verify`, `bloating_factor`, `diff_similarity_threshold`, a
-provider of type `passthrough`) are still accepted and ignored [Not built].
+is the project root. A project the workspace lists needs none: it gets the
+defaults and the docs path of its entry. Where neither is found, the root is
+the workspace's, or the current directory without a workspace, and the defaults
+apply. A project's settings are its own `.atd` over the defaults, never over
+another project's [Not built]. An `.atd` that isn't valid JSON stops every
+command with status 1, naming the file and the error; `init --force` can still
+replace it [Not built: it is ignored and the defaults apply]. The old
+PascalCase keys are read too. Keys that served dropped parts (`webui`, `verify`, `bloating_factor`,
+`diff_similarity_threshold`, a provider of type `passthrough`) are still
+accepted and ignored [Not built].
 
 `.atd.workspace` is JSON at the root of a group of projects: a name, and each
-project's name and path.
+project's name, path and, optionally, docs path.
 
 ## 4. Which atoms and files count
 
@@ -109,7 +113,14 @@ Source files are those under the project root that git doesn't ignore, less
 what the project's own `gitignore_patterns` setting excludes [Not built: only
 the root `.gitignore` is read, its negations (`!`) are skipped, and hidden files
 and any path containing `build/`, `dist/` or `vendor/` are left out, `rebuild/`
-included].
+included]. A git submodule is not part of the project around it [Not built].
+Outside a git
+repository there is nobody to ask, and today's approximation stays: a walk of
+the directory with those same exclusions.
+
+**One file, one project** [Not built]. A directory below the root that has its
+own `.atd`, or that the workspace lists, is another project: its files and
+atoms don't count in the one around it. Today they do.
 
 ## 5. Common behaviour
 
@@ -166,9 +177,14 @@ parents, dependents and `superseded_by` in other atoms, every tag that
 
 - Afterwards `atd links --problems` lists no tag with the old id.
 - It never writes in a file git ignores, or outside the project.
-- It refuses, and writes nothing, when another atom already has the new id.
-- It ends with the number of files changed and names any it couldn't change,
-  with status 1.
+- It works out every change before writing. When another atom already has the
+  new id, or a changed file would not read back with the same tags, it refuses
+  and writes nothing.
+- The atom's old file is removed last. If a write fails, it goes on, names the
+  files it couldn't change and ends with status 1. After that, or after an
+  interruption, the same command run again finishes the job: the new file the
+  first run left isn't "another atom".
+- It ends with the number of files changed.
 
 Today it uses a fixed list of extensions, skips Go test files, writes in
 ignored directories, and reports success in all cases. About 5,070 of 22,150
@@ -251,6 +267,8 @@ the tag problems this change adds, and how many older ones the files had.
 Status 1 on any error:
 
 - a missing or invalid field, or a missing section;
+- an atom file whose `id` isn't its file name, or two files with one id
+  [Not built: one hides the other without a word];
 - a parent, dependent or successor that doesn't exist; a succession that loops
   or ends on a retired atom;
 - CONTRACT or VISION used as a parent; more than one of either; none when the
@@ -301,32 +319,38 @@ its own docs, usually its own repository. `workspace init --name`,
 
 **What an ID means** [Not built]:
 
-- A file belongs to the deepest registered project that contains it, or to the
-  unregistered one it is in (below).
+- A file belongs to the nearest project above it, registered or with its own
+  `.atd`.
 - **A plain ID, in a tag or in an atom, is the atom of that file's own
   project.** It never falls through to another. If only another project has it,
   it is an unknown atom and the message gives the `[[project:id]]` to write.
 - **`[[project:id]]` is that project's atom,** whether or not others use the
   same id.
-- `[[shared:id]]`, or `[[parent:id]]`, is an atom of the workspace root's docs.
+- **The workspace root is a project too,** and holds the files no other project
+  does. `[[shared:id]]` and `[[parent:id]]` name its atoms. If the workspace
+  lists it under another name, that name works as well, for the same atoms.
 - **An ID in a tag or an atom is the exact one.** With a redundant type prefix
   (`rule_mechanic_foo` for `mechanic_foo`) it is an unknown atom, and the
   message gives the right ID. An ID typed as the atom to look at or to link
   (`trace`, `check --atom`, `links --atom`, `links add`) may carry that prefix;
   `links add` writes the right ID.
-- Without a workspace, a tag with a project name is "not checked" and counted,
-  never reported as wrong.
+- `[[project:id]]` is **not checked** when there is no workspace, or when the
+  project is listed but its directory isn't on this machine. It is counted,
+  isn't an error, and doesn't fail the hook. A name the workspace doesn't list
+  is an error.
 
 **An unregistered project under a workspace file gets the results it gets
 alone** [Not built]: it has its own `.atd`, but the workspace doesn't list it. A
 git worktree beside its repository is a common case. Its `[[project:id]]`
-references are checked against the registered projects.
+references are checked against the registered projects. Nobody can name it: in a
+worktree of infinite_flow, `[[infinite_flow:x]]` is the registered checkout's
+atom.
 
 So registering a project changes no result of the others, except that their
 cross-project references are now checked. Two projects can share any number of
 ids. A project's `check` counts the tags of its own files.
 `stats --workspace` and `crawl --workspace` add the projects up, each atom
-once.
+once and each project read with its own settings.
 
 Today a plain ID, and even `[[project:id]]`, goes to the first registered
 project that has it. Two projects that share ids can't be registered together:
@@ -336,13 +360,23 @@ unregistered project loses its tags: on a copy of app-project, implemented atoms
 fall from 95 to 0 and 921 tags become unknown. A redundant prefix is accepted
 in tags of a registered project, and unknown without a suggestion elsewhere;
 `lint` accepts it in an atom's links everywhere; and `links add` writes it as
-typed.
+typed. A tag naming a listed project that isn't on the machine is an unknown
+atom, and fails the hook.
 
 **What is written where** [Not built]. A command run in one project writes only
 in that project. A rename lists the references other projects hold, with their
-files, and `weave` fills only its own atoms; `--workspace` asks for all. Today
-a rename doesn't mention the others, and `weave` writes in every registered
-project.
+files, and `weave` fills only its own atoms; `--workspace` asks for all the
+registered ones.
+
+`weave` reads the parents of the other registered projects to fill its own
+`dependents`, with entries such as `[[app:y]]`. A dependent from a project it
+can't read, because it is absent or unregistered, or because the weave runs in
+an unregistered project, is kept and named. It leaves a parent as written: a
+plain one that only another project has is an error `lint` reports, with the
+spelling to use.
+
+Today a rename doesn't mention the others, and `weave` writes in every
+registered project and turns such a plain parent into `[[project:id]]`.
 
 ## 9. Commands that use a model
 
@@ -432,11 +466,14 @@ team's atd reference and its four atd skills no longer name dropped commands.
 1. One rule for which atoms count (section 4), and one default list of types
    allowed without code. Run it on every project first: tags naming an atom
    outside the docs path will appear as problems. With it, one rule for which
-   source files count: those git doesn't ignore (section 4).
-2. Renaming reaches every tag and never replaces another atom (section 6).
-3. What an ID means in a workspace, redundant prefixes included; the same
-   results for an unregistered project as alone; and what is written where
-   (section 8).
+   source files count: those git doesn't ignore, less any other project's
+   (section 4).
+2. Renaming reaches every tag, never replaces another atom, and can be run again
+   to finish (section 6).
+3. What an ID means in a workspace, redundant prefixes, the root project and
+   absent projects included; the same results for an unregistered project as
+   alone; each project's own settings (section 3); and what is written where, by
+   `weave` too (section 8).
 4. The extension's two bugs, each with a test, and the CLI deciding which file
    an ID means (section 10). It has no test today beyond "the file exists".
 5. Four small faults that hide a mistake: an invalid `.atd` (section 3), an
@@ -446,6 +483,8 @@ team's atd reference and its four atd skills no longer name dropped commands.
 6. `map` fails and writes nothing when no model answers (section 9).
 7. Settings and atom fields that served removed parts are accepted and do
    nothing (section 3).
+8. `lint` refuses an atom file whose id isn't its name, and two files with one
+   id (section 7).
 
 **In, structure and updates:**
 
@@ -459,6 +498,8 @@ team's atd reference and its four atd skills no longer name dropped commands.
 5. Size limits in the gate [Not built]: functions 200 lines, nesting 5 levels,
    files 600 lines. The functions and files already over are on a list that may
    only shrink ([coding-rules.md](coding-rules.md)).
+6. One workspace loader instead of two. The fixes to which files count and to
+   what an ID means are made there, once.
 
 **Out:**
 
@@ -468,8 +509,7 @@ team's atd reference and its four atd skills no longer name dropped commands.
 - Clearing old file-wide tags in the projects.
 - Converting upsilon's plain cross-project tags. About 277 will show as unknown
   atoms, with the correction, when that project wakes.
-- One package for all check rules, one workspace loader, a GDScript reader:
-  later.
+- One package for all check rules, a GDScript reader: later.
 
 **Weaknesses found and not in scope:**
 
@@ -493,18 +533,31 @@ team's atd reference and its four atd skills no longer name dropped commands.
   brings back, is read; a file ignored by a nested `.gitignore` is not.
 - After renaming an atom tagged in Go, Go tests, GDScript and TypeScript,
   `links --problems` shows nothing new, an ignored directory is untouched, and
-  a rename to a taken id is refused with both atoms intact.
+  a rename to a taken id is refused with both atoms intact. A rename stopped
+  halfway, then run again, leaves the same files as one that wasn't.
 - With infinite_flow and its library registered together, in either order,
   each gives the results it gives alone.
 - `[[b:x]]` finds b's atom when project a has an `x` too, and a plain `x` that
   only b has is reported with `[[b:x]]` as the correction.
 - A project gives the same results alone, registered, and unregistered under a
   workspace file, where a wrong `[[b:x]]` is also reported.
+- A project with an `.atd` inside another, unregistered, changes none of the
+  outer one's results, and a rename in the outer one leaves its files alone.
+- With b listed but absent, `[[b:x]]` is counted as not checked and the hook
+  passes. With c not listed, `[[c:x]]` is reported.
+- `[[shared:x]]`, `[[parent:x]]` and the root's own name give the same atom.
+- `lint` fails on an atom file whose id isn't its name, and on two files with
+  one id.
+- Outside a git repository, `stats`, `lint` and `links` give today's results,
+  apart from the rule for atoms.
 - `rule_mechanic_foo` in a tag or a parent is reported with `mechanic_foo` as
   the correction, in a workspace or not; `trace rule_mechanic_foo` answers.
 - In that workspace, a rename and a `weave` run in one project change no file of
   the other, and the rename lists what the other still holds. With
-  `--workspace`, both projects are updated.
+  `--workspace`, both projects are updated. A dependent from an absent project
+  survives a `weave`.
+- With `--workspace`, `stats` is the sum of the projects, each with its own
+  docs path.
 - With a broken `.atd`, commands fail and name it. After `init`, a hook that was
   already there is still on disk. `query -f parents` fails and lists the valid
   fields. `--set 'tags=[a, b]'` writes `[a, b]`.
@@ -524,4 +577,5 @@ team's atd reference and its four atd skills no longer name dropped commands.
 - Most at risk: the rename, which writes across a project's source; the one
   rule for atoms, which every command reads; and workspace lookup, which
   single-project lookup also goes through.
-- The structure itself is the architect's, in `architecture.md`.
+- The structure itself is the architect's: `architecture.md` as it stands, and
+  `design.md`, approved, for the first version.

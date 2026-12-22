@@ -70,3 +70,22 @@ spec, and put to the owner, who didn't object when approving it.
   stay lenient. Now in: [section 8](master-spec.md#8-workspaces).
 - **D21 (2026-12-22): the owner signed the growth rules.** They bind the
   structure, not the behaviour. Now in: [growth.md](growth.md).
+- **D22 (2026-12-22): the single workspace loader enters the first version.**
+  The new rules would otherwise be written twice. Closes O8. Now in:
+  [section 12](master-spec.md#12-the-first-version).
+- **D23 (2026-12-22): a directory with its own `.atd` is another project, and
+  its files don't count in the one around it.** Closes O7. Now in:
+  [section 4](master-spec.md#4-which-atoms-and-files-count).
+- **D24 (2026-12-22): a reference to a registered project that isn't on this
+  machine is not checked.** Otherwise a machine with one of two repositories
+  fails its hook on correct tags. Now in: [section 8](master-spec.md#8-workspaces).
+- **D25 (2026-12-22): `lint` refuses an atom file whose id isn't its name, and
+  two files with one id.** Now in:
+  [section 7](master-spec.md#7-checking-and-reading).
+- **D26 (2026-12-22): the rename is a package of its own.** Rejected: inside the
+  graph's package, which would then write across the source. Now in:
+  [design.md, section 3](design.md#3-the-rename).
+- **D27 (2026-12-22): the owner approved the first version's design.** What it
+  settles for users (settings per project, the root as a project, `weave`, a
+  rename that can be run again, no git) is now in: [master spec](master-spec.md),
+  sections 3, 4, 6 and 8.
