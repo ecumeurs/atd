@@ -22,11 +22,13 @@ type UpdateOptions struct {
 	Interface      string
 	Expectation    string
 
+
 	// Force bypasses the STABLE+BUSINESS governance guard (see ATD.md:329).
 	// Required to modify an existing atom whose current on-disk status is
 	// STABLE and whose layer is BUSINESS.
 	Force bool
 }
+
 
 // Update performs the update on an atom file.
 func Update(opts UpdateOptions) (string, error) {
@@ -39,6 +41,22 @@ func Update(opts UpdateOptions) (string, error) {
 	logicText := resolveArg(opts.Logic)
 	interfaceText := resolveArg(opts.Interface)
 	expectationText := resolveArg(opts.Expectation)
+
+	// A section's new text must not itself hold one of the four headings:
+	// written as it is, the line would open a second section of that name.
+	rawArg := map[string]string{"--intent": opts.Intent, "--logic": opts.Logic, "--interface": opts.Interface, "--expectation": opts.Expectation}
+	for flag, text := range map[string]string{"--intent": intentText, "--logic": logicText, "--interface": interfaceText, "--expectation": expectationText} {
+		// "-" means the text was to come from stdin: an empty stdin is an
+		// empty text, not an absent flag.
+		if rawArg[flag] == "-" && strings.TrimSpace(text) == "" {
+			return "", fmt.Errorf("%s was given an empty text: nothing written (a section cannot be emptied; to change part of it use --replace/--with)", flag)
+		}
+		for _, line := range strings.Split(text, "\n") {
+			if h := reservedHeading(line); h != "" {
+				return "", fmt.Errorf("the text for %s holds a line starting with '%s', which would open a second section of that name; nothing written. To change text that spans sections use --replace/--with or --edit", flag, h)
+			}
+		}
+	}
 
 	// Read original file
 	fileExists := true
@@ -369,6 +387,12 @@ func Update(opts UpdateOptions) (string, error) {
 		}
 	}
 
+	for _, text := range []string{intentText, logicText, interfaceText, expectationText} {
+		if n := otherHeadings(text); n > 0 {
+			logMsg += "\n" + otherHeadingNote
+			break
+		}
+	}
 	return "Success: " + logMsg, nil
 }
 

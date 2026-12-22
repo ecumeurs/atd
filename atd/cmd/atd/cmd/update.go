@@ -3,6 +3,7 @@ package cmd
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,9 +16,40 @@ import (
 var updateCmd = &cobra.Command{
 	Use:   "update",
 	Short: "Update an ATD atom file's frontmatter or body sections",
-	Long: `Update an ATD atom file's frontmatter or body sections.
-Supports setting individual frontmatter keys, updating content sections (Intent, Rule/Logic, Technical Interface),
-and prepending @spec-link tags to source files.`,
+	Long: `Update an ATD atom file: its frontmatter, a whole section, or exact passages.
+
+Change part of an atom (a sentence, a clause, a list item) in one call:
+
+  atd update -f docs/rule_x.atom.md --replace 'within 15 minutes' --with 'within 30 minutes'
+
+  atd update -f docs/rule_x.atom.md --edit - <<'EOF'
+  @@@ old
+  The session expires after 15 minutes.
+  @@@ new
+  The session expires after 30 minutes of inactivity.
+  @@@ old
+  - a 401 is returned
+  @@@ new
+  - a 401 with code ` + "`session_expired`" + ` is returned
+  EOF
+
+--replace/--with may be repeated (the first --replace goes with the first
+--with). In an --edit script (a file, or - for stdin) the text between the
+markers is taken as it is: quotes, backticks, $, line breaks and lines that
+start with ## need no escaping, so a quoted heredoc is the safe way to pass
+anything awkward. '@@@ old all' replaces every occurrence.
+
+Each passage must occur exactly once in the atom's body. If one is missing or
+occurs twice, nothing is written, the exit status is 1, and the message shows
+the closest text with its line numbers. Everything outside the replaced
+passages stays byte for byte the same. The output shows the lines that changed.
+
+Replace a whole section with --intent, --logic, --interface or --expectation
+(use '-' to read the text from stdin); set frontmatter keys with --set.
+STABLE BUSINESS atoms need --force for any change.
+
+--spec-link <id> <file>:<declaration> writes a @spec-link tag on a
+declaration (same as 'atd links add').`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		filePath, _ := cmd.Flags().GetString("file")
 		filterArg, _ := cmd.Flags().GetString("filter")
@@ -43,6 +75,39 @@ and prepending @spec-link tags to source files.`,
 			return fmt.Errorf("unexpected argument %q", args[0])
 		}
 
+		replaceArgs, _ := cmd.Flags().GetStringArray("replace")
+		withArgs, _ := cmd.Flags().GetStringArray("with")
+		editArg, _ := cmd.Flags().GetString("edit")
+		edits, err := collectEdits(replaceArgs, withArgs, editArg)
+		if err != nil {
+			return err
+		}
+		var given []string
+		for _, f := range []string{"intent", "logic", "interface", "expectation"} {
+			if cmd.Flags().Changed(f) {
+				given = append(given, "--"+f)
+			}
+		}
+		if len(edits) > 0 {
+			if filterArg != "" || filePath == "" {
+				return fmt.Errorf("--replace/--with and --edit change one atom: name it with --file")
+			}
+			if len(given) > 0 {
+				return fmt.Errorf("%s replaces a whole section; do not combine it with --replace/--with or --edit in one call", given[0])
+			}
+			text, err := runEdit(filePath, edits, setArgs, force)
+			if err != nil {
+				return err
+			}
+			fmt.Println(text)
+			return nil
+		}
+		for _, f := range given {
+			if v, _ := cmd.Flags().GetString(strings.TrimPrefix(f, "--")); v == "" {
+				return fmt.Errorf("%s was given an empty text: nothing written (a section cannot be emptied; to change part of it use --replace/--with)", f)
+			}
+		}
+
 		if filterArg != "" {
 			if filePath != "" {
 				return fmt.Errorf("cannot use both --file and --filter")
@@ -62,6 +127,60 @@ and prepending @spec-link tags to source files.`,
 		fmt.Println(text)
 		return nil
 	},
+}
+
+// collectEdits gathers the passages to replace from --replace/--with pairs
+// and from an --edit script (a file path, or "-" for stdin).
+func collectEdits(replaceArgs, withArgs []string, editArg string) ([]atom.Edit, error) {
+	if len(replaceArgs) != len(withArgs) {
+		return nil, fmt.Errorf("--replace and --with go in pairs: got %d --replace and %d --with", len(replaceArgs), len(withArgs))
+	}
+	var edits []atom.Edit
+	for i := range replaceArgs {
+		edits = append(edits, atom.Edit{Old: replaceArgs[i], New: withArgs[i]})
+	}
+	if editArg != "" {
+		var script []byte
+		var err error
+		if editArg == "-" {
+			script, err = io.ReadAll(os.Stdin)
+		} else {
+			script, err = os.ReadFile(editArg)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("cannot read the edit script: %v", err)
+		}
+		more, err := atom.ParseEditScript(string(script))
+		if err != nil {
+			return nil, err
+		}
+		edits = append(edits, more...)
+	}
+	return edits, nil
+}
+
+// runEdit replaces exact passages in one atom and, when --set is given
+// too, applies the frontmatter change after them. Either both happen or
+// the file is left as it was.
+//
+// @spec-link [[service_atd_update_passages]]
+func runEdit(filePath string, edits []atom.Edit, setArgs []string, force bool) (string, error) {
+	original, readErr := os.ReadFile(filePath)
+	text, err := atom.EditFile(filePath, edits, force)
+	if err != nil {
+		return "", err
+	}
+	if len(setArgs) == 0 {
+		return text, nil
+	}
+	setText, err := atom.Update(atom.UpdateOptions{FilePath: filePath, SetArgs: setArgs, Force: force})
+	if err != nil {
+		if readErr == nil {
+			os.WriteFile(filePath, original, 0644)
+		}
+		return "", fmt.Errorf("%v (the passages were not replaced either)", err)
+	}
+	return text + "\n" + setText, nil
 }
 
 // force is variadic so existing callers that don't yet pass an explicit
@@ -178,6 +297,7 @@ func runUpdate(filePath string, setArgs []string, intentArg, logicArg, interface
 }
 
 func init() {
+	quiet(updateCmd)
 	rootCmd.AddCommand(updateCmd)
 	updateCmd.Flags().StringP("file", "f", "", "Path to the ATD file")
 	updateCmd.Flags().String("filter", "", "Filter atoms to update instead of a single file (e.g. 'status=DRAFT,type=RULE')")
@@ -187,5 +307,8 @@ func init() {
 	updateCmd.Flags().String("expectation", "", "New content for ## EXPECTATION section (use '-' for stdin)")
 	updateCmd.Flags().StringSlice("set", []string{}, "Set frontmatter key=value (can be used multiple times)")
 	updateCmd.Flags().StringSlice("spec-link", []string{}, "Tag a declaration with an atom: --spec-link <id> <file>[:<declaration|line>] (same as 'atd links add')")
+	updateCmd.Flags().StringArray("replace", nil, "Exact passage to replace in the atom's body; pair each with a --with (repeatable)")
+	updateCmd.Flags().StringArray("with", nil, "Replacement for the --replace before it (repeatable)")
+	updateCmd.Flags().String("edit", "", "Edit script of '@@@ old' / '@@@ new' blocks: a file, or - for stdin")
 	updateCmd.Flags().Bool("force", false, "Override the STABLE+BUSINESS governance guard and confirm the modification")
 }
