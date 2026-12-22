@@ -37,6 +37,7 @@ Perform a fast, deterministic structural validation across all ATD atoms in a do
     - any `[[id]]` wiki-link in prose naming an atom other than the atom itself or one of its declared `parents`/`dependents` — `@spec-link`/`@test-link` tags and code-span syntax examples such as `` `[[id]]` `` are exempt;
     - any document citation, in prose or in a code span: a document-file path (`.md`, `.markdown`, `.mdx`, `.rst`, `.adoc`, `.pdf`, `.doc`, `.docx`, `.odt`) that carries a directory component, or a document file immediately followed by a `§` section marker. A bare filename naming an artifact the tool reads or writes, and placeholders or globs (`<file.md>`, `*.atom.md`), are not citations.
   Fenced code blocks are skipped. The frontmatter `description` value is scanned as prose; other frontmatter keys are structural and ignored.
+- **Link Tags**: Reads the `@spec-link`/`@test-link` tags of the project's source files. A tag naming an atom that does not exist is an error, listed under `[LINK TAGS]` with its file, line and the closest existing id. Tags attached to no declaration (file-wide), tags linking a `REQUIREMENT`, `USER_STORY`, `VISION` or `CONTRACT` atom outside an end-to-end test, and tags in files that could not be read are counted, one line per kind, under `[WARNINGS: link placement]`; these do not fail the lint.
 - **Deterministic**: No LLM or network calls.
 
 ## TECHNICAL INTERFACE (The Bridge)
@@ -53,4 +54,6 @@ Perform a fast, deterministic structural validation across all ATD atoms in a do
 - Running `atd lint` on an atom whose prose names only its own parents/dependents, or whose `[[id]]` and URLs appear only inside code spans or fenced blocks, reports no self-sufficiency error.
 - Running `atd lint` on a directory with an atom whose `status` is outside `DRAFT`/`REVIEW`/`STABLE`/`DEPRECATED`, or whose `superseded_by` names a missing atom, itself, a cycle, or a chain ending at a `DEPRECATED` atom with no successor, returns a non-zero exit code naming the error.
 - Running `atd lint` on a directory where a live atom's `parents` or a `@spec-link` names a `DEPRECATED` atom prints a warning naming the replacement and exits 0.
+- Running `atd lint` on a project where a source file carries a tag naming an atom that does not exist returns a non-zero exit code and names the file and line.
+- Running `atd lint` on a project whose only link finding is a file-wide tag prints the count as a warning and exits 0.
 - Running `atd lint` on a fully compliant documentation directory returns "All atoms passed structural validation." and exit code 0.

@@ -364,6 +364,7 @@ func isHeader(fs *FileScan, r rawTag, lines []string) bool {
 // soleTest applies the one exception to "no file-wide tags": in an
 // end-to-end test file that holds exactly one test, a tag left at the top
 // is read as belonging to that test.
+// @spec-link [[rule_atd_e2e_tests_link_any_type]]
 func soleTest(fs *FileScan) {
 	if !fs.IsE2E {
 		return
@@ -393,6 +394,7 @@ var closerRegex = regexp.MustCompile(`^(\}|\)|\]|fi\b|done\b|esac\b|else\b|elif\
 // blockEnd returns the last line of the block that starts at line start
 // (1-based): its backslash continuations, the lines indented deeper than
 // it, and a closing line (}, fi, done, </tag>) at its own indent.
+// @spec-link [[rule_atd_tags_in_declaration_less_files]]
 func blockEnd(lines []string, start int) int {
 	base := indentOf(lines[start-1])
 	end := start
@@ -481,6 +483,7 @@ var e2eSegments = map[string]bool{"e2e": true, "end-to-end": true, "end_to_end":
 
 var e2eImports = [][]byte{[]byte("@playwright/test"), []byte("from \"cypress\""), []byte("from 'cypress'"), []byte("cy.visit(")}
 
+// @spec-link [[rule_atd_e2e_tests_link_any_type]]
 func isE2E(rel string, content []byte, patterns []string) bool {
 	segs := strings.Split(rel, "/")
 	base := segs[len(segs)-1]
@@ -506,9 +509,13 @@ func isE2E(rel string, content []byte, patterns []string) bool {
 			}
 		}
 	}
-	for _, m := range e2eImports {
-		if bytes.Contains(content, m) {
-			return true
+	// An import of an end-to-end framework counts only in a test file: a
+	// source file can mention the same text for other reasons.
+	if IsTestPath(rel) {
+		for _, m := range e2eImports {
+			if bytes.Contains(content, m) {
+				return true
+			}
 		}
 	}
 	return false

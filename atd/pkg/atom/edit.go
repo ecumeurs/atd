@@ -140,6 +140,7 @@ func lineOf(content string, off int) int { return strings.Count(content[:off], "
 // returned untouched.
 //
 // @spec-link [[service_atd_update_passages]]
+// @spec-link [[rule_atd_update_passage_must_match_once]]
 func ApplyEdits(content string, edits []Edit) (string, []Change, error) {
 	start := bodyStart(content)
 	if start < 0 {

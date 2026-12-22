@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -103,6 +104,37 @@ func TestLinksAdd(t *testing.T) {
 	}
 	if readFile(t, gamma) != before {
 		t.Errorf("a refused add must not write")
+	}
+}
+
+// `atd links` says what each tag is attached to and lists the wrong ones.
+//
+// @test-link [[service_atd_links]]
+func TestLinksListsTagsWithTheirDeclaration(t *testing.T) {
+	sb := testutil.Sandbox(t, "fixture_project")
+	writeFile(t, filepath.Join(sb.SrcDir, "mixed.go"), "// @spec-link [[api_zzfix_beta]]\n\npackage src\n\n// @spec-link [[rule_zzfix_untested]]\nfunc Tagged() {}\n\nfunc Bare() {}\n\n// @spec-link [[rule_zzfix_nope]]\nfunc Wrong() {}\n")
+	res := sb.Run(func() (string, error) {
+		e := loadExplorer(t)
+		var sb strings.Builder
+		sb.WriteString(linksSummary(e))
+		sb.WriteString(formatProblems(filterProblems(e.LinkProblems(), []string{"src/mixed.go"}), 0))
+		for _, tag := range e.Scans["src/mixed.go"].Tags {
+			sb.WriteString(fmt.Sprintf("line %d -> %s\n", tag.Line, tag.Where()))
+		}
+		return sb.String(), printFileLinks(e, []string{"src/mixed.go"}, false, false)
+	})
+	if res.Err != nil {
+		t.Fatal(res.Err)
+	}
+	for _, want := range []string{
+		"FILE-WIDE", "unknown-atom", "file-wide",
+		"src/mixed.go:10 @spec-link [[rule_zzfix_nope]]: no atom has this id",
+		"src/mixed.go:1 @spec-link [[api_zzfix_beta]]: file-wide tag",
+		"line 5 -> Tagged",
+	} {
+		if !strings.Contains(res.Output, want) {
+			t.Errorf("output lacks %q:\n%s", want, res.Output)
+		}
 	}
 }
 

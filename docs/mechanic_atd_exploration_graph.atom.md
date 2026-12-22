@@ -20,7 +20,7 @@ To implement robust structs and walker functions capable of ingesting the disk f
 ## THE RULE / LOGIC
 - Export a `DependencyGraph` structure containing an `Atoms` map linking IDs to their specific metadata and topology structure (`AtomNode`).
 - **`CrawlDocs(dir)`:** Walk all `.atom.md` files handling broken structures safely but mapping as much parent and directional data as mathematically possible.
-- **`CrawlSrc(dir)`:** Walk non-ignored source files, sniffing for `@spec-link` references via simple string split logic or regex, appending positive strikes to `AtomNode.Implementations`.
+- **`CrawlSrc(dir)`:** Walk non-ignored source files and read each file's link tags together with the declaration each tag belongs to. A tag whose id resolves to an atom becomes a spec link or a test link carrying its file, line and declaration; a tag whose id resolves to nothing is kept in a list of unresolved tags so that it can be reported.
 - **`WalkUp(id, visited...)` / `WalkDown(id, visited...)`:** Accept a starting ID and yield or map ancestors or dependents respectively, avoiding infinite repetition through an internal or passed `visited` set.
 
 ## TECHNICAL INTERFACE (The Bridge)
@@ -28,4 +28,4 @@ To implement robust structs and walker functions capable of ingesting the disk f
 - **Code Tag:** `@spec-link [[mechanic_atd_exploration_graph]]`
 
 ## EXPECTATION (For Testing)
-When generating the graph, no cycles cause panic. A search on `@spec-link [[id]]` correctly appends the implementation file and line location precisely to the graph.
+When generating the graph, no cycles cause panic. A tag `@spec-link` naming an atom adds the implementation's file, line and declaration to the graph; the same text inside a string literal adds nothing.

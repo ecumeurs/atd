@@ -215,6 +215,9 @@ func linksSummary(e *exploration.Explorer) string {
 			sb.WriteString(fmt.Sprintf("  %6d %s\n", scope[s.key], s.label))
 		}
 	}
+	if n := len(e.Unchecked); n > 0 {
+		sb.WriteString(fmt.Sprintf("  %6d naming an atom of another project (project:id): not checked, no workspace is loaded\n", n))
+	}
 	problems := e.LinkProblems()
 	if len(problems) == 0 {
 		sb.WriteString("No link problems.\n")

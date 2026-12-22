@@ -405,6 +405,9 @@ func runLint(dir string) (string, error) {
 	if n := problemCount[exploration.ProblemUnsure]; n > 0 {
 		placement = append(placement, fmt.Sprintf("  - %d tags in files whose declarations could not be read", n))
 	}
+	if n := len(explorer.Unchecked); n > 0 {
+		placement = append(placement, fmt.Sprintf("  - %d tags name an atom of another project (project:id); not checked, no workspace is loaded", n))
+	}
 	if len(placement) > 0 {
 		warnings = append(warnings, "[WARNINGS: link placement -- `atd links --problems` lists them]")
 		warnings = append(warnings, placement...)

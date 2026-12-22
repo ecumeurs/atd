@@ -233,6 +233,8 @@ func Run(o Options) (*Result, error) {
 			res.Exit = ExitFindings
 		}
 	}
+	// Coverage gaps fail the check only when the caller asked for it.
+	// @spec-link [[rule_atd_check_strict_is_opt_in]]
 	if o.Strict {
 		var gaps []string
 		for _, row := range report.Rows {
@@ -253,6 +255,7 @@ func Run(o Options) (*Result, error) {
 
 // emptyMessage says, in a way that cannot be read as a pass, that nothing
 // was checked and what to run instead.
+// @spec-link [[rule_atd_check_empty_scope_is_not_a_pass]]
 func emptyMessage(mode string, o Options, change *changeScope) string {
 	switch mode {
 	case "file":

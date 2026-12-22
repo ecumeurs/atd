@@ -142,7 +142,7 @@ parents:
 - When modifying a `STABLE` atom, always run `atd_crawl` first to assess blast radius (structural) and `atd_trace(summary=true)` for vertical context (semantic).
 
 **DON'T:**
-- Use file-level `@spec-link` tags unless the atom represents the entire file's architectural pattern.
+- Use file-level `@spec-link` tags, for any atom type: a tag goes directly above the declaration it is about (`atd links <file>` shows what each tag is attached to).
 - Create overly broad atoms — "and" or "also" in INTENT means you must split.
 - Ignore atom `status`: implement `DRAFT` atoms only after reviewing their intent.
 - Break existing `@spec-link` chains when refactoring — update tags, never silently delete them.

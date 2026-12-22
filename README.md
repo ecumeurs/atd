@@ -95,7 +95,7 @@ python3 tests/documentalist/runner.py --scenario <id> --live
 
 Scenario IDs are `preflight`, `drift`, `missing-link`, and `tool-fallback`. Select the narrowest scenario. Add `--keep` to retain a successful disposable fixture; failed runs retain their fixture automatically under `/tmp/opencode/`, including `documentalist-result.json` and `documentalist-transcript.json`. Read the JSON result's `status`, `failures`, `changes`, `fixture`, and command exit status before diagnosing a result. The canonical `upsilon-hub` source is checked for mutation and must remain untouched; never push from an evaluation.
 
-`missing-link` currently fails because the harness catches the known file-scope placement defect in `atd update --spec-link`. Therefore `make -C atd documentalist-eval` is expected to return nonzero until that defect is fixed; this expected scenario failure is not a harness failure.
+`missing-link` used to fail because `atd update --spec-link` wrote the tag at the top of the file. `atd update --spec-link <id> <file>:<declaration>` now writes it above the declaration, but the live scenario has not been run again since that change, so `make -C atd documentalist-eval` may still return nonzero.
 
 ## Reference Project
 **`upsilonbattle`** serves as the primary reference project used to test and validate this skill. It demonstrates how ATD mechanics, API routes, and domain elements interact in a real-world scenario, acting as the testbed for the ATD toolchain's extraction, auditing, and generation capabilities.

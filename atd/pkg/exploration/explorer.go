@@ -89,6 +89,7 @@ func (e *Explorer) Load(force bool) error {
 	e.SpecLinks = []SpecLink{}
 	e.TestLinks = []TestLink{}
 	e.Unresolved = nil
+	e.Unchecked = nil
 	e.Scans = map[string]*links.FileScan{}
 
 	files, err := e.ListFiles()
@@ -324,7 +325,14 @@ func (e *Explorer) addScan(fs *links.FileScan) {
 		if node == nil {
 			// "@spec-link word" without brackets that names no atom is
 			// prose about the syntax, not a broken link.
-			if !t.Bare {
+			switch {
+			case t.Bare:
+			case e.Resolver == nil && strings.Contains(t.ID, ":"):
+				// "project:id" names an atom of another project. Without
+				// a workspace loaded there is nothing to check it
+				// against, so it is neither a link nor a broken one.
+				e.Unchecked = append(e.Unchecked, t)
+			default:
 				e.Unresolved = append(e.Unresolved, t)
 			}
 			continue

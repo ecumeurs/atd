@@ -375,8 +375,63 @@ All tools read from a **`.atd`** JSON file at project root (created by `atd init
 | `llm.models` | Map of model names to their assigned task types (e.g., `audit_code`, `embed`, `audit_bloat`). |
 | `llm.fallback_model` | Default model when no task-specific model is found. |
 | `logging.log_path` | Path for centralized ATD tool logging. |
+| `e2e_paths` | Optional list of glob patterns naming the end-to-end test files or directories, when the defaults (`e2e/`, `playwright/`, `cypress/`, `*.e2e.*`, `*.cy.ts`) do not cover them. |
 
 > **Note:** `atd init` is a one-time filesystem bootstrap and is NOT exposed as an MCP tool.
+
+### 1.8 Link tags, the work-done check, and passage edits (command line)
+
+These commands are deterministic: no model, no network.
+
+**Where a tag goes.** A `@spec-link [[id]]` / `@test-link [[id]]` tag belongs to a declaration: write it in the comment directly above the function, method, type, constant, test, SQL table or query it is about (no blank line between), or inside its body. In a file without declarations (YAML, Dockerfile) it belongs to the line or block it sits on. A tag in the comment at the top of a file is attached to nothing: it is *file-wide*, which no atom type may use. `REQUIREMENT`, `USER_STORY`, `VISION` and `CONTRACT` atoms are not linked from code or unit tests at all (their coverage status is `N/A`); end-to-end tests may link any type, on each `test()`, and a file with a single test may keep its tags at the top.
+
+| Command | What it does |
+|---|---|
+| `atd links <file\|dir>` | Each tag with the declaration it is attached to, or `FILE-WIDE`. |
+| `atd links --atom <id>` | Every place that links an atom. |
+| `atd links --problems` | Tags that name no atom, are file-wide, or link a type code never links. Exit 2 if any. |
+| `atd links --untagged <path>` | Declarations no tag covers. |
+| `atd links add <id> <file>:<declaration>` | Writes the tag above the declaration in the file's own comment syntax (`--test` for a test link). Refuses an id that does not exist. `atd update --spec-link <id> <file>:<declaration>` is the same. |
+| `atd links move [paths] [--write]` | Lists file-wide tags; moves one only when the file has a single declaration. Otherwise says it is not sure. |
+| `atd links move <file> --atom <id> --to <declaration>...` | Moves a file-wide tag where you decide. |
+| `atd links --staged` | Run by the pre-commit hook: refuses bad tags on staged lines, ignores the old ones. |
+
+`atd lint` fails on a tag that names no atom and prints counts of file-wide and wrongly-typed tags as warnings.
+
+**What did this work touch?** One command covers everything changed since a base — committed, staged, unstaged and untracked, tests included:
+
+```bash
+atd check --since <base>            # e.g. --since main, --since HEAD~3, --since <sha>
+atd check --since <base> --strict   # also fail when an atom in scope lacks implementation or tests
+```
+
+The first lines say what was looked at (base, number of files). An atom is in scope when its atom file changed or when a changed line falls inside a declaration that carries its tag (a file-wide tag covers its whole file; `--whole-files` widens every tag that way). Other scopes: no flag (working tree against `HEAD`), `--staged`, `--diff <git args>`, `--file <path>`, `--atom <id>`, `--full`.
+
+| Exit status of `atd check` | Meaning |
+|---|---|
+| 0 | Atoms were checked and nothing fails. |
+| 1 | The command could not run. |
+| 2 | The check fails: the change adds a bad tag, or `--strict` found an atom without implementation or tests. |
+| 3 | Nothing was checked (no change in scope, or no atom touched). Not a pass. |
+
+**Changing part of an atom.** Replace exact passages without rewriting a section:
+
+```bash
+atd update -f docs/rule_x.atom.md --replace 'within 15 minutes' --with 'within 30 minutes'
+
+atd update -f docs/rule_x.atom.md --edit - <<'EOF'
+@@@ old
+The session expires after 15 minutes.
+@@@ new
+The session expires after 30 minutes of inactivity.
+@@@ old
+- a 401 is returned
+@@@ new
+- a 401 with code `session_expired` is returned
+EOF
+```
+
+Each passage must occur exactly once in the body; if one is missing or appears twice nothing is written, the exit status is 1, and the message shows the closest text with line numbers. Everything else in the file stays byte for byte the same, and the output shows the changed lines. Text in an `--edit` script is literal (quotes, backticks, `$`, line breaks need no escaping). `STABLE` business atoms still need `--force`.
 
 ---
 

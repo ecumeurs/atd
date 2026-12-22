@@ -15,10 +15,15 @@ dependents:
   - [[domain_atd_type_ops_req]]
   - [[domain_atd_usage_protocol]]
   - [[rule_atd_atom_self_sufficiency]]
+  - [[rule_atd_business_atoms_not_code_linked]]
+  - [[rule_atd_e2e_tests_link_any_type]]
   - [[rule_atd_governance_graph_isolation]]
   - [[rule_atd_naming_convention]]
+  - [[rule_atd_tags_in_declaration_less_files]]
+  - [[rule_atd_unknown_atom_tags_are_reported]]
   - [[rule_webui_health_classification]]
   - [[specification_atd_atom_retirement]]
+  - [[specification_atd_link_placement]]
 layer: BUSINESS
 ---
 

@@ -16,7 +16,6 @@ dependents:
   - [[ui_webui_document_viewer]]
   - [[ui_webui_global_theme]]
   - [[ui_webui_spec_builder]]
-  - [[ui_webui_spec_builder]]
   - [[ui_webui_tab_system]]
   - [[ui_webui_traceability_explorer]]
 ---

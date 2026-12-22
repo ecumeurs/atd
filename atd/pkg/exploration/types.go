@@ -21,6 +21,9 @@ type Explorer struct {
 	Config      *config.Config
 	// Unresolved holds the tags that name no known atom.
 	Unresolved []links.Tag
+	// Unchecked holds the tags that name an atom of another project
+	// ("project:id") when no workspace is loaded to look it up in.
+	Unchecked []links.Tag
 	// Scans holds the scan of every file that carries at least one tag,
 	// keyed by project-relative path.
 	Scans map[string]*links.FileScan
