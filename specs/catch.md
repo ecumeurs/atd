@@ -382,16 +382,16 @@ Status: **decided** by the owner, or **proposed** and waiting for an answer.
 
 | # | Part | Decision | Status |
 |---|---|---|---|
-| 1 | Atom, tag and `.atd` formats | Frozen | proposed |
-| 2 | Core commands and the hook | Keep | proposed |
-| 3 | Which atoms count | Change: those under the docs path, in every command | proposed |
+| 1 | Atom, tag and `.atd` formats | Frozen | decided, as recommended (2026-12-22) |
+| 2 | Core commands and the hook | Keep | decided, as recommended (2026-12-22) |
+| 3 | Which atoms count | Change: those under the docs path, in every command | decided, as recommended (2026-12-22) |
 | 4 | MCP server | Drop, on the condition that the agents use only the CLI (2026-12-22) | decided |
 | 5 | Workspaces | Keep, as an important feature: infinite-flow may need it as it grows (2026-12-22) | decided |
-| 6 | Model-backed commands | Keep `map`, `index`, search; drop `audit`, `fix`, `compare`, `congruence`, `reconcile`, `assemble`, `continue` and the IDE fallback | proposed |
+| 6 | Model-backed commands | Keep `map`, `index`, search; drop `audit`, `fix`, `compare`, `congruence`, `reconcile`, `assemble`, `continue` and the IDE fallback | decided, as recommended (2026-12-22) |
 | 7 | Web UI | Drop: working with a coding agent in the terminal replaced it (2026-12-22) | decided |
-| 8 | Renaming an atom reaches every tag | Fix | proposed |
-| 9 | Two Go modules | Merge | proposed |
-| 10 | Heatmap, roadmap, shipped skills, evaluation harness, broken scripts | Drop | proposed |
+| 8 | Renaming an atom reaches every tag | Fix | decided, as recommended (2026-12-22) |
+| 9 | Two Go modules | Merge | decided, as recommended (2026-12-22) |
+| 10 | Heatmap, roadmap, shipped skills, evaluation harness, broken scripts | Drop | decided, as recommended (2026-12-22) |
 | 11 | VS Code extension | Keep: a good option, little used lately (2026-12-22) | decided |
 
 What the decisions rest on:
@@ -404,7 +404,9 @@ What the decisions rest on:
   resolves to the first registered project: `check --full` in the library goes
   from 214 of 305 atoms implemented to 0, and in infinite_flow from 541 to 242
   when the order is reversed. The version before 22 December does the same.
-  What should happen is open: whether a plain ID means the project the file is
-  in, and whether shared atoms should exist twice at all.
+  **Decided, as recommended (2026-12-22):** a plain ID in a workspace means the
+  atom of the project the file is in; an atom of another project is written
+  `[[project:id]]`. This is a fix of the first version. Where the 303 shared
+  atoms should live is a question for those two projects, not for atd.
 - **Extension:** it only calls core commands. Its two known bugs (the first
   chunk of output only, rename not waiting for the update) come with it.
