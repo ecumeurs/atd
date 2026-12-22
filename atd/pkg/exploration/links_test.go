@@ -1,11 +1,8 @@
 package exploration
 
-// Unit back-fill for extractLinks (test_atd_07_26.md §3.1 item 1, §6 WP-7):
-// every comment style, multiple links per file, links inside string
-// literals vs comments, and malformed link syntax. extractLinks is a pure
-// regex scan over raw file text (specLinkRegex/testLinkRegex in explorer.go)
-// with zero awareness of the host language's comment syntax -- these tests
-// pin that reality rather than assuming comment-aware parsing exists.
+// Unit tests for extractLinks: every comment style, multiple links per
+// file, tags inside string literals (not links), malformed link syntax,
+// and tags that name no atom (kept as unresolved, never dropped).
 
 import (
 	"testing"
@@ -14,19 +11,21 @@ import (
 func TestExtractLinks_CommentStyles(t *testing.T) {
 	styles := []struct {
 		name    string
+		file    string
 		content string
 	}{
-		{"go_line_comment", "package p\n\n// @spec-link [[zz_style_atom]]\nfunc F() {}\n"},
-		{"shell_hash_comment", "#!/bin/sh\n# @spec-link [[zz_style_atom]]\necho hi\n"},
-		{"html_comment", "<html>\n<!-- @spec-link [[zz_style_atom]] -->\n</html>\n"},
-		{"c_block_comment", "/* @spec-link [[zz_style_atom]] */\nint main() {}\n"},
+		{"go_line_comment", "f.go", "package p\n\n// @spec-link [[zz_style_atom]]\nfunc F() {}\n"},
+		{"shell_hash_comment", "f.sh", "#!/bin/sh\n# @spec-link [[zz_style_atom]]\necho hi\n"},
+		{"html_comment", "f.html", "<html>\n<!-- @spec-link [[zz_style_atom]] -->\n</html>\n"},
+		{"c_block_comment", "f.c", "/* @spec-link [[zz_style_atom]] */\nint main() {}\n"},
+		{"unknown_extension", "f.src", "; @spec-link [[zz_style_atom]]\nthing\n"},
 	}
 
 	for _, s := range styles {
 		t.Run(s.name, func(t *testing.T) {
 			t.Parallel()
 			e := newLinkTestExplorer("zz_style_atom")
-			e.extractLinks("f.src", s.content)
+			e.extractLinks(s.file, s.content)
 
 			if len(e.SpecLinks) != 1 {
 				t.Fatalf("expected 1 spec link regardless of comment style, got %d: %+v", len(e.SpecLinks), e.SpecLinks)
@@ -80,18 +79,20 @@ func TestExtractLinks_MultipleLinksPerFile(t *testing.T) {
 	}
 }
 
-// TestExtractLinks_LinksInStringsAlsoMatch pins that extractLinks has no
-// lexical awareness: a tag sitting inside a Go string literal (not a
-// comment at all) is picked up exactly like one inside a // comment. This
-// is documented current behavior, not something this back-fill fixes.
-func TestExtractLinks_LinksInStringsAlsoMatch(t *testing.T) {
+// TestExtractLinks_LinksInStringsAreNotLinks pins that a tag sitting inside
+// a string literal (a test fixture, a message) is not a link: only tags in
+// comments are. Counting them made every atom named in a test's fixture
+// text look implemented.
+//
+// @test-link [[specification_atd_link_placement]]
+func TestExtractLinks_LinksInStringsAreNotLinks(t *testing.T) {
 	e := newLinkTestExplorer("zz_string_atom")
 	content := "package p\n\nconst msg = \"@spec-link [[zz_string_atom]]\"\n"
 
 	e.extractLinks("strings.go", content)
 
-	if len(e.SpecLinks) != 1 {
-		t.Fatalf("expected the tag inside the string literal to be picked up (extractLinks has no comment/string distinction), got %d links", len(e.SpecLinks))
+	if len(e.SpecLinks) != 0 || len(e.Unresolved) != 0 {
+		t.Fatalf("a tag inside a string literal must not be read as a link, got %+v", e.SpecLinks)
 	}
 }
 
@@ -165,15 +166,19 @@ func TestExtractLinks_TestLinkSetsHasTests(t *testing.T) {
 	}
 }
 
-// TestExtractLinks_UnknownAtomIDSilentlyIgnored pins that a @spec-link
-// pointing at an atom id absent from the graph produces no SpecLink and no
-// error -- extractLinks degrades silently for an unresolvable tag rather
-// than surfacing it (that surfacing, where it happens, is `atd lint`'s job).
-func TestExtractLinks_UnknownAtomIDSilentlyIgnored(t *testing.T) {
+// TestExtractLinks_UnknownAtomIDIsKept pins that a @spec-link pointing at
+// an atom id absent from the graph produces no SpecLink but is kept in
+// Unresolved with its position, so that lint and check can report it.
+//
+// @test-link [[rule_atd_unknown_atom_tags_are_reported]]
+func TestExtractLinks_UnknownAtomIDIsKept(t *testing.T) {
 	e := newLinkTestExplorer() // empty graph
 	e.extractLinks("f.go", "// @spec-link [[zz_does_not_exist]]\n")
 
 	if len(e.SpecLinks) != 0 {
 		t.Errorf("expected no spec link recorded for an atom id absent from the graph, got %+v", e.SpecLinks)
+	}
+	if len(e.Unresolved) != 1 || e.Unresolved[0].ID != "zz_does_not_exist" || e.Unresolved[0].Line != 1 {
+		t.Errorf("expected the tag to be kept as unresolved with its line, got %+v", e.Unresolved)
 	}
 }

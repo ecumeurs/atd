@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -57,11 +58,35 @@ func GetVersion() string {
 	return revision
 }
 
+// ExitError is an error that carries the process exit status to use. A
+// command returns one when its outcome is not a plain failure (status 1):
+// findings were reported (2) or there was nothing to check (3).
+type ExitError struct {
+	Code int
+	Msg  string
+}
+
+func (e *ExitError) Error() string { return e.Msg }
+
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
+		var ee *ExitError
+		if errors.As(err, &ee) {
+			if ee.Msg != "" {
+				fmt.Fprintln(os.Stderr, ee.Msg)
+			}
+			os.Exit(ee.Code)
+		}
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// quiet makes a command report an error once, without cobra's own "Error:"
+// line and usage dump in front of it: the message is the whole answer.
+func quiet(c *cobra.Command) {
+	c.SilenceUsage = true
+	c.SilenceErrors = true
 }
 
 func init() {

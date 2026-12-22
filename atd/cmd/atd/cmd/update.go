@@ -29,12 +29,18 @@ and prepending @spec-link tags to source files.`,
 		specLinkArgs, _ := cmd.Flags().GetStringSlice("spec-link")
 		force, _ := cmd.Flags().GetBool("force")
 
+		// Both spellings work: "--spec-link <id> <file>" (the file arrives
+		// as a positional argument) and "--spec-link <id>,<file>".
 		var specLinkID, specLinkFile string
-		if len(specLinkArgs) == 2 {
-			specLinkID = specLinkArgs[0]
-			specLinkFile = specLinkArgs[1]
-		} else if len(specLinkArgs) > 0 {
-			return fmt.Errorf("--spec-link requires exactly two arguments: <id> <file>")
+		switch {
+		case len(specLinkArgs) == 2 && len(args) == 0:
+			specLinkID, specLinkFile = specLinkArgs[0], specLinkArgs[1]
+		case len(specLinkArgs) == 1 && len(args) == 1:
+			specLinkID, specLinkFile = specLinkArgs[0], args[0]
+		case len(specLinkArgs) > 0:
+			return fmt.Errorf("--spec-link takes an atom id and a file: --spec-link <id> <file>[:<declaration|line>]")
+		case len(args) > 0:
+			return fmt.Errorf("unexpected argument %q", args[0])
 		}
 
 		if filterArg != "" {
@@ -142,18 +148,33 @@ func runUpdate(filePath string, setArgs []string, intentArg, logicArg, interface
 	if len(force) > 0 {
 		forceFlag = force[0]
 	}
-	opts := atom.UpdateOptions{
-		FilePath:       filePath,
-		SetArgs:        setArgs,
-		Intent:         intentArg,
-		Logic:          logicArg,
-		Interface:      interfaceArg,
-		Expectation:    expectationArg,
-		SpecLinkID:     specLinkID,
-		SpecLinkFile:   specLinkFile,
-		Force:          forceFlag,
+	// A tag is written by the same code as "atd links add": on a
+	// declaration, in the file's comment syntax, for an atom that exists.
+	linkMsg := ""
+	if specLinkID != "" && specLinkFile != "" {
+		msg, err := runLinkAdd(specLinkID, specLinkFile, "spec")
+		if err != nil {
+			return "", err
+		}
+		if filePath == "" {
+			return msg, nil
+		}
+		linkMsg = msg + "\n"
 	}
-	return atom.Update(opts)
+	opts := atom.UpdateOptions{
+		FilePath:    filePath,
+		SetArgs:     setArgs,
+		Intent:      intentArg,
+		Logic:       logicArg,
+		Interface:   interfaceArg,
+		Expectation: expectationArg,
+		Force:       forceFlag,
+	}
+	res, err := atom.Update(opts)
+	if err != nil {
+		return "", err
+	}
+	return linkMsg + res, nil
 }
 
 func init() {
@@ -165,6 +186,6 @@ func init() {
 	updateCmd.Flags().String("interface", "", "New content for ## TECHNICAL INTERFACE section (use '-' for stdin)")
 	updateCmd.Flags().String("expectation", "", "New content for ## EXPECTATION section (use '-' for stdin)")
 	updateCmd.Flags().StringSlice("set", []string{}, "Set frontmatter key=value (can be used multiple times)")
-	updateCmd.Flags().StringSlice("spec-link", []string{}, "Inbound ID and source file to tag: --spec-link <id> <file>")
+	updateCmd.Flags().StringSlice("spec-link", []string{}, "Tag a declaration with an atom: --spec-link <id> <file>[:<declaration|line>] (same as 'atd links add')")
 	updateCmd.Flags().Bool("force", false, "Override the STABLE+BUSINESS governance guard and confirm the modification")
 }

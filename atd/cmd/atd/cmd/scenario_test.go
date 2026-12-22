@@ -846,7 +846,10 @@ func TestScenario_S13_DiffMode(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(betaPath, append(content, []byte("\n// uncommitted change for S13\n")...), 0644); err != nil {
+		// The edit is inside Beta(), the declaration that carries the tag:
+		// a change scope is made of the declarations the change touched.
+		edited := strings.Replace(string(content), "return 42", "return 42 // uncommitted change for S13", 1)
+		if err := os.WriteFile(betaPath, []byte(edited), 0644); err != nil {
 			t.Fatal(err)
 		}
 

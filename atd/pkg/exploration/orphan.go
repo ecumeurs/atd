@@ -14,6 +14,10 @@ func (e *Explorer) IsOrphan(node *atom.AtomData) bool {
 		return false
 	}
 
+	if !atom.IsCodeLinkable(node.Type) {
+		return false
+	}
+
 	if config.GetOrphanExcludedTypes()[node.Type] {
 		return false
 	}

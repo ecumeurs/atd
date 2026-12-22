@@ -79,8 +79,8 @@ func TestFormatCheckReport(t *testing.T) {
 // nested project, or a submodule accessed via an umbrella working dir), `git
 // diff --name-only` paths must be rebased onto ProjectRoot so they match
 // SpecLink.FilePath (which the crawler always stores relative to
-// ProjectRoot). Before the fix, diffChangedFiles ran `git diff` with no
-// working directory at all, so it used whatever repo owned the process cwd.
+// ProjectRoot). Git must run inside the project, with paths relative to it,
+// not in whatever repo owns the process cwd.
 func TestDiffChangedFilesRebasesOntoProjectRoot(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not available")
@@ -134,15 +134,19 @@ func TestDiffChangedFilesRebasesOntoProjectRoot(t *testing.T) {
 		t.Fatalf("expected ProjectRoot %s, got %s", projDir, config.ProjectRoot())
 	}
 
-	codeFiles, atomFiles, err := diffChangedFiles(nil)
+	// An untracked file outside the project must not leak into its scope.
+	if err := os.WriteFile(filepath.Join(repoDir, "outside.go"), []byte("package x\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	scope, err := SinceScope(projDir, "HEAD")
 	if err != nil {
-		t.Fatalf("diffChangedFiles failed: %v", err)
+		t.Fatalf("SinceScope failed: %v", err)
 	}
-	if len(atomFiles) != 0 {
-		t.Errorf("expected no atom files, got %v", atomFiles)
+	if len(scope.Files) != 2 || scope.Files[0].Path != ".atd" || scope.Files[1].Path != "foo.go" {
+		t.Errorf("expected [.atd foo.go] (relative to ProjectRoot, nothing from outside it), got %+v", scope.Files)
 	}
-	if len(codeFiles) != 1 || codeFiles[0] != "foo.go" {
-		t.Errorf("expected codeFiles=[foo.go] (rebased onto ProjectRoot), got %v", codeFiles)
+	if !scope.Files[1].Touches(2, 2) || scope.Files[1].Touches(1, 1) {
+		t.Errorf("expected only line 2 of foo.go to count as changed, got %+v", scope.Files[1])
 	}
 }
 
@@ -216,7 +220,8 @@ func TestGenerateReport_AtomMode(t *testing.T) {
 	}{
 		{"covered", "api_zzfix_beta", 2, 1, "OK"},
 		{"implemented_untested", "rule_zzfix_untested", 1, 0, "NO_TESTS"},
-		{"no_impl", "req_zzfix_draft", 0, 0, "NO_IMPL"},
+		{"no_impl", "mech_zzfix_orphan", 0, 0, "NO_IMPL"},
+		{"never_code_linked_type", "req_zzfix_draft", 0, 0, "N/A"},
 	}
 
 	for _, tt := range tests {
@@ -349,14 +354,14 @@ func TestGenerateReport_FullMode(t *testing.T) {
 
 	want := []reportRow{
 		{"api_zzfix_beta", 2, 1, "OK"},
-		{"contract_zzfix", 0, 0, "NO_IMPL"},
+		{"contract_zzfix", 0, 0, "N/A"},
 		{"mech_zzfix_gamma", 1, 1, "OK"},
 		{"mech_zzfix_orphan", 0, 0, "NO_IMPL"},
-		{"req_zzfix_alpha", 0, 0, "NO_IMPL"},
-		{"req_zzfix_draft", 0, 0, "NO_IMPL"},
-		{"req_zzfix_tech_debt_backlog", 0, 0, "NO_IMPL"},
+		{"req_zzfix_alpha", 0, 0, "N/A"},
+		{"req_zzfix_draft", 0, 0, "N/A"},
+		{"req_zzfix_tech_debt_backlog", 0, 0, "N/A"},
 		{"rule_zzfix_untested", 1, 0, "NO_TESTS"},
-		{"vision_zzfix", 0, 0, "NO_IMPL"},
+		{"vision_zzfix", 0, 0, "N/A"},
 	}
 	if len(rows) != len(want) {
 		t.Fatalf("expected %d rows in full mode, got %d: %+v", len(want), len(rows), rows)
@@ -443,8 +448,7 @@ Must never appear in ` + "`check --full`" + `'s report for this sandbox.
 // current state as HEAD): an uncommitted change to a spec-linked source
 // file must surface that atom, an uncommitted change to an atom's own
 // .atom.md must surface that atom's id too (the atomFiles path), and no
-// uncommitted changes at all must hit the "No atoms found" early return
-// (GenerateReport's len(atomIDs) == 0 branch).
+// uncommitted changes at all must say that nothing was checked.
 func TestGenerateReport_DiffMode(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
@@ -461,8 +465,8 @@ func TestGenerateReport_DiffMode(t *testing.T) {
 		if res.Err != nil {
 			t.Fatalf("GenerateReport(diff, no changes): %v", res.Err)
 		}
-		if !strings.Contains(res.Output, "No atoms found for the specified scope.") {
-			t.Errorf("expected the no-atoms-found message with a clean tree, got:\n%s", res.Output)
+		if !strings.Contains(res.Output, "NOTHING CHECKED") || !strings.Contains(res.Output, "0 files") {
+			t.Errorf("expected a clean tree to say nothing was checked and that the scope held 0 files, got:\n%s", res.Output)
 		}
 	})
 
@@ -472,7 +476,8 @@ func TestGenerateReport_DiffMode(t *testing.T) {
 		if err != nil {
 			t.Fatalf("reading gamma.go: %v", err)
 		}
-		if err := os.WriteFile(gammaPath, append(orig, []byte("\n// touched for diff-mode test\n")...), 0644); err != nil {
+		edited := strings.Replace(string(orig), "return 7", "return 7 // touched for diff-mode test", 1)
+		if err := os.WriteFile(gammaPath, []byte(edited), 0644); err != nil {
 			t.Fatalf("writing gamma.go: %v", err)
 		}
 
@@ -586,8 +591,8 @@ func TestGenerateReport_IDCanonicalization(t *testing.T) {
 	}
 
 	rows := parseReportRows(t, canonicalOut)
-	if len(rows) != 1 || rows[0].Impl != 1 || rows[0].Tests != 1 || rows[0].Status != "OK" {
-		t.Fatalf("expected req_zzfix_ws_alpha to show 1 impl / 1 test / OK, got: %+v", rows)
+	if len(rows) != 1 || rows[0].Impl != 1 || rows[0].Tests != 1 || rows[0].Status != "N/A" {
+		t.Fatalf("expected req_zzfix_ws_alpha (a REQUIREMENT) to show 1 impl / 1 test / N/A, got: %+v", rows)
 	}
 
 	// The nonsense-id half of "resolve or shout" is pinned at the

@@ -21,8 +21,7 @@ type UpdateOptions struct {
 	Logic          string
 	Interface      string
 	Expectation    string
-	SpecLinkID     string
-	SpecLinkFile   string
+
 	// Force bypasses the STABLE+BUSINESS governance guard (see ATD.md:329).
 	// Required to modify an existing atom whose current on-disk status is
 	// STABLE and whose layer is BUSINESS.
@@ -31,14 +30,6 @@ type UpdateOptions struct {
 
 // Update performs the update on an atom file.
 func Update(opts UpdateOptions) (string, error) {
-	if opts.SpecLinkID != "" && opts.SpecLinkFile != "" {
-		if err := ApplySpecLink(opts.SpecLinkID, opts.SpecLinkFile); err != nil {
-			return "", err
-		}
-		if opts.FilePath == "" {
-			return fmt.Sprintf("Injected spec-link for %s into %s", opts.SpecLinkID, opts.SpecLinkFile), nil
-		}
-	}
 
 	if opts.FilePath == "" {
 		return "", fmt.Errorf("file path is required for atom updates")
@@ -381,24 +372,6 @@ func Update(opts UpdateOptions) (string, error) {
 	return "Success: " + logMsg, nil
 }
 
-// ApplySpecLink injects a spec-link tag into a source file.
-func ApplySpecLink(id, file string) error {
-	content, err := os.ReadFile(file)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %v", file, err)
-	}
-
-	tag := fmt.Sprintf("// @spec-link [[%s]]\n", id)
-	if strings.Contains(string(content), tag) {
-		return nil
-	}
-
-	updated := tag + string(content)
-	if err := os.WriteFile(file, []byte(updated), 0644); err != nil {
-		return fmt.Errorf("failed to write %s: %v", file, err)
-	}
-	return nil
-}
 
 // hasAbbreviatedTypePrefix reports whether id's leading snake_case segment
 // looks like an intentional (if abbreviated) type prefix for atomType — e.g.

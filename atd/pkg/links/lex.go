@@ -25,8 +25,8 @@ func (lx *lexed) tags() []rawTag {
 		if c == "" {
 			continue
 		}
-		for _, m := range tagRegex.FindAllStringSubmatch(c, -1) {
-			r := rawTag{kind: m[1], id: m[2], line: i + 1}
+		for _, r := range findTags(c) {
+			r.line = i + 1
 			r.trailing = strings.TrimSpace(lx.code[i]) != ""
 			r.docstring = lx.doc[i]
 			end := i
@@ -325,7 +325,7 @@ func lexLines(src string, lg *language) *lexed {
 		if loc := lineTagRegex.FindStringIndex(l); loc != nil && len(lg.line) > 0 {
 			lx.comment[i] = l[loc[0]:]
 			lx.code[i] = l[:loc[0]]
-		} else if k := strings.Index(l, "<!--"); k >= 0 && tagRegex.MatchString(l[k:]) {
+		} else if k := strings.Index(l, "<!--"); k >= 0 && len(findTags(l[k:])) > 0 {
 			lx.comment[i] = l[k:]
 			lx.code[i] = l[:k]
 		}

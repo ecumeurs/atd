@@ -82,8 +82,8 @@ func scanGo(rel string, content []byte) ([]Decl, []rawTag, string) {
 		for _, c := range g.List {
 			start := fset.Position(c.Slash)
 			for off, part := range strings.Split(c.Text, "\n") {
-				for _, m := range tagRegex.FindAllStringSubmatch(part, -1) {
-					r := rawTag{kind: m[1], id: m[2], line: start.Line + off, blockStart: ln(g.Pos()), blockEnd: end}
+				for _, r := range findTags(part) {
+					r.line, r.blockStart, r.blockEnd = start.Line+off, ln(g.Pos()), end
 					if off == 0 && start.Line-1 < len(lines) && start.Column-1 <= len(lines[start.Line-1]) {
 						r.trailing = strings.TrimSpace(lines[start.Line-1][:start.Column-1]) != ""
 					}

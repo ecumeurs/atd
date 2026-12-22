@@ -109,3 +109,16 @@ func shouldSkipDiscoveredPath(rel string, docsDir string, ignore *gitignoreMatch
 
 	return ignore.isIgnored(rel)
 }
+
+// skipDiscoveredDir reports whether a directory can be skipped whole
+// because shouldSkipDiscoveredPath rejects every path under it.
+func skipDiscoveredDir(name string) bool {
+	if strings.HasPrefix(name, ".") {
+		return true
+	}
+	switch name {
+	case "vendor", "node_modules", "dist", "build":
+		return true
+	}
+	return false
+}

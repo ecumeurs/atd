@@ -6,10 +6,10 @@ import (
 )
 
 func TestCoverageCheckFlags(t *testing.T) {
-	if coverageCheckCmd.Use != "check" {
-		t.Errorf("expected use 'check', got %s", coverageCheckCmd.Use)
+	if coverageCheckCmd.Name() != "check" {
+		t.Errorf("expected command name 'check', got %s", coverageCheckCmd.Name())
 	}
-	for _, flag := range []string{"atom", "file", "full", "semantic", "out", "docs"} {
+	for _, flag := range []string{"atom", "file", "full", "semantic", "out", "docs", "since", "staged", "strict", "whole-files", "untagged"} {
 		if coverageCheckCmd.Flag(flag) == nil {
 			t.Errorf("expected flag '--%s' to exist", flag)
 		}

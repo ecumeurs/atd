@@ -58,8 +58,10 @@ type Decl struct {
 
 // Tag is one @spec-link or @test-link occurrence.
 type Tag struct {
-	Kind  string `json:"kind"` // "spec" or "test"
-	ID    string `json:"id"`   // as written, e.g. "rule_x" or "proj:rule_x"
+	Kind string `json:"kind"` // "spec" or "test"
+	ID   string `json:"id"`   // as written, e.g. "rule_x" or "proj:rule_x"
+	// Bare is true for the older bracket-less spelling "@spec-link id".
+	Bare bool `json:"bare,omitempty"`
 	File  string `json:"file"`
 	Line  int    `json:"line"`
 	Scope string `json:"scope"`
@@ -106,7 +108,20 @@ type FileScan struct {
 
 // tagRegex accepts the forms in use: "@spec-link [[id]]", "[[project:id]]",
 // and the older bracket-less "@spec-link id".
-var tagRegex = regexp.MustCompile(`@(spec|test)-link\s+\[?\[?([a-zA-Z0-9_\-\.\:]+)\]?\]?`)
+var tagRegex = regexp.MustCompile(`(^|.)@(spec|test)-link\s+(\[?\[?)([a-zA-Z0-9_\-\.\:]+)\]?\]?`)
+
+// findTags returns the tags written in a piece of comment text. A tag in
+// quotes or backticks is a quotation of the syntax, not a tag.
+func findTags(text string) []rawTag {
+	var out []rawTag
+	for _, m := range tagRegex.FindAllStringSubmatch(text, -1) {
+		if m[1] == `"` || m[1] == "'" || m[1] == "`" {
+			continue
+		}
+		out = append(out, rawTag{kind: m[2], id: m[4], bare: m[3] != "[["})
+	}
+	return out
+}
 
 // HasTags is the cheap pre-filter: false means ScanFile would find no tag.
 func HasTags(content []byte) bool {
@@ -116,7 +131,10 @@ func HasTags(content []byte) bool {
 // rawTag is a tag found in a comment, before it is attached.
 type rawTag struct {
 	kind, id string
-	line     int
+	// bare: written without [[ ]]. Such a tag only counts when it names an
+	// existing atom; otherwise it is prose that mentions the syntax.
+	bare bool
+	line int
 	trailing bool // code precedes the comment on its line
 	// blockStart and blockEnd are the first and last line of the run of
 	// comment lines the tag is in.
@@ -252,7 +270,7 @@ func anchor(fs *FileScan, t Tag, idx int, how string) Tag {
 
 // attach decides what a tag belongs to.
 func attach(fs *FileScan, r rawTag, lines []string, lg *language, blockOnly bool) Tag {
-	t := Tag{Kind: r.kind, ID: r.id, File: fs.File, Line: r.line, Decl: -1, Scope: ScopeFile}
+	t := Tag{Kind: r.kind, ID: r.id, Bare: r.bare, File: fs.File, Line: r.line, Decl: -1, Scope: ScopeFile}
 	if fs.Unsure != "" {
 		t.Scope = ScopeUnknown
 		t.Note = "placement not read: " + fs.Unsure

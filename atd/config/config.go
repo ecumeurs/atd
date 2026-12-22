@@ -44,6 +44,11 @@ type Config struct {
 	BusinessLayerException  bool            `json:"business_layer_exception,omitempty"`
 	GitignorePatterns       []string        `json:"gitignore_patterns,omitempty"`
 	MaxDepth                int             `json:"max_depth,omitempty"`
+	// E2EPaths lists extra paths (directories, or patterns matched against
+	// a path or one of its segments) whose tests are end-to-end tests, on
+	// top of the built-in conventions (an e2e/ directory, *.e2e.*, a file
+	// importing Playwright or Cypress).
+	E2EPaths []string `json:"e2e_paths,omitempty"`
 
 	// Legacy fields for backward compatibility
 	DocsPath                string               `json:"docs_path,omitempty"`

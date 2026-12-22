@@ -3,6 +3,7 @@ package exploration
 import (
 	"atd-tools/config"
 	"atd-tools/pkg/atom"
+	"atd-tools/pkg/links"
 	"atd-tools/pkg/workspace"
 )
 
@@ -18,6 +19,11 @@ type Explorer struct {
 	Resolver    *workspace.Resolver
 	Index       *workspace.AtomIndex
 	Config      *config.Config
+	// Unresolved holds the tags that name no known atom.
+	Unresolved []links.Tag
+	// Scans holds the scan of every file that carries at least one tag,
+	// keyed by project-relative path.
+	Scans map[string]*links.FileScan
 }
 
 type DependencyGraph struct {
@@ -28,12 +34,19 @@ type SpecLink struct {
 	AtomID   string `json:"atom_id"`
 	FilePath string `json:"file_path"`
 	Line     int    `json:"line"`
+	// Tag carries the declaration the tag sits on (scope, name, lines).
+	Tag links.Tag `json:"tag"`
+	// InTest and E2E describe the file the tag is in.
+	InTest bool `json:"in_test,omitempty"`
+	E2E    bool `json:"e2e,omitempty"`
 }
 
 type TestLink struct {
-	AtomID   string `json:"atom_id"`
-	TestFile string `json:"test_file"`
-	Line     int    `json:"line"`
+	AtomID   string    `json:"atom_id"`
+	TestFile string    `json:"test_file"`
+	Line     int       `json:"line"`
+	Tag      links.Tag `json:"tag"`
+	E2E      bool      `json:"e2e,omitempty"`
 }
 
 type TraceSnapshot struct {
