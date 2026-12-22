@@ -21,6 +21,18 @@ const preCommitHookContent = `#!/bin/bash
 #
 # Installed automatically by: atd init / atd init --upgrade
 
+# Link tags: refuse a commit whose staged lines add a @spec-link/@test-link
+# that names no atom, is attached to no declaration (file-wide), or links a
+# REQUIREMENT / USER_STORY / VISION / CONTRACT atom outside an end-to-end
+# test. Tags already in the files are left alone. Skipped when the atd on
+# PATH predates this check.
+if command -v atd >/dev/null 2>&1 && atd links --help 2>/dev/null | grep -q -- '--staged'; then
+  if ! atd links --staged; then
+    echo "🛑 ATD link check failed. Commit aborted."
+    exit 1
+  fi
+fi
+
 STAGED_ATOMS=$(git diff --cached --name-only --diff-filter=ACM | grep '\.atom\.md$')
 
 if [ -z "$STAGED_ATOMS" ]; then

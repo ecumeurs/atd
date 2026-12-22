@@ -32,6 +32,8 @@ line, is FILE-WIDE: it says "somewhere in here" and is reported as a problem.
   atd links                      summary of the project's tags and problems
   atd links <file> [...]         the declarations of a file and their tags
   atd links --atom <id>          every place an atom is linked from
+  atd links --staged             the wrong or misplaced tags that the staged
+                                 changes add (the pre-commit hook runs this)
   atd links --problems           every tag that is wrong or misplaced:
                                    unknown-atom       names an atom that does not exist
                                    file-wide          attached to no declaration
@@ -60,7 +62,10 @@ status is 2 when at least one problem is listed.`,
 			return err
 		}
 
+		staged, _ := cmd.Flags().GetBool("staged")
 		switch {
+		case staged:
+			return stagedLinkProblems(explorer)
 		case problems:
 			list := filterProblems(explorer.LinkProblems(), paths)
 			if asJSON {
@@ -79,6 +84,38 @@ status is 2 when at least one problem is listed.`,
 		fmt.Print(linksSummary(explorer))
 		return nil
 	},
+}
+
+// stagedLinkProblems is the pre-commit gate: it fails when a line staged
+// for commit adds a tag that names no atom, is attached to no declaration,
+// or links an atom type that code never links. Tags that were already in
+// the file are not its business. It reads the files as they are on disk.
+//
+// @spec-link [[rule_atd_new_link_problems_fail]]
+func stagedLinkProblems(e *exploration.Explorer) error {
+	scope, err := coverage.StagedScope(e.ProjectRoot)
+	if err != nil {
+		return err
+	}
+	files := map[string]coverage.ChangedFile{}
+	for _, f := range scope.Files {
+		files[f.Path] = f
+	}
+	var added []exploration.LinkProblem
+	for _, p := range e.LinkProblems() {
+		f, ok := files[p.Tag.File]
+		if ok && !f.Deleted && p.Code != exploration.ProblemUnsure && f.Touches(p.Tag.Line, p.Tag.Line) {
+			added = append(added, p)
+		}
+	}
+	if len(added) == 0 {
+		return nil
+	}
+	fmt.Printf("%d link tags added by this commit are wrong or misplaced:\n", len(added))
+	fmt.Print(formatProblems(added, 0))
+	fmt.Println("A tag goes directly above the declaration it is about (`atd links <file>` lists the declarations;")
+	fmt.Println("`atd links add <id> <file>:<declaration>` writes one), and names an atom that exists.")
+	return &ExitError{Code: 2}
 }
 
 func printJSON(v any) error {
@@ -472,6 +509,7 @@ func init() {
 	rootCmd.AddCommand(linksCmd)
 	linksCmd.Flags().String("atom", "", "List every place this atom is linked from")
 	linksCmd.Flags().Bool("problems", false, "List every wrong or misplaced tag (exit 2 if any)")
+	linksCmd.Flags().Bool("staged", false, "List the wrong or misplaced tags that staged lines add (exit 2 if any); used by the pre-commit hook")
 	linksCmd.Flags().Bool("untagged", false, "With files: show only the declarations no tag covers")
 	linksCmd.Flags().Bool("json", false, "Print JSON")
 	linksCmd.AddCommand(linksAddCmd)

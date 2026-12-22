@@ -287,6 +287,9 @@ func (e *Explorer) extractLinks(relPath string, contentStr string) {
 	e.addScan(links.ScanFile(relPath, []byte(contentStr), opts))
 }
 
+// ResolveTagID maps the ID written in a tag to the graph's ID for it.
+func (e *Explorer) ResolveTagID(atomID string) (string, bool) { return e.resolveTagID(atomID) }
+
 // resolveTagID maps the ID written in a tag to the graph's ID for it.
 func (e *Explorer) resolveTagID(atomID string) (string, bool) {
 	if e.Resolver != nil {

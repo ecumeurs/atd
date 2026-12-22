@@ -44,7 +44,11 @@ var lintCmd = &cobra.Command{
 	Long: `lint performs a fast, deterministic check across all ATD atoms in the documentation directory.
 It verifies mandatory fields, enums (Layer, Priority, Status), section non-emptiness, broken reference resolution,
 superseded_by chains, and atom self-sufficiency (no links to outside documents beyond parents/dependents and
-@spec-link/@test-link tags). Links that still point at a DEPRECATED atom are reported as warnings.`,
+@spec-link/@test-link tags). Links that still point at a DEPRECATED atom are reported as warnings.
+
+It also reads the @spec-link/@test-link tags in the code: a tag that names an atom that does not exist is an
+error; tags attached to no declaration (file-wide) and tags linking a REQUIREMENT, USER_STORY, VISION or
+CONTRACT atom outside an end-to-end test are counted as warnings ('atd links --problems' lists them).`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := config.DocsDir()
 		if len(args) > 0 {
@@ -371,6 +375,39 @@ func runLint(dir string) (string, error) {
 	if len(warnings) > 0 {
 		sort.Strings(warnings)
 		warnings = append([]string{"[WARNINGS: links to DEPRECATED atoms]"}, warnings...)
+	}
+
+	// Link tags. A tag that names no atom is an error: it claims a link
+	// that does not exist. Misplaced tags (file-wide, or linking an atom
+	// type that code never links) are counted as warnings here, because
+	// projects carry thousands of them from before the rule; the ones a
+	// change adds are refused by `atd check` and by the pre-commit hook.
+	// @spec-link [[rule_atd_unknown_atom_tags_are_reported]]
+	problemCount := map[string]int{}
+	var unknown []string
+	for _, p := range explorer.LinkProblems() {
+		problemCount[p.Code]++
+		if p.Code == exploration.ProblemUnknownAtom {
+			unknown = append(unknown, "  - "+p.String())
+		}
+	}
+	if len(unknown) > 0 {
+		errors = append(errors, "[LINK TAGS]")
+		errors = append(errors, unknown...)
+	}
+	var placement []string
+	if n := problemCount[exploration.ProblemFileWide]; n > 0 {
+		placement = append(placement, fmt.Sprintf("  - %d file-wide tags: attached to no declaration", n))
+	}
+	if n := problemCount[exploration.ProblemTypeNotCode]; n > 0 {
+		placement = append(placement, fmt.Sprintf("  - %d tags link a REQUIREMENT, USER_STORY, VISION or CONTRACT atom outside an end-to-end test", n))
+	}
+	if n := problemCount[exploration.ProblemUnsure]; n > 0 {
+		placement = append(placement, fmt.Sprintf("  - %d tags in files whose declarations could not be read", n))
+	}
+	if len(placement) > 0 {
+		warnings = append(warnings, "[WARNINGS: link placement -- `atd links --problems` lists them]")
+		warnings = append(warnings, placement...)
 	}
 
 	if len(errors) > 0 {
