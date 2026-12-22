@@ -264,3 +264,114 @@ Not checked: most of `ATD.md` §2-4.
 **Matches the code (of those read):** `service_atd_audit`, `mechanic_search_grep`, `mechanic_search_semantic`, `mechanic_atd_heatmap_calculation`, `mechanic_atd_continue`, `mechanic_atd_assemble`, `mechanic_webui_health_stats`, `mechanic_webui_document_generation`, `rule_webui_context_history_management`, `rule_atd_atom_overrides`, `mechanic_vscode_codelens_provider`.
 
 **Not verified:** all the others, including the 22 December atoms (links, check scope, passage edits, `rule_atd_*`), which carry test tags, and most BUSINESS atoms. Do not read them as confirmed.
+
+## Structure of atd as it stands: assessment
+
+**Verdict.** Catch the core, drop most of what hangs off it, and don't rewrite the core. In a scratch copy I cut the tool down to the part the agents use. It built with 12,755 of about 21,000 non-test Go lines. The binary went from 44 MB to 8 MB, and the external dependencies became cobra and its flag library only (no CGO). On arch_gm and infinite_flow it gave byte-identical `stats`, `check --full`, `lint` and `links --problems` output.
+
+**Three facts for the owner that the inventory doesn't have**
+
+1. **The MCP server is in use, through OpenCode.**
+   - `~/.config/opencode/opencode.jsonc` runs `atd serve`, with the comment "Expose atd's tools directly, as the agents expect them".
+   - OpenCode's database holds about 1,550 atd MCP calls from 10 July to 24 September, and 51 more dated 18 December. The most used are `query` 436, `update` 222, `trace` 202, `map` 136, `search` 111.
+   - "Unused" is true of Claude Code only.
+2. **Renaming an atom silently leaves tags behind.**
+   - `atd update --set id=` rewrites tags only in a fixed list of extensions, skips every `_test.go`, and matches only `[[id]]` (`atd/pkg/atom/update.go:439-509`).
+   - Across seven projects, about 5,070 of 22,150 tags are out of its reach. The largest groups are 2,183 `_test.go` tags in arch_gm and 1,285 `.gd` tags in slime_train.
+   - In the probe it reported success ("across 3 files") and left 13 of 15 source files stale. It also rewrote a file inside a gitignored `node_modules/`. `links --problems` does list the stale tags afterwards.
+3. **An atom file outside `docs/` can hide a real atom.**
+   - The graph is keyed by id over the whole tree, so the last file read wins (`pkg/exploration/explorer.go`, `Load`), and `check --full` then drops it by path (`pkg/coverage/coverage.go:127`).
+   - With one duplicate fixture, `check --full` said "the project has no atoms" while `stats` said 1.
+   - No tracked project has duplicate ids today, so this is latent.
+
+### 1. The structure
+
+atd is one binary over one engine. `pkg/exploration` walks the project, parses atoms (`pkg/atom`), reads tags through per-language readers (`pkg/links`, no internal imports) and builds a graph. `pkg/coverage` answers `check` from that graph. `lint`, `stats`, `query` and `links` put their own rules directly in the command package. Dependencies point one way, with no package cycles. The weakness is that model code is imported inside the engine (`exploration`, `coverage`), and nearly everything reads one global configuration.
+
+```
+ CLI + pre-commit hook          MCP server     web UI        VS Code ext.
+ (cmd: lint, stats, query,      (calls the     (calls        (shells out:
+  links rules live here)         cmd run*)      packages)     trace, weave,
+        |                           |              |           update)
+        +------------+--------------+--------------+
+                     v
+   coverage (check) -> exploration (walk, graph, weave, trace)
+                          |        |         |
+                         atom    links    workspace      config (global)
+   - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   imported from inside the engine, not needed by it:
+   ollama, prompt, pipeline, store (SQLite), cosine;  audit, indexer, llmservice
+```
+
+### 2. The optional parts
+
+"Lines" are rounded. Atom counts are by file name.
+
+| Part | Clean to remove? | Goes with it | What holds it |
+|---|---|---|---|
+| **Web UI** | Yes (built) | About 9,200 lines: `webui`, `chat`, most of `llmservice`. gin, genai and their trees: 78 external modules down to 4, binary 44 to 19 MB. 56 atoms | `llmservice/fallback.go` sits in the same package but serves the CLI. A test helper (`testutil/fakeprovider`) imports `chat` |
+| **MCP server** | Yes in code (built), **no in use** | About 1,500 lines plus 900 of tests. No dependency. 26 atoms | OpenCode's configuration, `references/atd-atoms.md:158,274` in dev_team, and the Claude project entries for writer and upsilon |
+| **VS Code extension** | Yes, touches no Go | About 3,650 lines, mostly the lock file; 584 are code. 10 atoms | Installed in VS Code and Antigravity by `compile_tools.sh`. Uses core commands only |
+| **Model-backed commands** (`audit fix compare congruence reconcile map assemble continue index`, `search --query`, `trace --summary`, `check --semantic`) | Yes, after small edits in three engine or command files (built) | About 4,400 lines plus 3,000 of tests: `audit indexer ollama prompt pipeline store cosine`. SQLite, and CGO with it. About 15 atoms | Web UI and MCP both call them. Engine edits: `coverage.go:318-375`, `exploration/search.go`, `cmd/trace.go`. dev_team's skills name `map`, `index`, `search`, `audit`, `fix`, `congruence` |
+| **Heatmap, roadmap** | Yes (built) | About 650 lines plus 200 of tests. 7 atoms | Web UI and MCP |
+| **Workspaces** | **No** | `pkg/workspace` 574 lines and `cmd/workspace.go` 122, plus branches in config, explorer, resolve, stats, lint, weave and search. No atoms of its own | upsilon. Single-project id lookup also uses it (`resolve.go:36`), and cross-project `[[project:id]]` is part of the file format |
+| **Shipped skills** | Yes | `atd_management_skill/` (7 files, 3,700 lines) and `.agent/` (10 files, 2,000 lines) | `compile_tools.sh:7,25,45-46` only. dev_team's own skills replaced them |
+| **Python evaluation harness** | Yes | About 740 lines | One Makefile target. Its fixture is already missing |
+
+**If the owner wants one of these:**
+
+- **Web UI wanted.** Rebuild it later from its own spec, over the CLI's JSON. Its save, summary and bulk status are broken, and it listens on all interfaces without authentication. Keeping it also keeps `assemble`, `heatmap`, semantic search and most dependencies. *Not wanted:* drop it first, because it holds the others in place.
+- **MCP wanted.** Keep it as a thin adapter with only the core tools (`query update check lint weave links trace crawl stats`, `search --grep`). Drop the HTTP mode, stop anything printing to stdout, and return the exit status. *Not wanted:* move the OpenCode agents to the CLI first, or they lose atd.
+- **Extension wanted.** Keep it outside this catch, with its two known bugs filed. *Not wanted:* delete it and uninstall it from both editors.
+- **Model commands wanted.** Keep only `map` and `index`/`search --query`, which are the ones with real use. Move them out of `exploration` and `coverage` into packages above the engine. The "IDE agent" fallback goes in either case, since nothing reads its results. *Not wanted:* the build becomes pure Go, and dev_team's skills need an edit first.
+
+### 3. What in the core would not survive growth, worst first
+
+| # | Weakness | Breaks on | Verdict |
+|---|---|---|---|
+| 1 | **Rename propagation** has its own file walk, extension list and pattern | Every new language; already wrong today | **Now.** Reuse the explorer's file list and the tag reader |
+| 2 | **No single rule for which atoms belong to the project.** `check --full` and lint use `docs/`; `stats`, `query`, `crawl` and `heatmap` use the whole tree (204 against 162 here) | A project with fixtures or nested docs | **Now.** One rule, applied when the graph is built. Tags naming a fixture atom will start to show as problems, so run it over every project first |
+| 3 | **Checks live in several places.** `runLint` is one long function in the command package (`cmd/lint.go:93`), link problems are in `exploration/problems.go`, statuses in `coverage` | A new check | **Later**, with the first new check: one package of rules that lint, check and the hook all call |
+| 4 | **Global configuration.** About 95 reads in the command package, 21 in the engine. Even code handed a configuration reads the global (`orphan.go:25` against `:29`). MCP reloads it in a goroutine (`pkg/mcp/handler.go:136`) | Several projects in one process | **Leave** for the CLI (one project per run). **Now** only if MCP stays, limited to loading once before serving |
+| 5 | **Language lists in several places**: `links/lang.go:58`, `config.go:367`, `update.go:503` | Another language | The third goes with #1; the other two **later**. `pkg/links` itself is a good seam: a new language is one reader and one table line. GDScript has no reader today, so slime_train's `.gd` tags attach to blocks, not declarations |
+| 6 | **Two Go modules** | Any contributor running the tests from `atd/` | **Now**, cheap. Merged in the scratch copy: 520 tests pass. Only import paths and `go.mod` changed; the Makefile, hook and CI still need the edit |
+| 7 | **Two workspace loaders** (`config.go:517`, `pkg/workspace`) | Reviving upsilon | **Later**, with upsilon as the test |
+| 8 | **Several frontmatter readers**: `atom.Parse`, `cmd/update.go:201`, the hook's awk, the extension | A format change, which is ruled out | **Leave**, except `update.go:201` when that file is next opened |
+| 9 | **Duplicate small logic**: two model stacks, two fallback helpers, two `getSnippet`, a third health count in the web UI, two orphan default lists (`config.go:304`, `:379`) | | Mostly disappears with the drops. Fix the orphan defaults with #2 |
+
+### 4. Catch or new version?
+
+- **The core: catch.**
+  - The value is in behaviour pinned by about 1,400 atoms and 20,000 tags in real files. A rewrite would have to reproduce that exactly, including 3,443 lines of language readers written this week.
+  - The layering is sound, the tests are substantial, and the "rework now" list is three local changes. A new version would spend its effort getting back to today's output.
+- **The whole: neither as it stands.**
+  - Catching everything would document about 9,200 lines of partly broken web UI and commands nobody runs.
+  - Drop first, then catch what is left. A part the owner wants back later (the web UI above all) should be a new build from its own spec, on top of the core.
+- Most *rows* of the behaviour table may read "drop", which the skill treats as a sign to start over. Here it isn't one: the drops are at the edge and come off cleanly.
+
+**Order of removal:** web UI, then heatmap and roadmap, then the MCP reduction, then the model commands. Each step frees the next.
+
+### 5. What the owner decides
+
+| # | Question | Recommendation | Cost to reverse |
+|---|---|---|---|
+| 1 | Are the atom, tag and `.atd` formats frozen? | Yes, including `[[project:id]]` and the old PascalCase keys | Very high: every project's files |
+| 2 | Catch the core, or rewrite it? | Catch | High |
+| 3 | Which atoms count as the project's? | Those under the configured docs path, for every command | High once projects rely on the counts and new problems |
+| 4 | MCP server | Keep, reduced to core tools over stdio, until OpenCode's agents use the CLI | Medium to high: breaks OpenCode |
+| 5 | Workspaces | Keep unchanged while upsilon sleeps; no new work | Medium to high: woven through the engine |
+| 6 | Model-backed commands | Keep `map`, `index` and `search --query`, moved above the engine; drop the rest and the IDE fallback | Medium: recoverable from git, but prompts and skills drift |
+| 7 | Web UI | Drop; new spec if wanted later | Medium: recoverable, but tied to dropped packages |
+| 8 | Rename must reach every tag | Fix now | Low; leaving it costs stale tags at each rename |
+| 9 | One Go module | Merge now | Low |
+| 10 | Heatmap, roadmap, shipped skills, Python harness, the two broken shell scripts; the extension | Drop all but the extension. Drop that too unless the owner uses it in the editor | Low |
+
+### Not checked
+
+- The cut core was compared on two projects and four commands. For that build I stubbed `search` and removed the `config` command; keeping `search --grep` and `config list` adds a little back. The `links`, `atom`, `workspace`, `config` and `coverage` tests pass in it. The `exploration` tests don't compile there, because one of them uses the removed SQLite package.
+- `update`, `weave` and the hook were not compared between the full and cut builds.
+- No model, browser or editor was run, and upsilon's workspaces were not exercised.
+- The unreachable-tag count comes from a text search over tracked files, so it is approximate.
+- I read only tool names, dates and counts from OpenCode's database. The 18 December date may be when sessions were migrated, not when the calls were made.
+
+Nothing in `/home/bastien/work/atd-catch` was changed. The probes are in `/tmp/claude-1001/s/467466434874/scratchpad/p` and can be deleted. The inventory used is `/home/bastien/work/atd-catch/specs/catch.md`; its "MCP unused" line should say "in Claude Code" wherever the owner will read it.
