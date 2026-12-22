@@ -61,7 +61,7 @@ type Tag struct {
 	Kind string `json:"kind"` // "spec" or "test"
 	ID   string `json:"id"`   // as written, e.g. "rule_x" or "proj:rule_x"
 	// Bare is true for the older bracket-less spelling "@spec-link id".
-	Bare bool `json:"bare,omitempty"`
+	Bare  bool   `json:"bare,omitempty"`
 	File  string `json:"file"`
 	Line  int    `json:"line"`
 	Scope string `json:"scope"`
@@ -133,8 +133,8 @@ type rawTag struct {
 	kind, id string
 	// bare: written without [[ ]]. Such a tag only counts when it names an
 	// existing atom; otherwise it is prose that mentions the syntax.
-	bare bool
-	line int
+	bare     bool
+	line     int
 	trailing bool // code precedes the comment on its line
 	// blockStart and blockEnd are the first and last line of the run of
 	// comment lines the tag is in.
@@ -464,6 +464,11 @@ func excerpt(l string) string {
 
 var testSegments = map[string]bool{"test": true, "tests": true, "__tests__": true, "e2e": true, "spec": true, "specs_test": true}
 
+var (
+	camelTestExt  = map[string]bool{".php": true, ".java": true, ".kt": true, ".cs": true, ".cpp": true, ".cc": true, ".cxx": true, ".swift": true, ".scala": true}
+	camelTestStem = regexp.MustCompile(`[a-z0-9](Test|Tests|TestCase|IT)$`)
+)
+
 // IsTestPath reports whether a path names a test file by the conventions
 // of the languages in use.
 func IsTestPath(rel string) bool {
@@ -473,6 +478,10 @@ func IsTestPath(rel string) bool {
 	if strings.HasSuffix(stem, "_test") || strings.HasPrefix(stem, "test_") ||
 		strings.Contains(base, ".test.") || strings.Contains(base, ".spec.") ||
 		strings.Contains(base, ".e2e.") || base == "conftest.py" || strings.HasSuffix(base, ".bats") {
+		return true
+	}
+	// FooTest.php, FooTests.cs, WidgetTest.cpp: the xUnit naming.
+	if camelTestExt[strings.ToLower(filepath.Ext(base))] && camelTestStem.MatchString(stem) {
 		return true
 	}
 	segs := strings.Split(rel, "/")

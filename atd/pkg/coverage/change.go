@@ -373,7 +373,9 @@ func (c *changeScope) findUntagged(e *exploration.Explorer, f ChangedFile) {
 	}
 	n := 0
 	for i, d := range fs.Decls {
-		if d.Skip || !d.Named || d.Container || d.Kind == "sfc-block" || !f.Touches(d.Start, d.End) {
+		// Data members are not listed: a rule is carried by the type or
+		// by the functions that use the field.
+		if d.Skip || !d.Named || d.Container || d.Kind == "sfc-block" || d.Kind == "field" || !f.Touches(d.Start, d.End) {
 			continue
 		}
 		covered := false

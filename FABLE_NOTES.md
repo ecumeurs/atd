@@ -120,6 +120,62 @@ report says removed links were not looked for; a link moved to another file
 shows as removed from the first (the atom is then simply in scope with status
 OK); the "after" side is always the working tree, as for the rest of the check.
 
+## Readers for TS/JS, PHP and C/C++
+
+Asked for after the first delivery: these are the languages atd is expected
+to be used on most, so each got a reader of its own instead of the shared
+brace reader. What changed, all in `pkg/links`:
+
+- `lex.go`: JSX is lexed as markup; PHP markup outside `<?php ?>`, heredocs,
+  `#` comments and attributes; C++ raw strings and digit separators.
+- `cpp.go`: C and C++ declarations (classes with members named `Owner::m`,
+  templates, operators, constructors with initialiser lists, access labels,
+  stand-alone macros, test macros), and `#if/#else` groups whose branches do
+  not balance: one branch is read, the rest blanked.
+- `php.go`: classes, interfaces, traits, enums and their members
+  (`Owner::method`, `Owner::CONST`, `Owner::$prop`), functions (also inside
+  `if (!function_exists())`), `const`, `define`, Pest tests.
+- `brace.go` (JS): overload signatures merge with the implementation;
+  interface members; function members of object literals (`methods.save` in
+  a Vue options component, `module.exports = {…}`).
+- `links add` accepts `Grid::at`, `Grid.at` or `at`; a bare type name means
+  the type, not its constructor.
+
+Before this, on the probe files I wrote (now `pkg/links/testdata/lang`, 13
+files, 149 tags): the `.jsx`, `.cpp` and both PHP class files were "brackets
+do not balance" (every tag unknown), and the C++ header named a class `N`
+and read no members. After: all 149 tags are read as the declaration written
+next to them, checked by `TestLanguageFiles`. The expected names in those
+files were generated from the reader's output and then compared by me, line
+by line, with what I had written by hand before the reader existed; they
+agree except where my hand-written note was a description rather than a
+name. Three tags are expected to be weak and say so in the file: a tag above
+`extern "C" {` is FILE-WIDE (the block is a namespace, not a declaration),
+a tag on a function nested two objects deep in `module.exports` falls back
+to `module.exports`, and a tag on a field of `typedef struct {…} ctx_t`
+falls back to the typedef (members are read for named structs and classes,
+not for a typedef'd one).
+
+On the two fixtures the reading of every existing tag was compared before
+and after (5,084 tags): **no tag is read differently** in either. That is
+also the limit of the evidence: the fixtures hold TypeScript, Vue and C, and
+no PHP or C++ at all, so PHP and C++ are tested only on files I wrote.
+
+Who this could surprise:
+
+- A tag inside a C++ class or PHP class body that sat above a member used to
+  attach to the class (or to nothing); it now attaches to the member.
+  `atd check` lists the member instead of the class.
+- `FooTest.php`, `FooTest.cpp`, `FooTests.cs` and the like are now test
+  files by name. A lone test in such a file may keep its link at the top.
+- A `#define` whose name starts with an underscore (`_POSIX_C_SOURCE
+  200809L`) is treated like a value-less one: a file header above it is not
+  placed on it. One fixture header depended on this.
+- `check --untagged` no longer lists data members (fields) as untagged.
+- The test files spell their tags `@link-spec` / `@link-test` and the test
+  rewrites them on load; written as real tags, this repository's own lint
+  reported 149 unknown atoms.
+
 ## Choices the brief did not settle
 
 **The header-comment rule.** A tag in the header comment at the top of a file is
@@ -252,12 +308,18 @@ time is higher than wall time.
 
 ## Weak, unfinished, untested
 
-- **Only Go is parsed properly** (`go/parser`). Every other language uses a
-  hand-written lexer and declaration recogniser in `pkg/links`. Tested by table
-  tests per language and by scanning both fixtures (zero unreadable files), not
-  by a grammar. Known thin spots: JSX with unusual nesting, C preprocessor
-  conditionals that unbalance braces, shell heredocs, C++ templates, Rust,
-  Java and Kotlin (best effort through the generic brace reader).
+- **Only Go is parsed by a real parser** (`go/parser`). TypeScript/JavaScript,
+  PHP and C/C++ have hand-written readers (see "Readers for TS/JS, PHP and
+  C/C++" above): good on the shapes in `pkg/links/testdata/lang`, but they are
+  not grammars. What I know they do not do: C++ function-try-blocks, K&R
+  parameter declarations, a macro that expands to a brace, declarations hidden
+  in a dropped `#else` branch, PHP alternative-syntax blocks at top level
+  (`if (...): ... endif;` holding functions), JS class members written with a
+  computed name (`[Symbol.iterator]() {}`), decorators that span lines before
+  a member. In each of these the tag falls back to the enclosing declaration,
+  a block, or "unknown placement"; none was seen to name a wrong declaration,
+  but I did not test them all. Python, shell, SQL, CSS, Rust, Java and Kotlin
+  are still on the simpler readers.
 - **`--untagged` is noisy** in projects built on file-wide tags: it counts every
   declaration a file-wide tag does not sit on (hundreds per batch in the replay).
 - **`atd update --logic ""`** and the pairing of `--replace/--with` on the

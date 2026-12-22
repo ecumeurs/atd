@@ -391,7 +391,7 @@ These commands are deterministic: no model, no network.
 | `atd links --atom <id>` | Every place that links an atom. |
 | `atd links --problems` | Tags that name no atom, are file-wide, or link a type code never links. Exit 2 if any. |
 | `atd links --untagged <path>` | Declarations no tag covers. |
-| `atd links add <id> <file>:<declaration>` | Writes the tag above the declaration in the file's own comment syntax (`--test` for a test link). Refuses an id that does not exist. `atd update --spec-link <id> <file>:<declaration>` is the same. |
+| `atd links add <id> <file>:<declaration>` | Writes the tag above the declaration in the file's own comment syntax (`--test` for a test link). Refuses an id that does not exist. `atd update --spec-link <id> <file>:<declaration>` is the same. A member is named as `atd links <file>` prints it or shorter: `Grid::at`, `Grid.at` or `at` (C++, PHP), `Base.value` or `value` (TypeScript), `methods.save` or `save` (a Vue options component). |
 | `atd links move [paths] [--write]` | Lists file-wide tags; moves one only when the file has a single declaration. Otherwise says it is not sure. |
 | `atd links move <file> --atom <id> --to <declaration>...` | Moves a file-wide tag where you decide. |
 | `atd links --staged` | Run by the pre-commit hook: refuses bad tags on staged lines, ignores the old ones. |

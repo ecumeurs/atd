@@ -367,6 +367,8 @@ func TestFirstDeclarationOfAFileCanBeTagged(t *testing.T) {
 		"import.py":   "# @spec-link [[x]]\nimport os\ndef first():\n    pass\n",
 		"include.c":   "/* @spec-link [[x]] */\n#include <x.h>\nint first(void) { return 0; }\n",
 		"feature.c":   "/* @spec-link [[x]] */\n#define _GNU_SOURCE\n#include <x.h>\nint first(void) { return 0; }\n",
+		"posix.c":     "// @spec-link [[x]]\n#define _POSIX_C_SOURCE 200809L\n#include <x.h>\nint first(void) { return 0; }\n",
+		"guard.h":     "// @spec-link [[x]]\n#ifndef X_H\n#define X_H\nint first(void);\n#endif\n",
 		"set.sh":      "#!/bin/sh\n# @spec-link [[x]]\nset -eu\nfirst() {\n  echo\n}\n",
 		"options.vue": "<script setup lang=\"ts\">\n// @spec-link [[x]]\ndefineOptions({ name: 'x' })\nconst first = 1\n</script>\n<template>\n  <p/>\n</template>\n",
 		"package.go":  "// @spec-link [[x]]\npackage p\n\nfunc first() {}\n",

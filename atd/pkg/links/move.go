@@ -24,7 +24,6 @@ type Proposal struct {
 	Reason string `json:"reason,omitempty"`
 }
 
-
 // movable lists the declarations a tag can be moved onto: named ones that
 // are not nested inside another named non-container declaration.
 func movable(fs *FileScan) []int {

@@ -36,11 +36,16 @@ func FindDecl(fs *FileScan, target string) (int, error) {
 		return -1, fmt.Errorf("%s has %d declarations; say which one the atom is about (%s:<name> or %s:<line>).\n%s", fs.File, len(named), fs.File, fs.File, declList(fs))
 	}
 	var exact, loose []int
+	// "Class.method" and "Class::method" name the same member.
+	alt := strings.ReplaceAll(target, ".", "::")
+	if strings.Contains(target, "::") {
+		alt = strings.ReplaceAll(target, "::", ".")
+	}
 	for i, d := range fs.Decls {
 		if d.Skip {
 			continue
 		}
-		if d.Name == target {
+		if d.Name == target || (d.Name == alt && !strings.Contains(target, " ")) {
 			exact = append(exact, i)
 		} else if declShortName(d.Name) == target {
 			loose = append(loose, i)
@@ -48,6 +53,19 @@ func FindDecl(fs *FileScan, target string) (int, error) {
 	}
 	if len(exact) == 0 {
 		exact = loose
+	}
+	if len(exact) > 1 {
+		// "Grid" names the class and its constructor Grid::Grid: the
+		// bare name of a type means the type.
+		var types []int
+		for _, i := range exact {
+			if k := fs.Decls[i].Kind; k == "class" || k == "type" {
+				types = append(types, i)
+			}
+		}
+		if len(types) == 1 {
+			exact = types
+		}
 	}
 	switch len(exact) {
 	case 1:
@@ -65,8 +83,14 @@ func FindDecl(fs *FileScan, target string) (int, error) {
 // declShortName strips what people leave out when naming a declaration:
 // the keyword ("type T" -> "T") and the receiver or class ("(*T).M" -> "M").
 func declShortName(name string) string {
+	if k := strings.Index(name, "operator"); k >= 0 && (k == 0 || name[k-1] == ':') {
+		return name[k:] // "Grid::operator[]" -> "operator[]"
+	}
 	if i := strings.LastIndexByte(name, ' '); i >= 0 && !strings.Contains(name, ": ") {
 		name = name[i+1:]
+	}
+	if i := strings.LastIndex(name, "::"); i >= 0 {
+		name = name[i+2:]
 	}
 	if i := strings.LastIndexByte(name, '.'); i >= 0 {
 		name = name[i+1:]

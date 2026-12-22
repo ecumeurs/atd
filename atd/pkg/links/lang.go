@@ -28,6 +28,9 @@ type language struct {
 	// preprocessor and short char literals; triple enables Python's
 	// triple-quoted strings.
 	js, c, triple bool
+	// jsx enables JSX elements in a JavaScript-family file; php selects
+	// the PHP reader (inline markup, heredocs, '#' comments).
+	jsx, php bool
 	// lead is the comment text `atd links add` writes: "//", "#", "--",
 	// or an open/close pair for languages with block comments only.
 	lead, trail string
@@ -36,9 +39,12 @@ type language struct {
 var (
 	langGo     = &language{name: "go", family: famGo, lead: "//"}
 	langTS     = &language{name: "ts", family: famBrace, line: []string{"//"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'`", js: true, lead: "//"}
+	langTSX    = &language{name: "tsx", family: famBrace, line: []string{"//"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'`", js: true, jsx: true, lead: "//"}
+	langJS     = &language{name: "js", family: famBrace, line: []string{"//"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'`", js: true, jsx: true, lead: "//"}
 	langC      = &language{name: "c", family: famBrace, line: []string{"//"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'", c: true, lead: "//"}
+	langCPP    = &language{name: "c++", family: famBrace, line: []string{"//"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'", c: true, lead: "//"}
 	langBraces = &language{name: "c-like", family: famBrace, line: []string{"//"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'", lead: "//"}
-	langPHP    = &language{name: "php", family: famBrace, line: []string{"//", "#"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'", lead: "//"}
+	langPHP    = &language{name: "php", family: famBrace, line: []string{"//", "#"}, block: [][2]string{{"/*", "*/"}}, quotes: "\"'", php: true, lead: "//"}
 	langCSS    = &language{name: "css", family: famBrace, block: [][2]string{{"/*", "*/"}}, quotes: "\"'", lead: "/*", trail: "*/"}
 	langPy     = &language{name: "python", family: famPython, line: []string{"#"}, quotes: "\"'", triple: true, lead: "#"}
 	langSh     = &language{name: "shell", family: famShell, line: []string{"#"}, lead: "#"}
@@ -51,11 +57,13 @@ var (
 
 var byExt = map[string]*language{
 	".go": langGo,
-	".ts": langTS, ".tsx": langTS, ".mts": langTS, ".cts": langTS,
-	".js": langTS, ".jsx": langTS, ".mjs": langTS, ".cjs": langTS,
+	".ts": langTS, ".tsx": langTSX, ".mts": langTS, ".cts": langTS,
+	".js": langJS, ".jsx": langJS, ".mjs": langJS, ".cjs": langJS,
 	".vue": langVue,
-	".c":   langC, ".h": langC, ".cpp": langC, ".hpp": langC, ".cc": langC, ".hh": langC, ".cxx": langC,
-	".java": langBraces, ".cs": langBraces, ".kt": langBraces, ".kts": langBraces, ".swift": langBraces,
+	".c":   langC, ".h": langC,
+	".cpp": langCPP, ".hpp": langCPP, ".cc": langCPP, ".hh": langCPP, ".cxx": langCPP, ".hxx": langCPP, ".ipp": langCPP, ".inl": langCPP, ".tpp": langCPP,
+	".phtml": langPHP,
+	".java":  langBraces, ".cs": langBraces, ".kt": langBraces, ".kts": langBraces, ".swift": langBraces,
 	".scala": langBraces, ".rs": langBraces, ".dart": langBraces, ".proto": langBraces,
 	".php": langPHP,
 	".css": langCSS, ".scss": langCSS, ".less": langCSS,
@@ -111,7 +119,9 @@ func languageFor(rel string, content []byte) *language {
 		case bytes.Contains(first, []byte("python")):
 			return langPy
 		case bytes.Contains(first, []byte("node")):
-			return langTS
+			return langJS
+		case bytes.Contains(first, []byte("php")):
+			return langPHP
 		case bytes.Contains(first, []byte("sh")):
 			return langSh
 		}
