@@ -1,11 +1,11 @@
 # Decisions
 
-Status: draft v1
+Status: current, 2026-12-22
 
 The owner's rulings of the catch, with their evidence, are in
 [catch.md](catch.md#the-owners-decisions). D1 to D9 point to where the spec
-now states them. D10 to D14 were settled while writing the spec, from the
-evidence and not by the owner, who can overturn any of them.
+now states them. D10 to D14 were settled from the evidence while writing the
+spec, and put to the owner, who didn't object when approving it.
 
 - **D1 (2026-12-22): the atom, tag and `.atd` formats are frozen.** Now in:
   [master spec, section 3](master-spec.md#3-the-formats-frozen).
@@ -48,3 +48,17 @@ evidence and not by the owner, who can overturn any of them.
 - **D14 (2026-12-22): the coding rules live in the spec tree for now.** Their
   place is `CLAUDE.md`, but that file is another project's guide and is not
   rewritten in this step. Now in: [coding-rules.md](coding-rules.md).
+- **D15 (2026-12-22): the owner approved the spec,** with the recommended answer
+  to each of the three open questions, which are D16 to D18. Now in:
+  [master spec](master-spec.md).
+- **D16 (2026-12-22): a command run in one project writes only there;
+  `--workspace` asks for all.** Otherwise work in one repository would leave
+  uncommitted changes in another. Closes O4. Now in:
+  [section 8](master-spec.md#8-workspaces).
+- **D17 (2026-12-22): four small faults enter the first version.** An invalid
+  `.atd`, a replaced hook, `query` on an unknown field, a list cut at its comma:
+  each hides a mistake from an agent. Closes O5. Now in:
+  [section 12](master-spec.md#12-the-first-version).
+- **D18 (2026-12-22): the owner's usual size limits apply, checked by the
+  gate.** What is over today is on a list that may only shrink. Closes O6. Now
+  in: [coding-rules.md](coding-rules.md#size-limits-not-built).

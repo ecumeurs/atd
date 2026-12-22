@@ -1,6 +1,6 @@
 # Coding rules
 
-Status: draft v1
+Status: approved by the owner, 2026-12-22
 
 The rules atd's code already follows, and what checks them. They live here
 because the repository's `CLAUDE.md` and `AGENTS.md` are another project's
@@ -62,14 +62,16 @@ check of atd on its own atoms.
 - New comments cite no report, issue or decision number. Many old ones do;
   they are corrected when the code around them changes.
 
-## Size limits (proposed)
+## Size limits [Not built]
 
-The owner's usual limits are not checked here, and whether they apply to atd
-is an [open question](open-questions.md) (O6): functions 200 lines, nesting 5
-levels, files 600 lines, 800 at most.
+Functions 200 lines, nesting 5 levels, files 600 lines. The gate checks them:
+it fails on anything over that isn't on the list below, and on a listed item
+that grew. The list may only shrink.
 
 In the code that stays, three functions are over (the atom update, 363 lines;
 lint, 328; trace, 208), and three files (`config/config.go` 754,
-`pkg/links/lex.go` 738, `pkg/atom/update.go` 660). Nesting was not measured.
+`pkg/links/lex.go` 738, `pkg/atom/update.go` 660). Nesting was not measured:
+the check adds what it finds to the list when it is first built.
+
 `gofmt` is not enforced either: it would change 66 files today, dropped ones
 included.

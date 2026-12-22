@@ -1,6 +1,6 @@
 # atd: master spec
 
-Status: draft v1, waiting for the owner's approval
+Status: approved by the owner, 2026-12-22
 
 ## 1. Purpose
 
@@ -15,7 +15,7 @@ in section 9, everything it does is deterministic, offline and needs no model.
 
 **How to read this.** The present tense describes what the tool does today.
 **[Not built]** marks what the owner has decided and the code doesn't do yet;
-section 12 collects it. **(proposed)** marks what still needs the owner.
+section 12 collects it.
 
 ## 2. For whom
 
@@ -84,8 +84,10 @@ Sections: `## INTENT`, `## THE RULE / LOGIC` (or `## LOGIC`),
 
 `.atd` is JSON, found by walking up from the current directory; its directory
 is the project root. Without one, the current directory is the root and the
-defaults apply. The old PascalCase keys are read too. Keys that served dropped
-parts (`webui`, `verify`, `bloating_factor`, `diff_similarity_threshold`, a
+defaults apply. An `.atd` that isn't valid JSON stops every command with status
+1, naming the file and the error; `init --force` can still replace it
+[Not built: it is ignored and the defaults apply]. The old PascalCase keys are
+read too. Keys that served dropped parts (`webui`, `verify`, `bloating_factor`, `diff_similarity_threshold`, a
 provider of type `passthrough`) are still accepted and ignored [Not built].
 
 `.atd.workspace` is JSON at the root of a group of projects: a name, and each
@@ -131,6 +133,8 @@ technical debt.
   and refreshes the hook and the missing atom.
 - Without a writable `.git/hooks`, which is the case in a git worktree, it says
   the hook was skipped and still succeeds.
+- A pre-commit hook that atd didn't write is kept in a file beside the new one,
+  and the output names that file [Not built: it is replaced without a copy].
 
 ### `atd update`
 
@@ -139,6 +143,9 @@ creates the atom when the file doesn't exist.
 
 - `--set key=value` sets a field. `--intent`, `--logic`, `--interface` and
   `--expectation` replace a section, `-` reading it from standard input.
+- `--set` takes several fields separated by commas. A comma inside brackets
+  belongs to the value, so `tags=[a, b]` is kept whole [Not built: it is cut at
+  the comma].
 - `--replace`/`--with` pairs or an `--edit` script replace exact passages.
   Each must be found exactly once. If one isn't, nothing is written, the
   closest text is shown, and the status is 1.
@@ -218,7 +225,9 @@ the tag problems this change adds, and how many older ones the files had.
 
 - Missing implementations or tests are information. `--strict` makes them
   status 2.
-- A wrong tag added by the change is status 2, always.
+- A wrong tag added by the change is status 2, always. Here and in the hook, an
+  old wrong tag beside deleted lines isn't added by the change, but a tag that
+  the deletion leaves without its declaration is.
 - An unknown base or atom, or a scope that needs git outside a repository, is
   status 1.
 - An empty scope is status 3, or 2 if the change added a wrong tag.
@@ -230,7 +239,7 @@ the tag problems this change adds, and how many older ones the files had.
   `--json` for programs.
 - `--problems` lists every wrong tag, status 2 if any: **unknown-atom**,
   **file-wide**, **type-not-linkable**, **placement-unknown**.
-- `--staged` lists only what staged lines add, status 2 if any. It never
+- `--staged` lists only what the staged change adds, status 2 if any. It never
   blocks on placement-unknown.
 
 ### `atd lint`: are the atoms well formed?
@@ -272,6 +281,10 @@ atoms. No model, no network.
 | `search --grep <text>` | Files holding the literal text | `-P` for paths only |
 | `config list` | The configuration in force | JSON |
 
+`query` on a field it doesn't know fails with status 1 and lists the fields it
+knows [Not built: it prints `null`, as if nothing matched]. The starting atom
+`init` writes no longer recommends such a query, on `parents` [Not built].
+
 The same project always gives the same counts: `stats`, `check --full`,
 `lint` and `query` agree [Not built]. There is one default list of the types
 that may be without code; the code has two that differ [Not built].
@@ -305,7 +318,7 @@ project that has it. Two projects that share ids can't be registered together:
 infinite_flow and its library share 303, and the library's implemented atoms
 fall from 214 to 0. Atoms of an unregistered root are counted twice.
 
-**What is written where** (proposed). A command run in one project writes only
+**What is written where** [Not built]. A command run in one project writes only
 in that project. A rename lists the references other projects hold, with their
 files, and `weave` fills only its own atoms; `--workspace` asks for all. Today
 a rename doesn't mention the others, and `weave` writes in every registered
@@ -399,10 +412,12 @@ team's atd reference and its four atd skills no longer name dropped commands.
    allowed without code. Run it on every project first: tags naming an atom
    outside the docs path will appear as problems.
 2. Renaming reaches every tag and never replaces another atom (section 6).
-3. What an ID means in a workspace (section 8), and what is written where, once
-   the owner has settled it.
+3. What an ID means in a workspace, and what is written where (section 8).
 4. The extension's two bugs, each with a test. It has none today beyond "the
    file exists".
+5. Four small faults that hide a mistake: an invalid `.atd` (section 3), an
+   existing hook replaced and a list cut at its comma (section 6), and an
+   unknown field in `query` (section 7).
 
 **In, structure and updates:**
 
@@ -413,6 +428,9 @@ team's atd reference and its four atd skills no longer name dropped commands.
    `mattn/go-sqlite3` v1.14.55. It stays because the search index needs it,
    and so does the C compiler to build atd.
 4. The extension's development packages.
+5. Size limits in the gate [Not built]: functions 200 lines, nesting 5 levels,
+   files 600 lines. The functions and files already over are on a list that may
+   only shrink ([coding-rules.md](coding-rules.md)).
 
 **Out:**
 
@@ -425,15 +443,8 @@ team's atd reference and its four atd skills no longer name dropped commands.
 - One package for all check rules, one workspace loader, a GDScript reader:
   later.
 
-**Weaknesses found and not in scope** (whether the first four enter is
-(proposed) yes, for the owner to settle):
+**Weaknesses found and not in scope:**
 
-- An `.atd` that isn't valid JSON is ignored without a word, and the defaults
-  apply.
-- `init` replaces an existing pre-commit hook without a copy.
-- `query` on a field it doesn't know prints `null` as if nothing matched. The
-  technical-debt atom `init` writes recommends such a query, on `parents`.
-- `--set 'tags=[a, b]'` keeps only `[a`, which breaks the field.
 - `workspace init` overwrites an existing workspace file.
 - `links --staged` reads the file on disk, not its staged version.
 - `index` keeps the passages of deleted files, `search --grep` reads ignored
@@ -457,6 +468,14 @@ team's atd reference and its four atd skills no longer name dropped commands.
   each gives the results it gives alone.
 - `[[b:x]]` finds b's atom when project a has an `x` too, and a plain `x` that
   only b has is reported with `[[b:x]]` as the correction.
+- In that workspace, a rename and a `weave` run in one project change no file of
+  the other, and the rename lists what the other still holds. With
+  `--workspace`, both projects are updated.
+- With a broken `.atd`, commands fail and name it. After `init`, a hook that was
+  already there is still on disk. `query -f parents` fails and lists the valid
+  fields. `--set 'tags=[a, b]'` writes `[a, b]`.
+- The gate fails on a function, nesting or file over the limits that isn't on
+  the list, and on a listed one that grew.
 - With no model reachable, every command of sections 6 to 8 works, and those of
   section 9 fail with status 1 and leave no file.
 - The extension reads a trace larger than one chunk of output, and its rename
@@ -471,10 +490,3 @@ team's atd reference and its four atd skills no longer name dropped commands.
   rule for atoms, which every command reads; and workspace lookup, which
   single-project lookup also goes through.
 - The structure itself is the architect's, in `architecture.md`.
-
-## 14. Still open
-
-- May a command run in one project write in the files of another? Section 8
-  gives the proposed answer.
-- Which of the first four weaknesses of section 12 enter the first version.
-- Whether the owner's usual size limits apply to this code.

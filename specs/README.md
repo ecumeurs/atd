@@ -1,6 +1,6 @@
 # atd specs
 
-Status: draft v1
+Status: current, 2026-12-22
 
 | Document | Purpose |
 |---|---|
@@ -15,11 +15,12 @@ Status: draft v1
 
 ## Where things stand
 
-- The spec is written and waits for the owner's approval. No code has changed.
+- The owner approved the spec on 2026-12-22. The first version isn't built.
 - Kept: the core commands, the hook, workspaces, `map`, `index`, search and the
   VS Code extension. The formats are frozen.
 - Going: the web UI, the MCP server, the other model commands, heatmap, roadmap
   and the shipped skills.
 - Decided and not built: one rule for which atoms count, renames that reach
-  every tag, plain IDs in a workspace, one Go module.
-- Open: O4 (writing across projects), O5 (four small faults), O6 (size limits).
+  every tag, plain IDs in a workspace, writing only in the current project, four
+  small faults, size limits in the gate, one Go module.
+- Open questions: none.

@@ -1,6 +1,6 @@
 # Personas
 
-Status: draft v1
+Status: approved by the owner, 2026-12-22
 
 Who atd is for. Taken from a month of recorded use and from the owner's own
 words; nobody was interviewed.
