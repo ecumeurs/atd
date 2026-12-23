@@ -126,3 +126,11 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   1 agents, 16 tool calls, 750k tokens in / 10k out, max context 76k, $0.35 at API prices
   - `mcp_docs_equality_test.go` exempts four server atoms whose tools are gone; the
     exemption goes with the file in 7b.
+- **Chunk 7b** merged (08b3df8). The comparison shows no difference; the dead-code list is
+  the same before and after.
+  1 agents, 37 tool calls, 2.8M tokens in / 21k out, max context 125k, $0.78 at API prices
+  - Three behaviours of kept commands were tested only through the server (`query`'s paths,
+    `weave` filling `dependents`, `config model` listing every task): they have command
+    tests now.
+  - For the sync: `mechanic_index_chunking` and `mechanic_index_schema` point at
+    `runIndex()`, which is gone; `service_atd_audit` keeps an "MCP Tool" line until chunk 10.

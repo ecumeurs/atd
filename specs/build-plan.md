@@ -332,8 +332,8 @@ Architecture doc: section 8
 
 ### Chunk 7 — Remove heatmap, roadmap and the MCP server
 
-Status: 7a merged (w2, e3ae670); 7b in progress
-Record: 7a: 1b3c1ed; no difference from the spec or the design.
+Status: merged (w2, 7a e3ae670, 7b 08b3df8)
+Record: 7a: 1b3c1ed, 7b: a2bc112; no difference from the spec or the design.
 Wave: 2
 Owner: builder
 Depends on: 6, G1 (for 7b)
@@ -395,7 +395,7 @@ Architecture doc: section 8
 
 ### Chunk 8 — Remove the shipped skills, the harness and the broken scripts
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: builder
 Depends on: G0
