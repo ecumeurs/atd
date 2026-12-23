@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// @test-link [[rule_atd_formats_stay_valid]]
 func TestLoadAcceptsWebUIBlock(t *testing.T) {
 	snap := Snapshot()
 	defer Restore(snap)

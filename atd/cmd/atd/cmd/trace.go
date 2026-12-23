@@ -45,6 +45,7 @@ func init() {
 	traceCmd.Flags().Bool("workspace", false, "Reserved: resolve a workspace-qualified target id (not yet wired into RunE)")
 }
 
+// @spec-link [[service_atd_trace]]
 func runTrace(targetID, docsDir, srcPath string, summary bool) (string, error) {
 	explorer := exploration.NewExplorer(srcPath, docsDir)
 	if err := explorer.Load(false); err != nil {
