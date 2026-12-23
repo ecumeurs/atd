@@ -1,4 +1,5 @@
-# What is over the size limits, each with its figure. This list only loses lines.
+# What is over the size limits, each with its figure. No line is added, except that
+# a function's line follows it when it is moved or renamed, at a figure no higher.
 #
 #   func    <file> <name> <lines>    limit 200
 #   nesting <file> <name> <blocks>   limit 5

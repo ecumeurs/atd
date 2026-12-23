@@ -85,7 +85,8 @@ Checked: `go test ./internal/guards/`.
   function; one in a package variable, such as a command's `Run`, is measured
   as a function of its own.
 - What is over today is in `atd/internal/guards/size-list.txt`. A listed
-  figure may not grow, and the list only loses lines.
+  figure may not grow, and no line is added, except that a function's line
+  follows it when it is moved or renamed, at a figure no higher.
 
 `gofmt` is not checked.
 
@@ -132,8 +133,9 @@ All reviewed.
 
 - A comment says what the code can't. Intent is in the atom the tag names, and
   is not repeated in prose.
-- New comments cite no report, issue or decision number. Old ones are
-  corrected when the code around them changes.
+- New comments point at no other document: no report, issue, decision number or
+  design note. The tag is the only pointer. Old comments are corrected when the
+  code around them changes.
 
 ## Declared intent
 
@@ -142,6 +144,8 @@ This project records its declared intent with ATD: atoms in
 `@test-link [[id]]`, managed with the `atd` tool. `documentalist` owns it;
 leaders gate every change through it (skill `intent-gating-protocol`).
 
+- When a change has no parent atom, stop and propose the missing BUSINESS or
+  ARCHITECTURE atom before writing code.
 - A tag sits on the declaration it concerns, never file-wide. Place it with
   `atd links add <id> <file>:<name or line>`, adding `--test` for a test.
 - REQUIREMENT, USER_STORY, VISION and CONTRACT atoms are never linked from
