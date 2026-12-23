@@ -54,16 +54,6 @@ var wiringCases = map[string]wiringCase{
 			"set":  []any{"priority=3"},
 		}
 	}},
-	"atd_roadmap": {args: func(sb *testutil.SB) map[string]any {
-		// "dir" is the only required param; deliberately NOT passing "out"
-		// exercises the true MCP-caller default (relative "roadmap.json"),
-		// which is why the wiring sweep chdirs into sb.Root for every case
-		// (see TestMCPContract_WiringSweep) -- otherwise this would write a
-		// stray roadmap.json into this package's own source directory,
-		// exactly the class of debris incident I-1 (test_atd_07_26.md §2.1)
-		// warns about.
-		return map[string]any{"dir": sb.SrcDir}
-	}},
 	"atd_stats": {args: func(sb *testutil.SB) map[string]any { return map[string]any{} }},
 	"atd_check": {args: func(sb *testutil.SB) map[string]any { return map[string]any{"full": true} }},
 	"atd_assemble": {args: func(sb *testutil.SB) map[string]any {
@@ -88,11 +78,6 @@ var wiringCases = map[string]wiringCase{
 		return map[string]any{"project": "zzfix_a"}
 	}},
 	"atd_workspace_stats": {workspace: true, args: func(sb *testutil.SB) map[string]any { return map[string]any{} }},
-	"atd_heatmap":         {args: func(sb *testutil.SB) map[string]any { return map[string]any{"atom": "req_zzfix_alpha"} }},
-	"atd_heatmap_code": {args: func(sb *testutil.SB) map[string]any {
-		return map[string]any{"file": filepath.Join(sb.SrcDir, "beta.go")}
-	}},
-	"atd_heatmap_project": {args: func(sb *testutil.SB) map[string]any { return map[string]any{} }},
 }
 
 // TestMCPContract_WiringSweep pins test_atd_07_26.md §3.3 #1 / S11: every
@@ -129,8 +114,7 @@ func TestMCPContract_WiringSweep(t *testing.T) {
 
 			args := tc.args(sb)
 
-			// Several handlers (roadmap's default "out", crawl's hardcoded
-			// "." src) resolve relative paths against the process cwd, not
+			// Several handlers (crawl's hardcoded "." src, for one) resolve relative paths against the process cwd, not
 			// against config.ProjectRoot() -- exactly the cwd-anchoring
 			// hazard incident I-1 (test_atd_07_26.md §2.1) documents for
 			// product code. A real MCP server's cwd is the project root, so

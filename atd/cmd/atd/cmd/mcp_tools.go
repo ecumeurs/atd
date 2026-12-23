@@ -247,32 +247,6 @@ NEVER rewrite an entire .atom.md file manually — always use this tool.`,
 		return runUpdate(file, setPairs, intent, logic, iface, expectation, specLink, specFile, force)
 	})
 
-	// @spec-link [[api_atd_serve_roadmap]]
-	r.Register(mcp.Tool{
-		Name: "atd_roadmap",
-		Description: `Scan a source directory and produce a complexity map ranking files by density (lines, cyclomatic complexity, function count).
-Use during cold-start PLAN stage to prioritize which files to document first.`,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"dir": map[string]any{"type": "string", "description": "Directory to scan."},
-				"out": map[string]any{"type": "string", "description": "Optional output file path for roadmap.json."},
-			},
-			"required": []string{"dir"},
-		},
-	}, func(args map[string]any) (string, error) {
-		a := newMCPArgs("atd_roadmap", args)
-		// Fall back to the loaded config's project root, not the process cwd
-		// (test_atd_07_26.md §2.1/§8.3 defect #7), if the caller omits "dir"
-		// despite it being declared required.
-		dir := a.String("dir", config.ProjectRoot())
-		out := a.String("out", "roadmap.json")
-		if err := a.Err(); err != nil {
-			return "", err
-		}
-		return runRoadmap(dir, out)
-	})
-
 	// @spec-link [[api_atd_serve_stats]]
 	r.Register(mcp.Tool{
 		Name: "atd_stats",
@@ -696,62 +670,5 @@ Subsequent tool calls will be scoped to this project.`,
 		// now that runStats honors this argument (test_atd_07_26.md §8.3
 		// defect #7).
 		return runStats(config.ProjectRoot(), config.DocsDir(), true)
-	})
-
-	r.Register(mcp.Tool{
-		Name: "atd_heatmap",
-		Description: `Get heat map metrics for a specific atom.
-Layers: dependency (coupling), code (implementation density), updates (instability).`,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"atom": map[string]any{"type": "string", "description": "Atom ID or file path."},
-			},
-			"required": []string{"atom"},
-		},
-	}, func(args map[string]any) (string, error) {
-		a := newMCPArgs("atd_heatmap", args)
-		atomID := a.String("atom", "")
-		if err := a.Err(); err != nil {
-			return "", err
-		}
-		return runHeatmapAtom(atomID)
-	})
-
-	r.Register(mcp.Tool{
-		Name: "atd_heatmap_code",
-		Description: `Get heat map metrics for a specific source file based on @spec-link density.`,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"file": map[string]any{"type": "string", "description": "Source file path."},
-			},
-			"required": []string{"file"},
-		},
-	}, func(args map[string]any) (string, error) {
-		a := newMCPArgs("atd_heatmap_code", args)
-		file := a.String("file", "")
-		if err := a.Err(); err != nil {
-			return "", err
-		}
-		return runHeatmapCode(file)
-	})
-
-	r.Register(mcp.Tool{
-		Name: "atd_heatmap_project",
-		Description: `Get a project-wide heat map summary.`,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"layer": map[string]any{"type": "string", "description": "Heat layer: dependency, code, updates, all (default)."},
-			},
-		},
-	}, func(args map[string]any) (string, error) {
-		a := newMCPArgs("atd_heatmap_project", args)
-		layer := a.String("layer", "all")
-		if err := a.Err(); err != nil {
-			return "", err
-		}
-		return runHeatmapProject(layer)
 	})
 }

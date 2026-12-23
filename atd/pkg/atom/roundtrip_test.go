@@ -37,6 +37,7 @@ func writeAndParse(t *testing.T, content string) AtomData {
 // that is a separate, pinned KNOWN DEFECT below
 // (TestBuildContentParseRoundTrip_KnownDefects), not an oversight in this
 // table.
+// @test-link [[rule_atd_atom_overrides]]
 func TestBuildContentParseRoundTrip(t *testing.T) {
 	t.Parallel()
 
