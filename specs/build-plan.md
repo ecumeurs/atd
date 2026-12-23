@@ -211,7 +211,8 @@ Architecture doc: section 2 ("What holds the direction")
 
 ### Chunk 4 — Tests for kept behaviour that has none
 
-Status: in progress
+Status: merged (w1, 618e123)
+Record: eb2de8d. Tests only. Status of `links --problems --json` left unpinned: it is wrong today.
 Wave: 1
 Owner: builder
 Depends on: 1
@@ -259,7 +260,7 @@ Architecture doc: none
 
 ### Chunk 5 — atd's own project instructions
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: 1, 3

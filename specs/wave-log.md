@@ -50,3 +50,14 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
   - For the sync: `coding-rules.md` gives figures one off for `update.go`, `lex.go`
     and three functions, and `mcp_tools.go`, `handlers.go`, two functions and four
     nestings were not in it.
+- **Chunk 4** merged (618e123). 43 breakages planted one at a time, all caught. The
+  commands' tests take 1.7 to 2.0 s (1.1 s before).
+  - **Fault found:** `atd links --problems --json` exits 0 when there are problems;
+    the spec (section 7) and `service_atd_links` say 2. To place in a later chunk.
+  - **Fault found:** `atd init --upgrade` leaves a non-executable hook
+    non-executable, so git skips it. To place too.
+  - **Seen:** `atd links` takes "no matching @test-link anywhere" in a comment's
+    prose for a tag, and `--problems` doesn't report it.
+  - `TestAuditCmd_AtomFlagScopesAudit_Fixed` fails under `-count=3`, before this
+    chunk too; it goes with the audit command.
+  - For chunk 9: `trace.json` and `update_rename.txt` are its fixtures.
