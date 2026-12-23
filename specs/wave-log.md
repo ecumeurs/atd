@@ -145,3 +145,8 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   `dogfood-quick`, `tests/install_test.sh`, and the comparison with fe265ae:
   0 differences, 8 projects, 264 commands, 41 s. The wave removes 20,286 lines and
   adds 501, in 112 files; in Go, 5,665 and 212.
+- **Dependencies** (security-advisor, 72f9c3b): CLEAR, no version moved. Go modules have
+  no finding left (43 before). 73 remain from before: Go's standard library 41 and SQLite
+  12 for chunk 12, the extension's packages 20 for chunk 9. Nothing in the tree listens
+  on a port any more; the installed atd still does, until I1. Run `cve-watch check .`
+  from the root: from `atd/` it doesn't see the platforms.
