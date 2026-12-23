@@ -1,5 +1,7 @@
 # Coding rules
 
+These rules now live in [`CLAUDE.md`](../CLAUDE.md), "Coding rules"; that copy is the one in force.
+
 Status: approved by the owner, 2026-12-22
 
 The rules atd's code already follows, and what checks them. They live here
