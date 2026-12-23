@@ -114,7 +114,8 @@ and 18 before 13: the interface is in atoms already written
 
 ### Chunk 1 — One Go module
 
-Status: in progress
+Status: merged (w1, 66d27a3)
+Record: a44436e. As designed. The module keeps the name `atd-tools`; no version moved.
 Wave: 1
 Owner: builder
 Depends on: G0
@@ -143,7 +144,7 @@ Architecture doc: section 2
 
 ### Chunk 2 — The comparison with today's atd
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: G0

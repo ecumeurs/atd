@@ -22,3 +22,12 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
 - **Plan v4** (spec-writer, 70cfa4d): the preflight's corrections. No scope change.
 - **To tell the owner at wave 4's gate:** chunk 15's sync removes a "(Not built)"
   mark from the STABLE Contract, with `--force`.
+- **Chunk 1** merged (66d27a3). 523 test results before and after, same names and
+  outcomes; `verify`, `dogfood` and the coverage floors pass. The CI job is now
+  "verify (-race)"; no branch protection names the old one.
+  - For chunk 5: `CLAUDE.md`, `AGENTS.md` and `atd_management_skill/CLAUDE.md`
+    still describe two modules.
+  - For chunk 12: 42 known vulnerabilities in versions already in use, mostly
+    `x/crypto` 0.48.0 and `x/net` 0.51.0 (GO-2026-5026 is critical).
+  - For the gate: `verify-race`; `.tech`; `compile_tools.sh` not run, since it
+    installs over the PATH's atd.
