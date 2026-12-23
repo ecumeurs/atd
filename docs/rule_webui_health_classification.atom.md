@@ -4,7 +4,7 @@ human_name: "Health Classification Rules"
 type: RULE
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [logic, classification, health]
 parents:

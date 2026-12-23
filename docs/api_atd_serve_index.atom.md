@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_index"
 description: "Build a semantic vector index of source code and/or ATD documents using nomic-embed-text. Requires a local or remote Ollama provider."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

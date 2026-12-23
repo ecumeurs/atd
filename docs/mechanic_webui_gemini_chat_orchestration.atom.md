@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_gemini_chat_orchestration
-status: REVIEW
+status: DEPRECATED
 type: MECHANIC
 layer: IMPLEMENTATION
 priority: 2

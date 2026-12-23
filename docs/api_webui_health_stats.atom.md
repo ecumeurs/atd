@@ -1,6 +1,6 @@
 ---
 id: api_webui_health_stats
-status: REVIEW
+status: DEPRECATED
 human_name: WebUI Health Stats API
 layer: ARCHITECTURE
 version: 1.0

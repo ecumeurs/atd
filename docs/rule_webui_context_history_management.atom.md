@@ -1,6 +1,6 @@
 ---
 id: rule_webui_context_history_management
-status: DRAFT
+status: DEPRECATED
 human_name: Context History Management Logic
 type: RULE
 layer: ARCHITECTURE

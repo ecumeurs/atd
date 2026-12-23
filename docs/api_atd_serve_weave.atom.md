@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_weave"
 description: "Populate the dependents[] array in ATD atoms by scanning parents references. Bi-directional link weaving."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

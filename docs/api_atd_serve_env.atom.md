@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_env"
 description: "Unified environment smoke test: validates .atd config, checks provider connectivity, and verifies model availability."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

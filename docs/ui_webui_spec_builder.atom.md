@@ -4,7 +4,7 @@ human_name: "Spec Builder UI"
 type: UI
 layer: ARCHITECTURE
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 4
 tags: [webui, ui, spec-builder, gemini, chat]
 parents:

@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_info
-status: STABLE
+status: DEPRECATED
 layer: IMPLEMENTATION
 parents:
   - [[api_webui_info]]

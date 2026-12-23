@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_heatmap_code"
 description: "Get heat map metrics for a specific source file based on @spec-link density."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

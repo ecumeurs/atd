@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_document_generation
-status: DRAFT
+status: DEPRECATED
 tags: [webui, llm, generation, caching]
 human_name: Document Generation Pipeline
 version: 1.0

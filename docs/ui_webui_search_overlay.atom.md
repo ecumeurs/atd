@@ -1,6 +1,6 @@
 ---
 id: ui_webui_search_overlay
-status: REVIEW
+status: DEPRECATED
 human_name: WebUI Search Overlay
 type: UI
 layer: ARCHITECTURE

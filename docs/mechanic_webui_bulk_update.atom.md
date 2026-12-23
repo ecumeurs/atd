@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_bulk_update
-status: STABLE
+status: DEPRECATED
 priority: 3
 parents:
   - [[api_webui_bulk_update]]

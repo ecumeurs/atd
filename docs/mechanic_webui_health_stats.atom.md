@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_health_stats
-status: STABLE
+status: DEPRECATED
 human_name: WebUI Health Stats Mechanic
 type: MECHANIC
 layer: IMPLEMENTATION

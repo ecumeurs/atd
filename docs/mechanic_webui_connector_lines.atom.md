@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_connector_lines
-status: DRAFT
+status: DEPRECATED
 human_name: WebUI SVG Connector Lines
 type: MECHANIC
 layer: IMPLEMENTATION

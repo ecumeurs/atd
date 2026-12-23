@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_gemini_model_list
-status: REVIEW
+status: DEPRECATED
 human_name: WebUI Gemini Model List
 layer: IMPLEMENTATION
 priority: 3

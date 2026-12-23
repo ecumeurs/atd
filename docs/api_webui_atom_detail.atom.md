@@ -1,6 +1,6 @@
 ---
 id: api_webui_atom_detail
-status: STABLE
+status: DEPRECATED
 layer: ARCHITECTURE
 priority: 3
 parents:

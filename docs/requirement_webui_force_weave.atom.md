@@ -1,6 +1,6 @@
 ---
 id: requirement_webui_force_weave
-status: DRAFT
+status: DEPRECATED
 layer: BUSINESS
 version: 1.0
 human_name: Force Weave via WebUI

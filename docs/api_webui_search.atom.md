@@ -1,6 +1,6 @@
 ---
 id: api_webui_search
-status: STABLE
+status: DEPRECATED
 tags: webui,api,search
 layer: ARCHITECTURE
 priority: 3

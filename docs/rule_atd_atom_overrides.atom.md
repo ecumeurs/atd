@@ -9,9 +9,7 @@ priority: 5
 tags: [core, audit, heatmap]
 parents:
   - [[rule_atd_formats_stay_valid]]
-dependents:
-  - [[mechanic_atd_heatmap_calculation]]
-  - [[ui_webui_heatmap_explorer]]
+dependents: []
 bloating: on
 heatmap: all
 ---

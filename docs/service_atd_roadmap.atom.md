@@ -3,7 +3,7 @@ id: service_atd_roadmap
 human_name: "ATD Roadmap"
 type: SERVICE
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, roadmap, coverage, scanning]
 parents:

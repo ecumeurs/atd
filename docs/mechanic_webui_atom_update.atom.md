@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_atom_update
-status: STABLE
+status: DEPRECATED
 dependents: []
 type: MECHANIC
 layer: IMPLEMENTATION

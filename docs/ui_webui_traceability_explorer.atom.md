@@ -1,6 +1,6 @@
 ---
 id: ui_webui_traceability_explorer
-status: DRAFT
+status: DEPRECATED
 human_name: Traceability Explorer UI
 layer: ARCHITECTURE
 version: 1.0

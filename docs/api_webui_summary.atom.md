@@ -1,6 +1,6 @@
 ---
 id: api_webui_summary
-status: STABLE
+status: DEPRECATED
 version: 1.0
 human_name: WebUI Summary API
 type: API

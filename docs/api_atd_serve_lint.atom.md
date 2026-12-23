@@ -3,7 +3,7 @@ id: api_atd_serve_lint
 human_name: "MCP Tool: atd_lint"
 type: API
 version: 0.1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [atd, mcp, lint, validation]
 parents:

@@ -4,7 +4,7 @@ human_name: "Breadcrumb Navigation Logic"
 type: MECHANIC
 layer: IMPLEMENTATION
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [logic, navigation, breadcrumb]
 parents:

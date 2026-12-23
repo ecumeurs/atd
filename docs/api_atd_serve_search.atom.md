@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_search"
 description: "Search the indexed codebase semantically (requires a built index) or via keyword grep."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

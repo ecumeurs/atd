@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_workspace_list"
 description: "List all projects in the current ATD workspace."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

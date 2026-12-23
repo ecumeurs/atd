@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_assemble"
 description: "Stitch ATD atoms together into a single narrative or technical document."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

@@ -3,7 +3,7 @@ id: service_atd_serve
 human_name: "ATD MCP Server"
 type: SERVICE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, mcp, server, json-rpc]
 parents:

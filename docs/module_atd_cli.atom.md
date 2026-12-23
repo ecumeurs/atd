@@ -33,8 +33,6 @@ dependents:
   - [[service_atd_links_move]]
   - [[service_atd_lint]]
   - [[service_atd_query]]
-  - [[service_atd_roadmap]]
-  - [[service_atd_serve]]
   - [[service_atd_stats]]
   - [[service_atd_trace]]
   - [[service_atd_update]]
@@ -42,7 +40,6 @@ dependents:
   - [[service_atd_verify]]
   - [[specification_atd_check_scope]]
   - [[specification_atd_config]]
-  - [[specification_atd_test_links]]
 layer: ARCHITECTURE
 ---
 

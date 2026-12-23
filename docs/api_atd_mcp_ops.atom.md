@@ -4,7 +4,7 @@ human_name: "MCP Operations"
 type: API
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags: [mcp, tools, api]
 parents:

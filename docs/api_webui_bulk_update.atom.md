@@ -1,6 +1,6 @@
 ---
 id: api_webui_bulk_update
-status: STABLE
+status: DEPRECATED
 human_name: WebUI Bulk Update API
 parents:
   - [[api_webui_atd_router]]

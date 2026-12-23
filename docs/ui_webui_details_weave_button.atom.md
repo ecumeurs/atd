@@ -1,6 +1,6 @@
 ---
 id: ui_webui_details_weave_button
-status: DRAFT
+status: DEPRECATED
 type: UI
 priority: 3
 version: 1.0

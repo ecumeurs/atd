@@ -4,7 +4,7 @@ human_name: "Health Categorization Algorithm"
 type: MECHANIC
 layer: IMPLEMENTATION
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [logic, classification, implementation]
 parents:

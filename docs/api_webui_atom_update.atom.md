@@ -1,6 +1,6 @@
 ---
 id: api_webui_atom_update
-status: STABLE
+status: DEPRECATED
 type: API
 priority: 3
 tags: webui,api,update

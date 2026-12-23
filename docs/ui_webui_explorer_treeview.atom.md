@@ -1,6 +1,6 @@
 ---
 id: ui_webui_explorer_treeview
-status: REVIEW
+status: DEPRECATED
 type: UI
 human_name: WebUI Explorer Tree View
 layer: ARCHITECTURE

@@ -1,6 +1,6 @@
 ---
 id: requirement_webui_conversational_control
-status: DRAFT
+status: DEPRECATED
 human_name: Conversational History Control
 type: REQUIREMENT
 layer: BUSINESS

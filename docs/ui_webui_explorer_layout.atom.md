@@ -4,7 +4,7 @@ human_name: "Explorer Tab Layout"
 type: UI
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [ui, layout, explorer]
 parents:

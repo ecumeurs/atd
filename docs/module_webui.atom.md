@@ -4,7 +4,7 @@ human_name: "ATD WebUI Module"
 type: MODULE
 layer: ARCHITECTURE
 version: 1.0
-status: REVIEW
+status: DEPRECATED
 priority: 4
 tags: [webui, atd, visualization, gemini]
 parents:

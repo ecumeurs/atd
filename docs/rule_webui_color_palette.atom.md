@@ -4,7 +4,7 @@ human_name: "Explorer Color Scheme"
 type: RULE
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [ui, colors, explorer]
 parents:

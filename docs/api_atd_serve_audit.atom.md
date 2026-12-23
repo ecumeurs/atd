@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_audit"
 description: "Audit ATD atoms for documentation bloat and semantic collisions across the docs directory."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

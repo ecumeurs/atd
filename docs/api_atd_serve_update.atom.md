@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_update"
 description: "Surgically update fields in an ATD atom file without rewriting it. Pass set as 'key=value' pairs. File and filter are mutually exclusive."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

@@ -1,6 +1,6 @@
 ---
 id: api_webui_atom_code
-status: STABLE
+status: DEPRECATED
 human_name: WebUI Atom Code API
 version: 1.0
 type: API

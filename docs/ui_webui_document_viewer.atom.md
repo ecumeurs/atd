@@ -1,6 +1,6 @@
 ---
 id: ui_webui_document_viewer
-status: DRAFT
+status: DEPRECATED
 priority: 3
 dependents:
   - [[mechanic_webui_document_generation]]

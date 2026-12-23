@@ -21,7 +21,6 @@ dependents:
   - [[rule_atd_naming_convention]]
   - [[rule_atd_tags_in_declaration_less_files]]
   - [[rule_atd_unknown_atom_tags_are_reported]]
-  - [[rule_webui_health_classification]]
   - [[specification_atd_atom_retirement]]
   - [[specification_atd_link_placement]]
 layer: BUSINESS

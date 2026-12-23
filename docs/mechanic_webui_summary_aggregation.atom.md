@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_summary_aggregation
-status: REVIEW
+status: DEPRECATED
 parents:
   - [[api_webui_health_stats]]
 dependents: []

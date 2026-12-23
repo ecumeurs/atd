@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_atd_weave_handler
-status: DRAFT
+status: DEPRECATED
 type: MECHANIC
 layer: IMPLEMENTATION
 version: 1.0

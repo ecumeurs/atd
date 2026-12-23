@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_atom_detail
-status: STABLE
+status: DEPRECATED
 human_name: WebUI Atom Detail Mechanic
 priority: 3
 parents:

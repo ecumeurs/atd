@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_search_handler
-status: STABLE
+status: DEPRECATED
 version: 1.0
 dependents: []
 type: MECHANIC

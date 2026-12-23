@@ -1,6 +1,6 @@
 ---
 id: api_webui_atd_router
-status: STABLE
+status: DEPRECATED
 human_name: WebUI ATD Router
 type: API
 layer: ARCHITECTURE

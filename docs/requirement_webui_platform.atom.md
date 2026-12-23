@@ -1,6 +1,6 @@
 ---
 id: requirement_webui_platform
-status: DRAFT
+status: DEPRECATED
 human_name: "Web UI and Spec Builder Platform"
 layer: BUSINESS
 version: 1.0

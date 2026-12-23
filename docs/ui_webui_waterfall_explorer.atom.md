@@ -1,6 +1,6 @@
 ---
 id: ui_webui_waterfall_explorer
-status: REVIEW
+status: DEPRECATED
 priority: 1
 human_name: WebUI Waterfall of Intent Explorer
 type: UI

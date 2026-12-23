@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_coverage_mapper
-status: DRAFT
+status: DEPRECATED
 human_name: Coverage Mapper Mechanic
 layer: IMPLEMENTATION
 version: 1.0

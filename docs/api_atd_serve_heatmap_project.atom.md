@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_heatmap_project"
 description: "Get a project-wide heat map summary across dependency, code, and update layers."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

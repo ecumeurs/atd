@@ -1,6 +1,6 @@
 ---
 id: api_webui_atd_weave
-status: DRAFT
+status: DEPRECATED
 type: API
 layer: ARCHITECTURE
 priority: 3

@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_crawl"
 description: "Crawl ATD docs and source code. Returns a dependency graph JSON. Set gaps=true to list STABLE atoms with no implementations."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

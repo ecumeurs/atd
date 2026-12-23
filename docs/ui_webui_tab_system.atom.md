@@ -4,7 +4,7 @@ human_name: "Tab Navigation System"
 type: UI
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [ui, navigation, tab]
 parents:

@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_tree
-status: STABLE
+status: DEPRECATED
 type: MECHANIC
 priority: 3
 version: 1.0

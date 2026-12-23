@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_atom_tests
-status: STABLE
+status: DEPRECATED
 layer: IMPLEMENTATION
 priority: 3
 version: 1.0

@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_recon"
 description: "Semantic archaeology: validate whether a candidate source file implements a specific ATD atom."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

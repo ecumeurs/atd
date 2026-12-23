@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_workspace_stats"
 description: "Aggregate documentation health metrics across all projects in the workspace."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

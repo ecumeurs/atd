@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_query"
 description: "Search ATD atoms by frontmatter field value. Returns JSON array of matching atoms."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

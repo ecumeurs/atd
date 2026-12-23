@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_check"
 description: "Unified coverage report: lists impl links (@spec-link) and test links (@test-link) for every atom touched by the current diff or the full project, with optional LLM-based semantic compliance checking."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

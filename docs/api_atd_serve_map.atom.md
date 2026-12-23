@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_map"
 description: "Three-mode tool for linking source code to ATD atoms: find candidate atoms for undocumented code, confirm a specific match, or propose a new atom skeleton."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_roadmap"
 description: "Scan a source directory and build a complexity roadmap JSON identifying high-density files."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

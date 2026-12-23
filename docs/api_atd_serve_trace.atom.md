@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_trace"
 type: API
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags: [mcp, tool, atd_trace]
 parents:

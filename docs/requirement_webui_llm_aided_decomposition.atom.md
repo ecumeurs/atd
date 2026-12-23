@@ -1,6 +1,6 @@
 ---
 id: requirement_webui_llm_aided_decomposition
-status: DRAFT
+status: DEPRECATED
 human_name: LLM Aided Decomposition
 layer: BUSINESS
 version: 1.0

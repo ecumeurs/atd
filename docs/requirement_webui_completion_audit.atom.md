@@ -1,6 +1,6 @@
 ---
 id: requirement_webui_completion_audit
-status: DRAFT
+status: DEPRECATED
 human_name: WebUI Completion Audit
 layer: BUSINESS
 version: 1.0

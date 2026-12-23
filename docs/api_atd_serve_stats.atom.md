@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_stats"
 description: "Produce quantitative documentation health metrics: total atoms, atoms by type, status, domain, coverage ratio, and orphan count."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

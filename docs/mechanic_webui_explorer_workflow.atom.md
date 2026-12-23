@@ -4,7 +4,7 @@ human_name: "Explorer Interaction Workflow"
 type: MECHANIC
 layer: IMPLEMENTATION
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [logic, explorer, interaction]
 parents:

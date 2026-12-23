@@ -4,7 +4,7 @@ human_name: "WebUI Gemini API Proxy"
 type: MECHANIC
 layer: IMPLEMENTATION
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 3
 tags: [gemini, proxy, backend, atd-context]
 parents:

@@ -1,6 +1,6 @@
 ---
 id: api_webui_tree
-status: STABLE
+status: DEPRECATED
 dependents:
   - [[mechanic_webui_tree]]
 human_name: WebUI Tree API

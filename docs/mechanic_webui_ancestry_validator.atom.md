@@ -1,6 +1,6 @@
 ---
 id: mechanic_webui_ancestry_validator
-status: DRAFT
+status: DEPRECATED
 human_name: Ancestry Validator Mechanic
 layer: IMPLEMENTATION
 version: 1.0

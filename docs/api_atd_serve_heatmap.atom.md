@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_heatmap"
 description: "Get heat map metrics for a specific atom: dependency coupling, code implementation density, and update instability."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

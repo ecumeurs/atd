@@ -1,6 +1,6 @@
 ---
 id: api_webui_atom_tests
-status: STABLE
+status: DEPRECATED
 version: 1.0
 layer: ARCHITECTURE
 parents:

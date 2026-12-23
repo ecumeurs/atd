@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_test_links"
 description: "Audit @test-link tags in source code to find which atoms are verified by which tests."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

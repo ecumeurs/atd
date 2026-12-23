@@ -4,7 +4,7 @@ human_name: "MCP Tool: atd_config"
 description: "View or modify the .atd project configuration: list the full config, query bloating factors, or reassign task-to-model mappings."
 type: API
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags:
   - mcp

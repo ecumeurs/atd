@@ -4,7 +4,7 @@ human_name: "Blob Sizing Logic"
 type: RULE
 layer: ARCHITECTURE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 3
 tags: [logic, sizing, blob]
 parents:

@@ -1,6 +1,6 @@
 ---
 id: api_webui_info
-status: STABLE
+status: DEPRECATED
 priority: 3
 parents:
   - [[api_webui_atd_router]]

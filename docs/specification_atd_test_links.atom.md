@@ -3,7 +3,7 @@ id: specification_atd_test_links
 human_name: "ATD Test Links"
 type: SPECIFICATION
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, test, traceability, test-link]
 parents:

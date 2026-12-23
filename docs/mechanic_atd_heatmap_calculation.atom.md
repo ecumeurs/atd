@@ -4,7 +4,7 @@ human_name: "Heat Map Calculation Logic"
 type: MECHANIC
 layer: IMPLEMENTATION
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 3
 tags: [heatmap, logic]
 parents:
