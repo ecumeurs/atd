@@ -150,3 +150,12 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   12 for chunk 12, the extension's packages 20 for chunk 9. Nothing in the tree listens
   on a port any more; the installed atd still does, until I1. Run `cve-watch check .`
   from the root: from `atd/` it doesn't see the platforms.
+- **Structural review** (architect): ON COURSE, no fix chunk. 19 import exceptions left,
+  all chunk 10's; the size list went from 14 to 10 lines; dead functions from 28 to 24.
+  - The note under chunk 6 on `set-task-model` no longer applies: 7b removed the code
+    that rewrote `.atd`. The planted `pkg/webui` import still proves its point.
+  - Plan gaps sent to spec-writer: `live_llm_test.go` missing from chunk 10; the install
+    test in no CI job. **At wave 3's gate, run `bash tests/install_test.sh` by hand**: I1
+    comes before the CI step.
+  - `specs/architecture.md` is brought up to date at the milestone's close, or after
+    wave 3 if work stops there: sections 2, 7 (items 13, 15) and 8.
