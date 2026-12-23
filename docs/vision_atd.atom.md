@@ -4,7 +4,7 @@ human_name: "ATD Project Vision"
 description: "The project-wide philosophical scope of ATD: what the system is for and where its boundaries lie. Read whenever a BUSINESS-layer atom is added or updated."
 type: VISION
 version: 2.0
-status: DRAFT
+status: STABLE
 priority: CORE
 tags: [atd, governance, vision]
 parents: []
