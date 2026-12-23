@@ -110,3 +110,6 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
 - **For the owner:** may `atd_health_snapshot_schema` (STABLE, outside the plan) be
   corrected at this sync? It says `has_customer_origin`; the output has
   `has_business_origin`. It blocks no chunk.
+- **Plan v7** (spec-writer, f2f94d9): the preflight's corrections. `runFullAudit` and
+  `coverage.GenerateReport` go with 7b, whose Done when now includes a dead-code run.
+  The owner's question is O9 in [open-questions.md](open-questions.md).

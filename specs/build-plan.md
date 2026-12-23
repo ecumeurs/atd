@@ -290,7 +290,7 @@ Architecture doc: none
 
 ### Chunk 6 — Remove the web UI
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: builder
 Depends on: 1, 2, 4
