@@ -99,3 +99,14 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
 
 Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
 008d9fc. Chunks 6, 7a, 7b, 8, in that order; G1 is cleared.
+
+- **Preflight** (documentalist, nothing to commit): chunks 6, 7a, 7b and 8 PROCEED, no
+  capture needed. The 85 atoms to retire are the right ones, and none governs kept code.
+  Its plan corrections went to spec-writer.
+- **For the sync:** a retired atom can't be deleted while a kept atom's `dependents`
+  names it; five kept atoms do. Deleting `tests/documentalist` removes the only test
+  link of `domain_atd_usage_protocol`.
+- **For the dependency check:** `.tech` line 50 cites the web UI's `index.html`.
+- **For the owner:** may `atd_health_snapshot_schema` (STABLE, outside the plan) be
+  corrected at this sync? It says `has_customer_origin`; the output has
+  `has_business_origin`. It blocks no chunk.
