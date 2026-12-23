@@ -1,17 +1,19 @@
 # Technologies this project depends on. Kept by security-advisor (dev_team),
 # read by cve-watch. Package dependencies come from the lockfiles; list here
 # only what they don't cover. Everything is classed exposed (no human ruling).
+# This file is at the repository root: run 'cve-watch check' on the root.
+# 'cve-watch check atd' scans the Go modules alone, no platform.
 schema = 1
 updated = 2026-12-23
 
 [stack]
 languages = ["Go 1.25", "JavaScript"]
-frameworks = ["Cobra 1.8 (CLI)", "Gin 1.12 (web UI)", "google.golang.org/genai 1.52 (Gemini)"]
+frameworks = ["Cobra 1.8 (CLI)"]
 runtime = ["Go toolchain 1.25.0", "VS Code extension host (engines ^1.60)"]
 data = ["SQLite 3.51.2 (embedded by mattn/go-sqlite3 1.14)"]
-services = ["Ollama 0.40.21", "OpenAI-compatible and Gemini APIs (remote, unversioned)"]
+services = ["Ollama 0.40.21"]
 tooling = ["ESLint 8.57", "Mocha 10.8", "esbuild 0.19", "TypeScript 5.9"]
-ui = ["vis-network 9.1 (extension webview)", "marked (web UI, from CDN)"]
+ui = ["vis-network 9.1 (extension webview)"]
 lockfiles = ["atd/go.mod", "extension/package-lock.json"]
 
 [[platform]]
@@ -46,12 +48,3 @@ version = "26.15.1"
 cpe = "cpe:2.3:a:nodejs:node.js"
 source = "host: node --version 2026-12-22; npm install and dev tooling for extension/ only, nothing pins it"
 host = true
-
-# Not in any lockfile: atd/pkg/webui/static/index.html loads it from
-# cdn.jsdelivr.net with no version and no integrity hash, so each page load
-# gets the latest release.
-[[platform]]
-name = "marked"
-version = "18.4.4"
-cpe = "cpe:2.3:a:marked_project:marked"
-source = "unpinned CDN script in the web UI; jsDelivr resolved 18.4.4 on 2026-12-22"
