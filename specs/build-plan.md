@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v3 (2026-12-22): the architect's verdict is STRUCTURE OK; awaiting the
-owner's approval. Written from the [master spec](master-spec.md) and
+Status: v3 (2026-12-22): the architect's verdict is STRUCTURE OK; approved by
+the owner, 2026-12-23. Written from the [master spec](master-spec.md) and
 [design.md](design.md), both approved on 2026-12-22, and from the atoms of
 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -24,9 +24,9 @@ states only what differs from it. "Items" are those of the spec's
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | open: STRUCTURE OK from the architect; waits only for the owner |
-| G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | open |
-| G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open |
+| G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | done (2026-12-23): STRUCTURE OK, then the owner's approval, the 96 atoms and the two usage atoms to retire included |
+| G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | done (2026-12-23): entry removed; a running OpenCode service drops it at its next restart |
+| G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open: the owner said yes (2026-12-23); done just before I1 |
 | G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | open |
 | G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
 | M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | open |
@@ -55,7 +55,7 @@ so nothing is installed from it. Stopping after wave 3 would take:
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1. Guards | 1, 2, 3, 4, 5 | G0 | planned |
+| 1. Guards | 1, 2, 3, 4, 5 | G0 | in progress |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | planned |
 | 3. Models above the engine | 10 (a, b), 11, 12 | wave 2; G3 for 12 | planned |
 | 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
