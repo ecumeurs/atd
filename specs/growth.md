@@ -34,11 +34,12 @@ project (what a change touches, a rename), then the project's graph, then the
 readers (tags, atoms, projects). A part knows nothing of those above it. What
 it has to tell them, it returns.
 *Checked by:* the compiler for cycles; a test of the allowed imports for the
-rest (**to add in the first version**).
+rest (**in place**).
 
 **3. No model below the commands that need one.** The graph, the readers and
 every check work with no model, no network and no database.
-*Checked by:* the same test of allowed imports (**to add**).
+*Checked by:* the same test of allowed imports (**in place, with exceptions until
+chunk 10b of the first version**).
 
 **4. A project alone is a workspace of one.** An atom is identified by its
 project and its ID, always. Only the owner of that question knows whether a

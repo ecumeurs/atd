@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v5 (2026-12-23): two faults found by chunk 4 placed in chunk 11. The
-architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v6 (2026-12-23): corrections after wave 1's gate, in chunks 6, 10, 11, 14
+and 16. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -55,7 +55,7 @@ so nothing is installed from it. Stopping after wave 3 would take:
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1. Guards | 1, 2, 3, 4, 5 | G0 | in progress |
+| 1. Guards | 1, 2, 3, 4, 5 | G0 | gate passed, waiting for the merge |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | planned |
 | 3. Models above the engine | 10 (a, b), 11, 12 | wave 2; G3 for 12 | planned |
 | 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
@@ -313,7 +313,7 @@ Architecture doc: section 8
 - Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cut 2a
 - Atoms: `module_webui`
 - Revisions: retire the 56 `*webui*` atoms. `service_atd_trace`: "CUSTOMER"
-  becomes "BUSINESS".
+  becomes "BUSINESS", and its source file is `atd/cmd/atd/cmd/trace.go`.
 - Done when: no package or command of the web UI is left, nor any tag on its
   atoms; `gin` and `genai` are gone from `atd/go.mod`; an `.atd` holding a
   `webui` block still loads; the comparison is identical.
@@ -505,7 +505,8 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `domain_atd_type_ops_req`, `domain_atd_usage_protocol`; among these,
   `service_atd_search` gets `-P` for paths only, not `-p`, and
   `service_atd_index` the index's place under `~/.cache/atd/`, not
-  `.atd_index.db` in docs. "(Not built)" comes off
+  `.atd_index.db` in docs; `specification_atd_config` is loaded by
+  `atd/config/config.go`, not `scripts/config/config.go`. "(Not built)" comes off
   the first four of the **Atoms** line, `rule_atd_atom_overrides` and
   `rule_atd_formats_stay_valid`.
 - Done when: 10a: none of the dropped commands, options or prompts is left, nor
@@ -522,7 +523,7 @@ Architecture doc: sections 2, 3 ("The model side") and 8
 - Split rule: always split. 10a: the removals. 10b: the search moved to
   `indexer`.
 
-### Chunk 11 — Five small faults
+### Chunk 11 — Six small faults
 
 Status: planned
 Wave: 3
@@ -539,10 +540,14 @@ Architecture doc: none
   `query` refuses an unknown field and lists the known ones.
   `links --problems --json` ends with status 2 when it lists a problem, as
   without `--json`. `init --upgrade` leaves the hook executable, whatever its
-  mode was. One more fault, an invalid `.atd`, is in chunk 14.
+  mode was. A tag without brackets whose word is no existing atom's ID is prose:
+  `links` neither lists nor counts it, in any of its forms. The filter sits in the
+  explorer, in `addScan` and `ScanOne`: `pkg/links` imports nothing and can't know
+  which atoms exist, so it goes on marking such a tag `Bare`.
+  One more fault, an invalid `.atd`, is in chunk 14.
 - Changes: `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/query.go`, `atd/cmd/atd/cmd/links.go`,
-  `atd/pkg/exploration/query.go`,
+  `atd/pkg/exploration/query.go`, `atd/pkg/exploration/explorer.go`,
   `atd/pkg/exploration/query_test.go`, `atd/cmd/atd/cmd/update_test.go`,
   `atd/cmd/atd/cmd/listing_commands_test.go`,
   `atd/cmd/atd/cmd/init_command_test.go`,
@@ -552,17 +557,23 @@ Architecture doc: none
   [checking](master-spec.md#7-checking-and-reading),
   [looking things up](master-spec.md#looking-things-up), items 17
 - Atoms: `service_atd_init`, `service_atd_update`, `service_atd_query`,
-  `service_atd_links`, `req_tech_debt_backlog`
+  `service_atd_links`, `specification_atd_link_placement`,
+  `req_tech_debt_backlog`
 - Revisions: `service_atd_init`, `service_atd_update`, `service_atd_query`: the
   new behaviour, marks off; `service_atd_init` also says that the hook is
-  executable after `--upgrade`. `req_tech_debt_backlog`: the query it recommends.
+  executable after `--upgrade`, and its binary is `atd/cmd/atd/cmd/init.go`.
+  `req_tech_debt_backlog`: the query it recommends.
 - Done when: each case of item 17 but the broken `.atd` has a test; a second
   `init --upgrade` doesn't save atd's own hook as if it were foreign; a hook saved
   earlier is never overwritten; hooks written by earlier versions of atd are
   recognised by their header line; a test shows that `init --upgrade` makes a
   non-executable hook executable; `TestLinksProblemListing` asserts status 2 for
   `--problems --json`, with the same JSON as before, and the comparison may show
-  that status change; a test shows that a new `.atd` has none of the
+  that status change; a test shows that `links` and `links <file>`, `--json`
+  included, leave out `// no matching @test-link anywhere`, and keep a tag without
+  brackets that names an existing atom; the comparison may show the counts of
+  `links` lower by such prose, each case named in the report; a test shows that a
+  new `.atd` has none of the
   keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`.
 - Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
   keys passes only once 10 and 11 are both merged: it is the one failure allowed
@@ -640,7 +651,10 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   two entries, or chunk 17 couldn't see them. The explorer's `LoadWorkspace`
   stays until chunk 16, but takes its files from `workspace`. An invalid `.atd`
   stops every command with status 1, except `init --force`. The two unused
-  settings chunk 10 left in `Config` go. Out: what a reference means (chunk 15).
+  settings chunk 10 left in `Config` go. The test sandbox loads the current
+  project through `workspace`, as the commands do; `workspace` imports only
+  `config`, and its own tests that use the sandbox are in package
+  `workspace_test`. Out: what a reference means (chunk 15).
 - Creates: `atd/pkg/workspace/project.go`, `atd/pkg/workspace/files.go`,
   `atd/pkg/workspace/project_test.go`, `atd/pkg/workspace/files_test.go`
 - Changes: `atd/pkg/workspace/config.go`, `atd/pkg/workspace/loader.go`,
@@ -659,7 +673,9 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `atd/cmd/atd/cmd/stats.go`, `atd/cmd/atd/cmd/query.go`,
   `atd/cmd/atd/cmd/crawl.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/workspace.go`,
-  `atd/cmd/atd/cmd/config.go`, `atd/pkg/testutil/testutil.go`
+  `atd/cmd/atd/cmd/config.go`, `atd/pkg/testutil/testutil.go`,
+  `atd/internal/guards/imports_test.go` (one row: pkg/testutil may import config
+  and pkg/workspace)
 - Deletes: `atd/pkg/exploration/gitignore.go`
 - Shared: `atd/internal/guards/size-list.txt`
 - Interfaces: `ScanFile` — `atd/pkg/links/links.go`
@@ -788,6 +804,10 @@ Architecture doc: sections 3 and 7 (items 1, 2 and 6)
   `service_atd_stats`, `service_atd_crawl`, `requirement_atd_workspaces`
 - Revisions: "(Not built)" off `mechanic_atd_weave`, and off
   `requirement_atd_workspaces` except for the rename (chunk 18).
+  `service_atd_crawl`: `--gaps` lists the STABLE atoms without code, less the
+  types that code never links or that the settings exclude, business atoms when
+  the setting says so, and, when the setting says so, parents of an implemented
+  atom.
 - Done when: a weave in one project leaves the other's git status clean;
   dependents of an absent, an unregistered and an unreadable project are kept and
   named, each with a test; a plain parent is left as written; a second weave

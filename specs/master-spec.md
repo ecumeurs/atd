@@ -497,7 +497,7 @@ team's atd reference and its four atd skills no longer name dropped commands.
    `mattn/go-sqlite3` v1.14.55. It stays because the search index needs it,
    and so does the C compiler to build atd.
 4. The extension's development packages.
-5. Size limits in the gate [Not built]: functions 200 lines, nesting 5 levels,
+5. Size limits in the gate: functions 200 lines, nesting 5 levels,
    files 600 lines. The functions and files already over are on a list that may
    only shrink ([coding-rules.md](coding-rules.md)).
 6. One workspace loader instead of two. The fixes to which files count and to
