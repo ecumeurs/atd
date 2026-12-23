@@ -113,3 +113,11 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
 - **Plan v7** (spec-writer, f2f94d9): the preflight's corrections. `runFullAudit` and
   `coverage.GenerateReport` go with 7b, whose Done when now includes a dead-code run.
   The owner's question is O9 in [open-questions.md](open-questions.md).
+- **Chunk 6** merged (9f668b4). The comparison shows no difference. `go.mod` requires
+  four modules; the baseline lost 18 lines, `imports-allowed.txt` all of chunk 6's.
+  agent-stats: no brief for chunk 6 of v1 (try: agent-stats list --release v1)
+  - For the architect at the gate: `config model set-task-model` rewrites `.atd` from
+    `Config`, so an existing `webui` block, which nothing reads, is dropped then.
+  - For the sync: `mechanic_atd_assemble` and `usage_atd_use_case_cold_start` still name
+    the web UI (chunk 10). The baseline is regenerated once the atoms are retired.
+  - `internal/guards/imports_test.go` still plants an import of `pkg/webui`: harmless.

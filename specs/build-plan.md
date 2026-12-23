@@ -290,7 +290,8 @@ Architecture doc: none
 
 ### Chunk 6 — Remove the web UI
 
-Status: in progress
+Status: merged (w2, 9f668b4)
+Record: 6d66bfc; no difference from the spec or the design.
 Wave: 2
 Owner: builder
 Depends on: 1, 2, 4
@@ -331,7 +332,7 @@ Architecture doc: section 8
 
 ### Chunk 7 — Remove heatmap, roadmap and the MCP server
 
-Status: planned
+Status: in progress (7a)
 Wave: 2
 Owner: builder
 Depends on: 6, G1 (for 7b)
