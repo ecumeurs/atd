@@ -3,13 +3,9 @@ name: CI
 # test_atd_07_26.md §5.2, §6 WP-5: the CI surface for the ATD toolkit.
 #
 # Three jobs on every push/PR:
-#   - verify:       the two-module build+vet+test gate, race-enabled (WP-1's
+#   - verify:       the build+vet+test gate, race-enabled (WP-1's
 #                   `make verify-race`). This is the only definition of
-#                   "green" per atd/Makefile; it always covers BOTH Go
-#                   modules (atd/ and the nested atd/cmd/atd/) — the gap
-#                   that let a five-error compile break in cmd/atd ship
-#                   behind a "verified green" build (test_atd_07_26.md §2,
-#                   incident E5).
+#                   "green" per atd/Makefile.
 #   - dogfood:      runs ATD on ATD's own docs/ corpus (WP-3's `make
 #                   dogfood`): a `check --full` smoke test plus the lint
 #                   ratchet and S6 corpus-parse-audit against the checked-in
@@ -43,7 +39,7 @@ permissions:
 
 jobs:
   verify:
-    name: verify (both modules, -race)
+    name: verify (-race)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -96,12 +92,12 @@ jobs:
           go-version-file: atd/go.mod
 
       # WP-2's Layer-2 suite (fixture corpus + pkg/testutil.Sandbox harness)
-      # lives in the nested module as ordinary *_test.go files under the
+      # lives in cmd/atd/cmd as ordinary *_test.go files under the
       # TestScenario_ / TestGolden_ naming convention, so the `verify` job
       # also runs it; this job runs it in isolation with -v so a scenario
       # failure is immediately legible as a Layer-2 regression, per WP-5.
       - name: Layer-2 scenario + golden suite
-        run: cd atd/cmd/atd && go test -v -run 'TestScenario_|TestGolden_' ./cmd/...
+        run: cd atd && go test -v -run 'TestScenario_|TestGolden_' ./cmd/atd/cmd/...
 
       - name: W-1 tripwire
         run: test -z "$(git status --porcelain)" || (git status --porcelain; git diff; exit 1)

@@ -4,13 +4,12 @@
 // ratcheting the result against a checked-in baseline, so pre-existing
 // authoring debt never fails the gate but any newly introduced finding does.
 //
-// This package is imported from `dogfood`-build-tagged tests in BOTH Go
-// modules (atd-tools' pkg/atom and the nested cmd/atd's cmd package), which
-// is why the repo-root/docs-dir discovery below anchors itself to this
-// source file's own fixed location (via runtime.Caller) rather than to the
-// process's cwd or either module's go.mod: a `go test` binary's cwd is its
-// package directory, which differs between the two callers, but this file's
-// path relative to the repo root never does.
+// This package is imported from `dogfood`-build-tagged tests in two packages
+// (pkg/atom and cmd/atd/cmd), which is why the repo-root/docs-dir discovery
+// below anchors itself to this source file's own fixed location (via
+// runtime.Caller) rather than to the process's cwd: a `go test` binary's cwd
+// is its package directory, which differs between the two callers, but this
+// file's path relative to the repo root never does.
 package dogfood
 
 import (
