@@ -144,7 +144,8 @@ Architecture doc: section 2
 
 ### Chunk 2 — The comparison with today's atd
 
-Status: in progress
+Status: merged (w1, 2f8b5b3)
+Record: b1a75c4, 3ca1ddd. As planned; `__pycache__/` added to `.gitignore`.
 Wave: 1
 Owner: builder
 Depends on: G0
@@ -178,7 +179,7 @@ Architecture doc: none
 
 ### Chunk 3 — Guards for the coding rules
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: 1

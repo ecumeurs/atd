@@ -31,3 +31,13 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
     `x/crypto` 0.48.0 and `x/net` 0.51.0 (GO-2026-5026 is critical).
   - For the gate: `verify-race`; `.tech`; `compile_tools.sh` not run, since it
     installs over the PATH's atd.
+- **Chunk 2** merged (260b6a8, then 2f8b5b3). No difference on the eight projects,
+  HEAD against itself and against fe265ae. Planted changes (a count, a status, a
+  written file, the hook's link check) each reported.
+  - Run it from the root of the checkout under test, with the projects' paths:
+    `python3 atd/scripts/compare.py --base <commit> <project>...`. 33 to 46 s, about
+    2 min with a cold Go cache. Exit 0 same, 1 different, 2 could not compare.
+  - It doesn't see: the order of the fields `update` adds, what the hook does with
+    staged atoms (only its text), uncommitted work in the projects.
+  - For the gate: the plants were run before the last two edits of the script; plant
+    one again.
