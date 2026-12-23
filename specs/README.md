@@ -33,4 +33,5 @@ Status: current, 2026-12-23
   results it gets alone and doesn't count in the one around it; a redundant type
   prefix makes an ID unknown; a reference to an absent project isn't checked;
   `lint` refuses an id that isn't its file's name; one workspace loader.
-- Open questions: none. The intent records are written. Next: wave 2.
+- Open questions: one, O9, a STABLE atom that misnames a field `trace` prints. It
+  blocks nothing. The intent records are written. Wave 2 is in progress.
