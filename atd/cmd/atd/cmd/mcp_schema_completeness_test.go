@@ -29,7 +29,6 @@ var registeredParamsByTool = map[string][]string{
 	"atd_crawl":           {"src", "docs", "gaps", "workspace"},
 	"atd_weave":           {},
 	"atd_update":          {"file", "filter", "set", "intent", "logic", "interface", "expectation", "spec_link", "spec_link_file", "force"},
-	"atd_roadmap":         {"dir", "out"},
 	"atd_stats":           {"src", "docs", "workspace"},
 	"atd_check":           {"base", "target", "full", "file", "semantic"},
 	"atd_assemble":        {"starts", "intent", "length", "structured", "json", "only_parents", "only_dependents"},
@@ -46,9 +45,6 @@ var registeredParamsByTool = map[string][]string{
 	"atd_workspace_list":  {},
 	"atd_workspace_use":   {"project"},
 	"atd_workspace_stats": {},
-	"atd_heatmap":         {"atom"},
-	"atd_heatmap_code":    {"file"},
-	"atd_heatmap_project": {"layer"},
 }
 
 // TestMCPContract_SchemaCompleteness pins test_atd_07_26.md §3.3 #2: every

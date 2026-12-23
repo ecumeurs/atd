@@ -77,16 +77,6 @@ var paramCases = []paramCase{
 		},
 	},
 	{
-		tool:  "atd_heatmap_project",
-		param: "layer",
-		without: func(sb *testutil.SB) map[string]any {
-			return map[string]any{}
-		},
-		with: func(sb *testutil.SB) map[string]any {
-			return map[string]any{"layer": "dependency"}
-		},
-	},
-	{
 		tool:  "atd_config",
 		param: "list",
 		without: func(sb *testutil.SB) map[string]any {

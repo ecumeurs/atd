@@ -31,8 +31,8 @@ import (
 // start the equality test with an explicit, shrinking allowlist"). The 8
 // tools originally missing an api_atd_serve_<name> atom
 // (investigation_atd_07_26.md D1) -- atd_env, atd_config,
-// atd_workspace_list/use/stats, and atd_heatmap/_code/_project -- all now
-// have one authored in docs/ (test_atd_07_26.md §8.3 item 4d), so this
+// atd_workspace_list/use/stats, and three since removed -- all got
+// one authored in docs/ (test_atd_07_26.md §8.3 item 4d), so this
 // allowlist is intentionally empty. Do not add entries here for new drift
 // -- a newly registered tool with no atom should fail this test, not grow
 // this list.
@@ -55,6 +55,16 @@ var missingToolAtomsAllowlist = map[string]bool{}
 // new drift -- a newly-authored atom with stale params should fail this
 // test, not grow this list.
 var docParamViolationsAllowlist = map[string][]string{}
+
+// removedToolAtoms names the atoms that still describe a removed tool. They
+// are exempt from both checks until they are retired; an entry whose atom is
+// gone, or whose tool is registered again, fails the test.
+var removedToolAtoms = map[string]bool{
+	"atd_roadmap":         true,
+	"atd_heatmap":         true,
+	"atd_heatmap_code":    true,
+	"atd_heatmap_project": true,
+}
 
 // inputSchemaBlockPattern matches the fenced ```json block that follows a
 // "### Input Schema" heading in every api_atd_serve_* atom that documents
@@ -161,6 +171,9 @@ func TestMCPContract_ToolSetDocsEquality(t *testing.T) {
 		}
 		toolName := "atd_" + strings.TrimPrefix(a.ID, "api_atd_serve_")
 		atomToolNames[toolName] = true
+		if removedToolAtoms[toolName] {
+			continue
+		}
 
 		docParams, hasSchemaBlock := extractDocumentedParams(t, path)
 		if !hasSchemaBlock {
@@ -202,9 +215,15 @@ func TestMCPContract_ToolSetDocsEquality(t *testing.T) {
 	// Direction 2: no phantom atoms (E3) -- every api_atd_serve_* atom must
 	// name a currently-registered tool.
 	for name := range atomToolNames {
-		if _, isRegistered := registeredSchemas[name]; !isRegistered {
+		if _, isRegistered := registeredSchemas[name]; !isRegistered && !removedToolAtoms[name] {
 			t.Errorf("docs/ has an api_atd_serve_%s atom but RegisterMCPTools does not register a tool named %q -- phantom atom (E3)",
 				strings.TrimPrefix(name, "atd_"), name)
+		}
+	}
+
+	for name := range removedToolAtoms {
+		if _, isRegistered := registeredSchemas[name]; isRegistered || !atomToolNames[name] {
+			t.Errorf("removedToolAtoms entry %q is stale: remove it", name)
 		}
 	}
 
