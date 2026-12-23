@@ -134,3 +134,9 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
     tests now.
   - For the sync: `mechanic_index_chunking` and `mechanic_index_schema` point at
     `runIndex()`, which is gone; `service_atd_audit` keeps an "MCP Tool" line until chunk 10.
+- **Chunk 8** merged (c9d72e6). The installed atd wasn't touched (same checksum).
+  1 agents, 12 tool calls, 401k tokens in / 14k out, max context 50k, $0.29 at API prices
+  - Installing the same build twice leaves `atd.previous` alone, so the real previous
+    version isn't lost.
+  - CI doesn't run `tests/install_test.sh`; it needs Linux.
+  - Checkouts where the old script ran keep ignored copies of the deleted files.

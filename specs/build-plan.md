@@ -395,7 +395,8 @@ Architecture doc: section 8
 
 ### Chunk 8 — Remove the shipped skills, the harness and the broken scripts
 
-Status: in progress
+Status: merged (w2, c9d72e6)
+Record: 54a5060; no difference from the spec or the design.
 Wave: 2
 Owner: builder
 Depends on: G0
