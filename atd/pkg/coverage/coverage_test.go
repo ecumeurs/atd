@@ -151,15 +151,15 @@ func TestDiffChangedFilesRebasesOntoProjectRoot(t *testing.T) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// WP-7 unit back-fill (test_atd_07_26.md §3.1 item 2 / §6 WP-7): GenerateReport
+// WP-7 unit back-fill (test_atd_07_26.md §3.1 item 2 / §6 WP-7): Run
 // per mode (atom/file/full/diff) against testutil.Sandbox's fixture_project,
 // the file-mode dedup case, and the id-canonicalization path. These sit
 // below cmd/atd/cmd/scenario_test.go's S1/S2 (which drive the identical
-// behavior through the CLI-facing runCoverageCheck entry point): these call
-// coverage.GenerateReport directly. Since this file lives in package
+// behavior through the `check` command): these call
+// coverage.Run directly. Since this file lives in package
 // coverage (not coverage_test), reportRows below parses the same tabular
 // text format scenario_test.go's checkRow/parseCheckReport parses — the
-// text IS the contract every caller (CLI, MCP) actually gets back.
+// text IS the contract every caller actually gets back.
 // ─────────────────────────────────────────────────────────────────────────
 
 // reportRow is a parsed row of formatCheckReport's table, mirroring
@@ -204,10 +204,10 @@ func parseReportRows(t *testing.T, text string) []reportRow {
 	return rows
 }
 
-// TestGenerateReport_AtomMode exercises the `--atom` mode against three of
+// TestRun_AtomMode exercises the `--atom` mode against three of
 // fixture_project's pinned coverage states: fully covered (impl+test),
 // implemented-but-untested, and not-implemented-at-all.
-func TestGenerateReport_AtomMode(t *testing.T) {
+func TestRun_AtomMode(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
@@ -228,14 +228,14 @@ func TestGenerateReport_AtomMode(t *testing.T) {
 		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			res := sb.Run(func() (string, error) {
-				report, err := GenerateReport("atom", tt.atomID, "", sb.DocsDir, false, false, nil)
+				report, err := Run(Options{AtomID: tt.atomID, DocsDir: sb.DocsDir})
 				if err != nil {
 					return "", err
 				}
 				return report.Text, nil
 			})
 			if res.Err != nil {
-				t.Fatalf("GenerateReport(atom=%s): %v", tt.atomID, res.Err)
+				t.Fatalf("Run(atom=%s): %v", tt.atomID, res.Err)
 			}
 			if !strings.Contains(res.Output, "mode: atom") {
 				t.Errorf("expected mode: atom in header, got:\n%s", res.Output)
@@ -261,17 +261,17 @@ func TestGenerateReport_AtomMode(t *testing.T) {
 	}
 }
 
-// TestGenerateReport_AtomMode_NonsenseID pins the E1 "resolve or shout"
-// contract at the GenerateReport (not just cmd's runCoverageCheck) level: an
+// TestRun_AtomMode_NonsenseID pins the E1 "resolve or shout"
+// contract at the Run (not just the `check` command) level: an
 // id that resolves to nothing must error loudly, naming the offending id,
 // rather than silently returning an empty report.
-func TestGenerateReport_AtomMode_NonsenseID(t *testing.T) {
+func TestRun_AtomMode_NonsenseID(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	const nonsense = "api_zzfix_does_not_exist_at_all"
 	res := sb.Run(func() (string, error) {
-		report, err := GenerateReport("atom", nonsense, "", sb.DocsDir, false, false, nil)
+		report, err := Run(Options{AtomID: nonsense, DocsDir: sb.DocsDir})
 		if err != nil {
 			return "", err
 		}
@@ -285,23 +285,23 @@ func TestGenerateReport_AtomMode_NonsenseID(t *testing.T) {
 	}
 }
 
-// TestGenerateReport_FileModeDedup pins scenario S2 (test_atd_07_26.md §4) at
+// TestRun_FileModeDedup pins scenario S2 (test_atd_07_26.md §4) at
 // the unit level: src/beta.go tags api_zzfix_beta via two separate
 // @spec-link sites (Beta and BetaHelper), and `check --file` must list it
 // exactly once, not twice, while still counting both impl links.
-func TestGenerateReport_FileModeDedup(t *testing.T) {
+func TestRun_FileModeDedup(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	res := sb.Run(func() (string, error) {
-		report, err := GenerateReport("file", "", "src/beta.go", sb.DocsDir, false, false, nil)
+		report, err := Run(Options{File: "src/beta.go", DocsDir: sb.DocsDir})
 		if err != nil {
 			return "", err
 		}
 		return report.Text, nil
 	})
 	if res.Err != nil {
-		t.Fatalf("GenerateReport(file=src/beta.go): %v", res.Err)
+		t.Fatalf("Run(file=src/beta.go): %v", res.Err)
 	}
 	if !strings.Contains(res.Output, "mode: file") {
 		t.Errorf("expected mode: file in header, got:\n%s", res.Output)
@@ -322,29 +322,29 @@ func TestGenerateReport_FileModeDedup(t *testing.T) {
 	}
 }
 
-// TestGenerateReport_FullMode exercises `--full` mode: every atom in the
+// TestRun_FullMode exercises `--full` mode: every atom in the
 // fixture's docs/ must appear exactly once, sorted by atom id, with the
 // expected impl/test counts (this mirrors testdata/golden/check_full.txt's
 // content).
 //
 // Full mode's row order used to come directly from ranging over
 // explorer.Graph.Atoms, a Go map, so row order was not deterministic run to
-// run (test_atd_07_26.md §8.3 #5). GenerateReport now sorts atom ids before
+// run (test_atd_07_26.md §8.3 #5). Run now sorts atom ids before
 // building the report, so rows are asserted in that exact order below --
 // no test-side sort needed.
-func TestGenerateReport_FullMode(t *testing.T) {
+func TestRun_FullMode(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	res := sb.Run(func() (string, error) {
-		report, err := GenerateReport("", "", "", sb.DocsDir, true, false, nil)
+		report, err := Run(Options{DocsDir: sb.DocsDir, Full: true})
 		if err != nil {
 			return "", err
 		}
 		return report.Text, nil
 	})
 	if res.Err != nil {
-		t.Fatalf("GenerateReport(full=true): %v", res.Err)
+		t.Fatalf("Run(full=true): %v", res.Err)
 	}
 	if !strings.Contains(res.Output, "mode: full") {
 		t.Errorf("expected mode: full in header, got:\n%s", res.Output)
@@ -373,7 +373,7 @@ func TestGenerateReport_FullMode(t *testing.T) {
 	}
 }
 
-// TestGenerateReport_FullModeScopedToDocsDir pins the fix for
+// TestRun_FullModeScopedToDocsDir pins the fix for
 // test_atd_07_26.md §8.3 #10: full mode used to walk the entire project
 // root regardless of the configured docs path, so nested test fixtures
 // living elsewhere under the project root (e.g. the real repo's
@@ -381,7 +381,7 @@ func TestGenerateReport_FullMode(t *testing.T) {
 // extra rows. This reproduces that shape by dropping an atom file in a
 // nested docs/ directory outside the sandbox's configured DocsDir, and
 // asserts it does NOT appear in the full-mode report.
-func TestGenerateReport_FullModeScopedToDocsDir(t *testing.T) {
+func TestRun_FullModeScopedToDocsDir(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
@@ -422,14 +422,14 @@ Must never appear in ` + "`check --full`" + `'s report for this sandbox.
 	}
 
 	res := sb.Run(func() (string, error) {
-		report, err := GenerateReport("", "", "", sb.DocsDir, true, false, nil)
+		report, err := Run(Options{DocsDir: sb.DocsDir, Full: true})
 		if err != nil {
 			return "", err
 		}
 		return report.Text, nil
 	})
 	if res.Err != nil {
-		t.Fatalf("GenerateReport(full=true): %v", res.Err)
+		t.Fatalf("Run(full=true): %v", res.Err)
 	}
 
 	rows := parseReportRows(t, res.Output)
@@ -443,27 +443,27 @@ Must never appear in ` + "`check --full`" + `'s report for this sandbox.
 	}
 }
 
-// TestGenerateReport_DiffMode exercises the default (diff) mode against a
+// TestRun_DiffMode exercises the default (diff) mode against a
 // real git repo inside the sandbox (testutil.Git commits the fixture's
 // current state as HEAD): an uncommitted change to a spec-linked source
 // file must surface that atom, an uncommitted change to an atom's own
 // .atom.md must surface that atom's id too (the atomFiles path), and no
 // uncommitted changes at all must say that nothing was checked.
-func TestGenerateReport_DiffMode(t *testing.T) {
+func TestRun_DiffMode(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 	sb.Git(t)
 
 	t.Run("no_changes", func(t *testing.T) {
 		res := sb.Run(func() (string, error) {
-			report, err := GenerateReport("", "", "", sb.DocsDir, false, false, nil)
+			report, err := Run(Options{DocsDir: sb.DocsDir})
 			if err != nil {
 				return "", err
 			}
 			return report.Text, nil
 		})
 		if res.Err != nil {
-			t.Fatalf("GenerateReport(diff, no changes): %v", res.Err)
+			t.Fatalf("Run(diff, no changes): %v", res.Err)
 		}
 		if !strings.Contains(res.Output, "NOTHING CHECKED") || !strings.Contains(res.Output, "0 files") {
 			t.Errorf("expected a clean tree to say nothing was checked and that the scope held 0 files, got:\n%s", res.Output)
@@ -482,14 +482,14 @@ func TestGenerateReport_DiffMode(t *testing.T) {
 		}
 
 		res := sb.Run(func() (string, error) {
-			report, err := GenerateReport("", "", "", sb.DocsDir, false, false, nil)
+			report, err := Run(Options{DocsDir: sb.DocsDir})
 			if err != nil {
 				return "", err
 			}
 			return report.Text, nil
 		})
 		if res.Err != nil {
-			t.Fatalf("GenerateReport(diff, changed gamma.go): %v", res.Err)
+			t.Fatalf("Run(diff, changed gamma.go): %v", res.Err)
 		}
 		if !strings.Contains(res.Output, "mode: diff") {
 			t.Errorf("expected mode: diff in header, got:\n%s", res.Output)
@@ -516,14 +516,14 @@ func TestGenerateReport_DiffMode(t *testing.T) {
 		}
 
 		res := sb.Run(func() (string, error) {
-			report, err := GenerateReport("", "", "", sb.DocsDir, false, false, nil)
+			report, err := Run(Options{DocsDir: sb.DocsDir})
 			if err != nil {
 				return "", err
 			}
 			return report.Text, nil
 		})
 		if res.Err != nil {
-			t.Fatalf("GenerateReport(diff, changed mech_zzfix_orphan.atom.md): %v", res.Err)
+			t.Fatalf("Run(diff, changed mech_zzfix_orphan.atom.md): %v", res.Err)
 		}
 		rows := parseReportRows(t, res.Output)
 		found := false
@@ -538,9 +538,9 @@ func TestGenerateReport_DiffMode(t *testing.T) {
 	})
 }
 
-// TestGenerateReport_IDCanonicalization complements scenario S1
-// (cmd/atd/cmd/scenario_test.go, driven through runCoverageCheck) at the
-// pkg/coverage unit level: calling GenerateReport directly with the
+// TestRun_IDCanonicalization complements scenario S1
+// (cmd/atd/cmd/scenario_test.go, driven through the `check` command) at the
+// pkg/coverage unit level: calling Run directly with the
 // canonical id, the bare id, and a redundant TYPE_-prefixed id must all
 // produce byte-identical reports (Addendum B's workspace-resolver
 // strip-and-retry, generalized from pkg/workspace/resolver_test.go's own
@@ -550,7 +550,7 @@ func TestGenerateReport_DiffMode(t *testing.T) {
 // TestResolveAtom_StandaloneBareIDAndKnownDefect covers the equivalent
 // standalone-project case now that CanonicalAtomID's own strip-and-retry
 // (test_atd_07_26.md §8.3 #1) applies there too.
-func TestGenerateReport_IDCanonicalization(t *testing.T) {
+func TestRun_IDCanonicalization(t *testing.T) {
 	t.Parallel()
 	ws := testutil.Sandbox(t, "fixture_workspace")
 	a := ws.Sub("zzfix_a")
@@ -561,7 +561,7 @@ func TestGenerateReport_IDCanonicalization(t *testing.T) {
 
 	run := func(id string) (string, error) {
 		res := a.Run(func() (string, error) {
-			report, err := GenerateReport("atom", id, "", a.DocsDir, false, false, nil)
+			report, err := Run(Options{AtomID: id, DocsDir: a.DocsDir})
 			if err != nil {
 				return "", err
 			}
@@ -596,8 +596,8 @@ func TestGenerateReport_IDCanonicalization(t *testing.T) {
 	}
 
 	// The nonsense-id half of "resolve or shout" is pinned at the
-	// GenerateReport level too, in the workspace context this time (a
-	// Resolver is active, unlike TestGenerateReport_AtomMode_NonsenseID's
+	// Run level too, in the workspace context this time (a
+	// Resolver is active, unlike TestRun_AtomMode_NonsenseID's
 	// standalone fixture).
 	const nonsense = "req_zzfix_ws_totally_bogus"
 	_, err = run(nonsense)

@@ -86,8 +86,8 @@ func TestMapNewFlagProducesSkeleton(t *testing.T) {
 
 // TestMapResolvesRelativePathAgainstProjectRoot exercises the §8(a) fix:
 // a relative --file must be read relative to config.ProjectRoot(), not the
-// process cwd, so map accepts the same inputs as `atd check --file` under
-// the MCP server (where cwd is often a workspace umbrella root).
+// process cwd, so map accepts the same inputs as `atd check --file` from a
+// workspace umbrella root.
 func TestMapResolvesRelativePathAgainstProjectRoot(t *testing.T) {
 	tmp := t.TempDir()
 	if err := os.WriteFile(filepath.Join(tmp, ".atd"), []byte("{}"), 0644); err != nil {

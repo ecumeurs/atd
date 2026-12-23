@@ -36,15 +36,6 @@ Files unchanged since last indexing are automatically skipped.`,
 	},
 }
 
-// runIndex is the shared entry point for the atd_index MCP handler.
-func runIndex(targetDir, dbPath, mode string) (string, error) {
-	report, err := indexer.Index(targetDir, dbPath, mode)
-	if err != nil {
-		return "", err
-	}
-	return report.Text, nil
-}
-
 func init() {
 	rootCmd.AddCommand(indexCmd)
 	indexCmd.Flags().StringP("dir", "d", ".", "Directory to crawl and index")

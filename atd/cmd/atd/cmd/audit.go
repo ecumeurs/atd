@@ -46,15 +46,10 @@ Audit does not compare an atom against a piece of code. For that, use
 	},
 }
 
-// dispatchAudit is the single place that decides which of pkg/audit's entry
-// points to call based on --atom/--code (CLI) or atom/code (MCP atd_audit):
-// atom set + code empty scopes to that one file (RunScopedAudit); atom set +
-// code set is rejected, since pkg/audit has no atom-vs-code compliance
-// comparison capability -- that's "atd map --atom <atom> --file <code>"
-// (MCP: atd_recon), not audit; neither set sweeps the whole docs directory
-// (RunFullAudit), unchanged from before. Shared by the CLI RunE and the MCP
-// handler so the dispatch logic and the --atom+--code error message only
-// exist once.
+// dispatchAudit decides which of pkg/audit's entry points --atom and --code
+// call for: atom alone scopes to that one file, neither sweeps the whole docs
+// directory, and the two together are rejected, since pkg/audit has no
+// atom-vs-code compliance comparison.
 func dispatchAudit(docsDir string, threshold float64, workspace bool, atomPath, codePath string, concurrency int) (*audit.AuditReport, error) {
 	if atomPath != "" && codePath != "" {
 		return nil, fmt.Errorf("audit does not compare an atom against code; use \"atd map --atom %s --file %s\" for a single-atom-vs-single-file compliance check instead", atomPath, codePath)
@@ -63,15 +58,6 @@ func dispatchAudit(docsDir string, threshold float64, workspace bool, atomPath, 
 		return audit.RunScopedAudit(atomPath, threshold, concurrency)
 	}
 	return audit.RunFullAudit(docsDir, threshold, workspace, concurrency)
-}
-
-// runFullAudit is the shared entry point for the atd_audit MCP handler.
-func runFullAudit(docsDir string, threshold float64, workspace bool, atomPath, codePath string, concurrency int) (string, error) {
-	report, err := dispatchAudit(docsDir, threshold, workspace, atomPath, codePath, concurrency)
-	if err != nil {
-		return "", err
-	}
-	return report.Text, nil
 }
 
 func init() {

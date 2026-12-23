@@ -17,7 +17,7 @@ import (
 // package-level global that tests reload/restore concurrently under
 // t.Parallel() (see pkg/testutil's configMu, which serializes the
 // load-then-invoke critical section for its own Sandbox/Run helpers) and
-// that production code paths (MCP tools, CLI commands) can also
+// that production code paths (CLI commands) can also
 // touch from more than one goroutine. Every exported function that reads or
 // writes ActiveConfig takes this lock for the duration of that access; nothing
 // below calls another locking function while already holding mu, to avoid
@@ -81,10 +81,8 @@ type configAlias Config
 
 // legacyPascalCaseAliases maps the historical, untagged Go field names this
 // struct used to expose to the snake_case tag each now carries. Older .atd
-// files — including every one `atd config model set-task-model`'s
-// write-back path (runConfigUpdate) has ever produced, since it round-trips
-// json.MarshalIndent(ActiveConfig, ...) verbatim — used these PascalCase
-// keys because the fields had no json tag at all, so encoding/json fell
+// files — including any written back by marshalling ActiveConfig verbatim —
+// used these PascalCase keys because the fields had no json tag at all, so encoding/json fell
 // back to matching the literal Go field name. That silently dropped any
 // snake_case key a human wrote by hand for the same field (see
 // atd_known_defects_backlog memory). UnmarshalJSON below accepts both
