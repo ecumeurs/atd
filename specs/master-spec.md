@@ -145,7 +145,8 @@ Writes `.atd`, the docs directory, the pre-commit hook and a starting atom for
 technical debt.
 
 - Refuses when `.atd` exists. `--force` overwrites it. `--upgrade` keeps it
-  and refreshes the hook and the missing atom.
+  and refreshes the hook and the missing atom; the hook is executable
+  afterwards [Not built: an existing file keeps its mode].
 - Without a writable `.git/hooks`, which is the case in a git worktree, it says
   the hook was skipped and still succeeds.
 - A pre-commit hook that atd didn't write is kept in a file beside the new one,

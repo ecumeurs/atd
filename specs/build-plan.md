@@ -1,6 +1,6 @@
 # atd, first version (v1): build plan
 
-Status: v4 (2026-12-23): wave 1's preflight corrections, no change of scope. The
+Status: v5 (2026-12-23): two faults found by chunk 4 placed in chunk 11. The
 architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -228,7 +228,7 @@ Architecture doc: none
   stored example of the `trace` and `crawl` JSON, and of what `update` prints
   after a rename. The scenario tests and the
   `trace`, `map` and update cases that today go through the MCP registry are
-  rewritten on the commands. Out: the four small faults and everything marked
+  rewritten on the commands. Out: the small faults and everything marked
   [Not built], which get their tests where they are built.
   Three sentences in the atoms are known to be wrong, and the tests follow the
   code instead: `service_atd_search` says `-p` for paths only (the code: `-P`);
@@ -521,7 +521,7 @@ Architecture doc: sections 2, 3 ("The model side") and 8
 - Split rule: always split. 10a: the removals. 10b: the search moved to
   `indexer`.
 
-### Chunk 11 — Three small faults
+### Chunk 11 — Five small faults
 
 Status: planned
 Wave: 3
@@ -535,24 +535,33 @@ Architecture doc: none
   names it; it recognises its own older hooks. The starting atom recommends no
   query atd can't answer, and a new `.atd` holds no setting of a removed part.
   `--set` keeps a comma inside brackets, still taking several fields.
-  `query` refuses an unknown field and lists the known ones. The fourth fault,
-  an invalid `.atd`, is in chunk 14.
+  `query` refuses an unknown field and lists the known ones.
+  `links --problems --json` ends with status 2 when it lists a problem, as
+  without `--json`. `init --upgrade` leaves the hook executable, whatever its
+  mode was. One more fault, an invalid `.atd`, is in chunk 14.
 - Changes: `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/update.go`,
-  `atd/cmd/atd/cmd/query.go`, `atd/pkg/exploration/query.go`,
+  `atd/cmd/atd/cmd/query.go`, `atd/cmd/atd/cmd/links.go`,
+  `atd/pkg/exploration/query.go`,
   `atd/pkg/exploration/query_test.go`, `atd/cmd/atd/cmd/update_test.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go`,
   `atd/cmd/atd/cmd/init_command_test.go`,
   `atd/cmd/atd/cmd/init_precommit_hook_test.go`,
   `atd/cmd/atd/cmd/init_generate_timeout_backfill_test.go`
 - Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
+  [checking](master-spec.md#7-checking-and-reading),
   [looking things up](master-spec.md#looking-things-up), items 17
 - Atoms: `service_atd_init`, `service_atd_update`, `service_atd_query`,
-  `req_tech_debt_backlog`
+  `service_atd_links`, `req_tech_debt_backlog`
 - Revisions: `service_atd_init`, `service_atd_update`, `service_atd_query`: the
-  new behaviour, marks off. `req_tech_debt_backlog`: the query it recommends.
+  new behaviour, marks off; `service_atd_init` also says that the hook is
+  executable after `--upgrade`. `req_tech_debt_backlog`: the query it recommends.
 - Done when: each case of item 17 but the broken `.atd` has a test; a second
   `init --upgrade` doesn't save atd's own hook as if it were foreign; a hook saved
   earlier is never overwritten; hooks written by earlier versions of atd are
-  recognised by their header line; a test shows that a new `.atd` has none of the
+  recognised by their header line; a test shows that `init --upgrade` makes a
+  non-executable hook executable; `TestLinksProblemListing` asserts status 2 for
+  `--problems --json`, with the same JSON as before, and the comparison may show
+  that status change; a test shows that a new `.atd` has none of the
   keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`.
 - Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
   keys passes only once 10 and 11 are both merged: it is the one failure allowed
