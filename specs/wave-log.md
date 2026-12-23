@@ -41,3 +41,12 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
     staged atoms (only its text), uncommitted work in the projects.
   - For the gate: the plants were run before the last two edits of the script; plant
     one again.
+- **Chunk 3** merged (edbe06f). Six kinds of planted case fail as they should. The
+  import table was checked against design section 1: the same. 42 forbidden imports
+  today: 20 go with chunk 6, 3 with chunk 7, 19 with chunk 10.
+  - For the architect at the gate: a listed function or file that a chunk moves while
+    it is still over the limit needs a new line, and the lists may only lose lines
+    (chunks 10, 14 and 18 move code). Which wins?
+  - For the sync: `coding-rules.md` gives figures one off for `update.go`, `lex.go`
+    and three functions, and `mcp_tools.go`, `handlers.go`, two functions and four
+    nestings were not in it.

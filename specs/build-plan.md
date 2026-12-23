@@ -179,7 +179,8 @@ Architecture doc: none
 
 ### Chunk 3 — Guards for the coding rules
 
-Status: in progress
+Status: merged (w1, edbe06f)
+Record: 6117796. As designed. 14 lines in the size list, 42 in the import list.
 Wave: 1
 Owner: builder
 Depends on: 1
@@ -210,7 +211,7 @@ Architecture doc: section 2 ("What holds the direction")
 
 ### Chunk 4 — Tests for kept behaviour that has none
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: 1
