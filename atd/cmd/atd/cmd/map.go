@@ -3,7 +3,6 @@ package cmd
 import (
 	"atd-tools/config"
 	"atd-tools/pkg/exploration"
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/pipeline"
 	"atd-tools/pkg/prompt"
@@ -114,7 +113,7 @@ func runMapConfirm(filePath, fileContent, atomID string) (string, error) {
 					OutputSchema: `{"Confidence": int, "Mismatches": [{"aspect": string, "expected": string, "found": string}]}`,
 				},
 			}
-			msg, delegateErr := llmservice.HandleIDEFallback(err, "map --file "+filePath+" --atom "+atomID, tasks, "")
+			msg, delegateErr := handleIDEFallback(err, "map --file "+filePath+" --atom "+atomID, tasks)
 			if delegateErr != nil {
 				return "", delegateErr
 			}
@@ -158,7 +157,7 @@ func runMapPropose(filePath, fileContent string) (string, error) {
 					OutputSchema: `{"intent": "string"}`,
 				},
 			}
-			msg, delegateErr := llmservice.HandleIDEFallback(err, "map --file "+filePath+" --new", tasks, "")
+			msg, delegateErr := handleIDEFallback(err, "map --file "+filePath+" --new", tasks)
 			if delegateErr != nil {
 				return "", delegateErr
 			}
@@ -278,7 +277,7 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 				OutputSchema: `{"recommendations": ["atom_id"], "rationale": "string"}`,
 			},
 		}
-		msg, delegateErr := llmservice.HandleIDEFallback(ollama.ErrIDEFallback, "map --file "+filePath, tasks, "")
+		msg, delegateErr := handleIDEFallback(ollama.ErrIDEFallback, "map --file "+filePath, tasks)
 		if delegateErr != nil {
 			return "", delegateErr
 		}
@@ -298,7 +297,7 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 					OutputSchema: `{"recommendations": ["atom_id"], "rationale": "string"}`,
 				},
 			}
-			msg, delegateErr := llmservice.HandleIDEFallback(err, "map --file "+filePath, tasks, "")
+			msg, delegateErr := handleIDEFallback(err, "map --file "+filePath, tasks)
 			if delegateErr != nil {
 				return "", delegateErr
 			}

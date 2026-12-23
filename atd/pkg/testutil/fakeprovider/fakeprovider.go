@@ -1,112 +1,26 @@
-// Package fakeprovider is the WP-6 deliverable (test_atd_07_26.md §3.5, §6):
-// a deterministic, no-network stand-in for the LLM boundary so
-// audit/map/recon logic and the webui chat path can be tested
-// without a model, network, or GPU.
+// Package fakeprovider is a deterministic, no-network stand-in for the model
+// boundary, so that the commands calling a model can be tested without one.
 //
-// The product actually has two separate LLM seams, and this package covers
-// both:
-//
-//  1. chat.Provider (pkg/chat/chat.go) — used by pkg/llmservice's webui chat
-//     path. llmservice.Service already has a real injection point for this:
-//     (*Service).AddProvider populates s.providers directly, and
-//     (*Service).getProviders() returns early ("if len(s.providers) > 0")
-//     without touching env vars or config, so a test can do:
-//
-//     svc := llmservice.NewService(cfg)
-//     svc.AddProvider(&fakeprovider.ChatProvider{...})
-//     resp, err := svc.Chat(ctx, req, nil)
-//
-//  2. ollama.Query / ollama.QueryEmbed (pkg/ollama) — the seam actually used
-//     by every CLI/pkg command that talks to an LLM: audit, map,
-//     reconcile, congruence, compare, fix, coverage's semantic
-//     check, exploration's assemble/search, and the indexer. None of these
-//     go through chat.Provider or llmservice at all — they call
-//     ollama.Query(taskType, prompt, format) directly. That function
-//     resolves a provider via ollama.ResolveProvider (config-driven, already
-//     a seam) and then calls the package-level ollama.Generate/ollama.Embed
-//     functions to actually hit the network.
-//
-//     Prior to WP-6, Generate/Embed were plain functions — no seam existed
-//     to fake the actual LLM call, only provider *resolution*
-//     (pkg/ollama/provider_test.go swaps ListModels to fake availability,
-//     but a resolved call still made a real HTTP POST). WP-6's product-side
-//     change (pkg/ollama/client.go) turns Generate and Embed into package
-//     vars, mirroring the ListModels var immediately above them in the same
-//     file — the smallest possible change that makes the real call site
-//     fakeable. InstallOllama below is the seam's test-side counterpart: it
-//     points config.ActiveConfig.LLM at a fake provider that "has" every
-//     model needed for every task type, then swaps ListModels/Generate/Embed
-//     so no HTTP ever leaves the process.
+// Every such command goes through ollama.Query or ollama.QueryEmbed, which
+// resolve a provider from the config and then call the package variables
+// ollama.Generate and ollama.Embed. InstallOllama points
+// config.ActiveConfig.LLM at a fake provider that has every model each task
+// type needs, then swaps ListModels, Generate and Embed so that no HTTP
+// leaves the process.
 package fakeprovider
 
 import (
-	"context"
 	"fmt"
 	"sync"
 	"testing"
 
 	"atd-tools/config"
-	"atd-tools/pkg/chat"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/testutil"
 )
 
 // ─────────────────────────────────────────────────────────────────────────
-// 1. chat.Provider fake — for llmservice.Service.AddProvider injection.
-// ─────────────────────────────────────────────────────────────────────────
-
-// ChatProvider is a canned chat.Provider. Every field is optional: a zero
-// value ChatProvider.Chat returns a canned success response, and
-// ChatProvider.ListModels returns Models (nil is fine — an empty list).
-// Set ChatFunc/ModelsFunc for per-test canned/malformed behavior.
-type ChatProvider struct {
-	NameStr    string
-	ChatFunc   func(ctx context.Context, req chat.ChatRequest) (*chat.ChatResponse, error)
-	ModelsFunc func(ctx context.Context) ([]chat.ModelInfo, error)
-	Models     []chat.ModelInfo
-
-	mu    sync.Mutex
-	Calls []chat.ChatRequest // every request seen, in order — assert prompt assembly against this
-}
-
-// Name implements chat.Provider.
-func (f *ChatProvider) Name() string {
-	if f.NameStr == "" {
-		return "fake"
-	}
-	return f.NameStr
-}
-
-// Chat implements chat.Provider. Records the request (for assertions) before
-// dispatching to ChatFunc, or a default canned response if unset.
-func (f *ChatProvider) Chat(ctx context.Context, req chat.ChatRequest) (*chat.ChatResponse, error) {
-	f.mu.Lock()
-	f.Calls = append(f.Calls, req)
-	f.mu.Unlock()
-
-	if f.ChatFunc != nil {
-		return f.ChatFunc(ctx, req)
-	}
-	return &chat.ChatResponse{Message: "fake response", Proposals: []chat.Proposal{}}, nil
-}
-
-// ListModels implements chat.Provider.
-func (f *ChatProvider) ListModels(ctx context.Context) ([]chat.ModelInfo, error) {
-	if f.ModelsFunc != nil {
-		return f.ModelsFunc(ctx)
-	}
-	return f.Models, nil
-}
-
-// CallCount returns the number of Chat calls seen so far (race-safe).
-func (f *ChatProvider) CallCount() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return len(f.Calls)
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// 2. ollama.Generate/ollama.Embed fake — the seam audit/map/recon/
+// ollama.Generate/ollama.Embed fake — the seam audit/map/recon/
 //    search actually run on. InstallOllama is the one-call setup: it snapshots
 //    and restores config.ActiveConfig (via testutil.SnapshotConfig — the T-1
 //    idiom from incident I-1, test_atd_07_26.md §2.1/§3.6) and restores the

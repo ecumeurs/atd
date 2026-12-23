@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"atd-tools/config"
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/pipeline"
 	"atd-tools/pkg/prompt"
@@ -228,7 +227,7 @@ docs path.`,
 						OutputSchema: "markdown table",
 					},
 				}
-				msg, delegateErr := llmservice.HandleIDEFallback(err, "congruence --target "+targetAtom, tasks, "")
+				msg, delegateErr := handleIDEFallback(err, "congruence --target "+targetAtom, tasks)
 				if delegateErr != nil {
 					return delegateErr
 				}

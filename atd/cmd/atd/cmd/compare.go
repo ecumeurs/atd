@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"atd-tools/pkg/atom"
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/prompt"
 	"github.com/spf13/cobra"
@@ -88,7 +87,7 @@ func runCompare(aPath, bPath, outPath string) error {
 	resp, err := ollama.Query("text_generation", requestPrompt, prompt.CompareFormat())
 	if err != nil {
 		if errors.Is(err, ollama.ErrIDEFallback) {
-			msg, delegateErr := llmservice.HandleSimpleIDEFallback(err, fmt.Sprintf("compare --a %s --b %s", atomA.ID, atomB.ID), requestPrompt, "markdown resolution explanation")
+			msg, delegateErr := handleSimpleIDEFallback(err, fmt.Sprintf("compare --a %s --b %s", atomA.ID, atomB.ID), requestPrompt, "markdown resolution explanation")
 			if delegateErr != nil {
 				return delegateErr
 			}
