@@ -114,12 +114,14 @@ class Side:
             "GIT_COMMITTER_DATE": date,
         }
 
-    def clone(self, project):
-        """Make the HOME, and the clone of the project's committed state."""
+    def clone(self, project, commit=None):
+        """Make the HOME, and the clone at a commit (default: the project's HEAD)."""
         for sub in ("cache", "config", "data", "state", "tmp"):
             (self.home / sub).mkdir(parents=True)
         checked(["git", "clone", "-q", "--shared", str(project), str(self.root)],
                 self.home, self.env)
+        if commit:
+            self.git("reset", "-q", "--hard", commit)
         self.head = self.git("rev-parse", "HEAD").strip()
         # atd's own logs carry timestamps: they are not what is compared.
         with open(self.root / ".git" / "info" / "exclude", "a") as exclude:
@@ -454,8 +456,9 @@ def one(label, path, work, old_bin, new_bin, offline):
             raise CannotCompare(f"{path} is not a directory")
         project.old = Side(work / "old", path.name, old_bin, offline)
         project.new = Side(work / "new", path.name, new_bin, offline)
-        for side in (project.old, project.new):
-            side.clone(path)
+        project.old.clone(path)
+        # The same commit, even if another session commits in between.
+        project.new.clone(path, project.old.head)
         compare_project(project)
     except Exception as error:  # anything unexpected is "could not compare"
         project.fail("setup or run", f"{type(error).__name__}: {error}")
