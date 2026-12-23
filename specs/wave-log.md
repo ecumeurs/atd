@@ -61,3 +61,15 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
   - `TestAuditCmd_AtomFlagScopesAudit_Fixed` fails under `-count=3`, before this
     chunk too; it goes with the audit command.
   - For chunk 9: `trace.json` and `update_rename.txt` are its fixtures.
+- **Chunk 5** merged (a64158d). `CLAUDE.md` is 157 lines, `AGENTS.md` links to it.
+  - Not carried from the old file: stop when an atom has no parent ("No Parent, No
+    Code"; still in `ATD.md`), the order of statuses, and the ban on pointing at other
+    documents beyond atoms.
+  - `atd_management_skill/CLAUDE.md` still has a section on two modules.
+- **Plan v5** (0a990d8): the two faults chunk 4 found are in chunk 11.
+- **Gate** (2026-12-23, 12 cores, one after another), all pass: `verify-race` 27 s,
+  `coverage-floors` (exploration 72.6, coverage 78.6, atom 88.1), `dogfood`,
+  `dogfood-quick`, the guards, the script's own tests, and the comparison with fe265ae:
+  0 differences, 8 projects, 264 commands, 42 s. A fault planted in `stats` is
+  reported by the final script. The baseline lost 3 lines: `crawl`, `index` and
+  `init` have tests now.
