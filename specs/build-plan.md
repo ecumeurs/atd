@@ -1,9 +1,9 @@
 # atd, first version (v1): build plan
 
-Status: v3 (2026-12-22): the architect's verdict is STRUCTURE OK; approved by
-the owner, 2026-12-23. Written from the [master spec](master-spec.md) and
-[design.md](design.md), both approved on 2026-12-22, and from the atoms of
-5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
+Status: v4 (2026-12-23): wave 1's preflight corrections, no change of scope. The
+architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+from the [master spec](master-spec.md) and [design.md](design.md), both approved
+on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
 [definition of done](master-spec.md#definition-of-done).
 
@@ -63,7 +63,8 @@ so nothing is installed from it. Stopping after wave 3 would take:
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
 
 ```
-1 -> 3, 4      6 -> 7a -> 7b -> 10a -> 10b -> 12
+1 -> 3 -> 5
+1 -> 4         6 -> 7a -> 7b -> 10a -> 10b -> 12
 1, 2, 4 -> 6                            |
                               10b -> 14 -> 15 -> 16 -> G4 -> 18
 5, 8, 11: no chunk waits on them         |     -> 17         -> 13
@@ -71,7 +72,9 @@ so nothing is installed from it. Stopping after wave 3 would take:
 ```
 
 **Chains inside a wave.** 1 before 3 and 4, 6 before 7, 10 before 12: the second needs
-only that something is gone, so there is no interface to record. 14 before 15,
+only that something is gone, so there is no interface to record. 1, 3, 5 is three
+long where the model allows two: it is safe because chunk 5 only names commands
+this plan already fixes. 14 before 15,
 and 18 before 13: the interface is in atoms already written
 (`module_atd_projects`, `specification_atd_atom_reference`, `module_atd_rename`).
 
@@ -124,7 +127,9 @@ Architecture doc: section 2
 - Changes: `atd/go.mod`, `atd/go.sum`, `atd/cmd/atd/main.go`, `atd/Makefile`,
   `.github/workflows/ci.yml`, `.github/workflows/live.yml`.
 - Deletes: `atd/cmd/atd/go.mod`, `atd/cmd/atd/go.sum`, `atd/go.work`,
-  `atd/go.work.sum`.
+  `atd/go.work.sum`. `.tech` lists the first as a lockfile and cites it for the Go
+  version: `security-advisor`'s post-change check brings `.tech` up to date at
+  wave 1's gate, not this chunk.
 - Interfaces: `make -C atd verify`, `verify-race`, `dogfood`, `dogfood-quick`
   and `coverage-floors` keep their names; the installed hook calls
   `dogfood-quick`.
@@ -221,6 +226,11 @@ Architecture doc: none
   `trace`, `map` and update cases that today go through the MCP registry are
   rewritten on the commands. Out: the four small faults and everything marked
   [Not built], which get their tests where they are built.
+  Three sentences in the atoms are known to be wrong, and the tests follow the
+  code instead: `service_atd_search` says `-p` for paths only (the code: `-P`);
+  `service_atd_index` puts the index in docs as `.atd_index.db` (the code: under
+  `~/.cache/atd/`); `service_atd_trace` says "CUSTOMER layer" (the code:
+  business). Chunks 10 and 6 list the corrections under **Revisions**.
 - Creates: `atd/cmd/atd/cmd/exit_status_test.go`,
   `atd/cmd/atd/cmd/init_command_test.go`,
   `atd/cmd/atd/cmd/listing_commands_test.go`,
@@ -235,7 +245,10 @@ Architecture doc: none
   [checking and reading](master-spec.md#7-checking-and-reading)
 - Atoms: `service_atd_init`, `service_atd_links`, `service_atd_search`,
   `mechanic_search_grep`, `service_atd_index`, `service_atd_crawl`,
-  `service_atd_trace`
+  `service_atd_trace`, `service_atd_update`, `service_atd_check`,
+  `specification_atd_config`, `requirement_atd_workspaces`,
+  `rule_atd_new_link_problems_fail`, `rule_atd_check_empty_scope_is_not_a_pass`,
+  `rule_atd_check_strict_is_opt_in`, `rule_atd_update_passage_must_match_once`
 - Done when: no test of a kept command imports `pkg/mcp`, apart from the MCP
   server's own; each behaviour of the scope has a test that fails when the
   behaviour is broken by hand.
@@ -246,7 +259,7 @@ Architecture doc: none
 Status: planned
 Wave: 1
 Owner: builder
-Depends on: G0
+Depends on: 1, 3
 Architecture capture: none
 Architecture doc: none
 
@@ -294,7 +307,8 @@ Architecture doc: section 8
 - Spec sections: [what atd is not](master-spec.md#11-what-atd-is-not)
 - Design docs: [design.md, section 4](design.md#4-the-order-of-the-cuts), cut 2a
 - Atoms: `module_webui`
-- Revisions: retire the 56 `*webui*` atoms.
+- Revisions: retire the 56 `*webui*` atoms. `service_atd_trace`: "CUSTOMER"
+  becomes "BUSINESS".
 - Done when: no package or command of the web UI is left, nor any tag on its
   atoms; `gin` and `genai` are gone from `atd/go.mod`; an `.atd` holding a
   `webui` block still loads; the comparison is identical.
@@ -483,7 +497,10 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `service_atd_check`, `service_atd_tiered_provider`, `specification_atd_config`,
   `rule_atd_atom_overrides`, `mechanic_index_chunking`,
   `domain_atd_philosophy`, `domain_atd_type_interface`,
-  `domain_atd_type_ops_req`, `domain_atd_usage_protocol`. "(Not built)" comes off
+  `domain_atd_type_ops_req`, `domain_atd_usage_protocol`; among these,
+  `service_atd_search` gets `-P` for paths only, not `-p`, and
+  `service_atd_index` the index's place under `~/.cache/atd/`, not
+  `.atd_index.db` in docs. "(Not built)" comes off
   the first four of the **Atoms** line, `rule_atd_atom_overrides` and
   `rule_atd_formats_stay_valid`.
 - Done when: 10a: none of the dropped commands, options or prompts is left, nor
@@ -711,7 +728,10 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `mechanic_atd_exploration_graph`, `service_atd_links_add`,
   `requirement_atd_workspaces`
 - Revisions: "(Not built)" off the first four; `service_atd_links_add`: a
-  redundant prefix is accepted and the right ID written.
+  redundant prefix is accepted and the right ID written. `contract_atd`,
+  invariant 2: "(Not built for the absent project...)" comes off. The atom is
+  STABLE, so this needs `--force`; approving this plan covers it, since it only
+  removes a mark (Workflow deltas).
 - Done when: the identity test gives the same answers for two projects sharing an
   ID, each alone, registered first, registered last, unregistered and at the
   root; outside the four paths left to chunk 16, no graph has a key made of a
