@@ -94,3 +94,8 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
   4. The merge into `main`.
 - **For the next driver:** wave 2 is chunks 6, 7a, 7b, 8; G1 is cleared. A stale
   `scripts/` path in `module_atd_exploration` can go with chunk 14.
+
+## Wave 2: the edge comes off
+
+Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
+008d9fc. Chunks 6, 7a, 7b, 8, in that order; G1 is cleared.
