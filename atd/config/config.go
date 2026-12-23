@@ -17,7 +17,7 @@ import (
 // package-level global that tests reload/restore concurrently under
 // t.Parallel() (see pkg/testutil's configMu, which serializes the
 // load-then-invoke critical section for its own Sandbox/Run helpers) and
-// that production code paths (webui, MCP tools, CLI commands) can also
+// that production code paths (MCP tools, CLI commands) can also
 // touch from more than one goroutine. Every exported function that reads or
 // writes ActiveConfig takes this lock for the duration of that access; nothing
 // below calls another locking function while already holding mu, to avoid
@@ -57,7 +57,6 @@ type Config struct {
 	Model                   string               `json:"model"` // kept for backward compat
 	Logging                 LoggingConfig        `json:"logging"`
 	LLM                     LLMConfig            `json:"llm"`
-	WebUI                   WebUIConfig          `json:"webui"`
 	Verify                  VerifyConfig         `json:"verify"`
 
 	// Internal tracking
@@ -221,12 +220,6 @@ type VerifyConfig struct {
 	Command        string `json:"command"`         // e.g. "go test -v ./{{.Dir}}"
 	TestPattern    string `json:"test_pattern"`    // e.g. "*_test.go"
 	MaxParallelism int    `json:"max_parallelism"` // number of concurrent checks
-}
-
-type WebUIConfig struct {
-	Host        string `json:"host"`
-	Port        int    `json:"port"`
-	ToolkitPath string `json:"toolkit_path"`
 }
 
 type LogEntry struct {

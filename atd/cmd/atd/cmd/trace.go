@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"atd-tools/pkg/exploration"
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/pipeline"
 	"atd-tools/pkg/prompt"
@@ -117,7 +116,7 @@ func runTrace(targetID, docsDir, srcPath string, summary bool) (string, error) {
 						OutputSchema: `{"summary": "string"}`,
 					},
 				}
-				msg, delegateErr := llmservice.HandleIDEFallback(queryErr, "trace --summary "+targetID, tasks, "")
+				msg, delegateErr := handleIDEFallback(queryErr, "trace --summary "+targetID, tasks)
 				if delegateErr != nil {
 					return "", delegateErr
 				}

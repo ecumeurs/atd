@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/pipeline"
 	"atd-tools/pkg/prompt"
@@ -50,7 +49,7 @@ Returns a JSON mapping of proposed IDs to their relationship with existing atoms
 						OutputSchema: `[{"proposed_id": string, "relationship": "UPDATE|CONFLICT|NEW", "change_context": string}]`,
 					},
 				}
-				msg, delegateErr := llmservice.HandleIDEFallback(err, "reconcile --new "+newPath, tasks, "")
+				msg, delegateErr := handleIDEFallback(err, "reconcile --new "+newPath, tasks)
 				if delegateErr != nil {
 					return delegateErr
 				}

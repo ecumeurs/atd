@@ -10,10 +10,9 @@
 # is gone or within the limit, the test fails until its line is removed.
 
 file cmd/atd/cmd/mcp_tools.go 757
-file config/config.go 753
+file config/config.go 746
 file pkg/atom/update.go 659
 file pkg/links/lex.go 737
-file pkg/webui/handlers.go 611
 
 func cmd/atd/cmd/lint.go runLint 329
 func cmd/atd/cmd/mcp_tools.go RegisterMCPTools 649
