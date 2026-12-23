@@ -1,0 +1,96 @@
+# atd, first version: wave log
+
+What each wave found, ran and cost. The plan is [build-plan.md](build-plan.md).
+
+## Differences accepted so far
+
+What the comparison with fe265ae may show at a wave gate.
+
+- None.
+
+## Wave 1: guards
+
+Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
+`project-catch` at e072051 (not from `main`: the spec tree isn't merged there yet).
+
+- **Approval.** The owner approved the plan, the removal of the `atd serve`
+  entry from OpenCode (done), the update of dev_team's `atd` reference and
+  skills (just before I1), and Vision and Contract as STABLE with two corrections.
+- **Preflight** (documentalist, 0eb60cc): chunks 1 to 5 PROCEED, no capture needed.
+  `contract_atd` and `vision_atd` are STABLE. The Contract says
+  `has_business_origin`, the field's real name.
+- **Plan v4** (spec-writer, 70cfa4d): the preflight's corrections. No scope change.
+- **To tell the owner at wave 4's gate:** chunk 15's sync removes a "(Not built)"
+  mark from the STABLE Contract, with `--force`.
+- **Chunk 1** merged (66d27a3). 523 test results before and after, same names and
+  outcomes; `verify`, `dogfood` and the coverage floors pass. The CI job is now
+  "verify (-race)"; no branch protection names the old one.
+  - For chunk 5: `CLAUDE.md`, `AGENTS.md` and `atd_management_skill/CLAUDE.md`
+    still describe two modules.
+  - For chunk 12: 42 known vulnerabilities in versions already in use, mostly
+    `x/crypto` 0.48.0 and `x/net` 0.51.0 (GO-2026-5026 is critical).
+  - For the gate: `verify-race`; `.tech`; `compile_tools.sh` not run, since it
+    installs over the PATH's atd.
+- **Chunk 2** merged (260b6a8, then 2f8b5b3). No difference on the eight projects,
+  HEAD against itself and against fe265ae. Planted changes (a count, a status, a
+  written file, the hook's link check) each reported.
+  - Run it from the root of the checkout under test, with the projects' paths:
+    `python3 atd/scripts/compare.py --base <commit> <project>...`. 33 to 46 s, about
+    2 min with a cold Go cache. Exit 0 same, 1 different, 2 could not compare.
+  - It doesn't see: the order of the fields `update` adds, what the hook does with
+    staged atoms (only its text), uncommitted work in the projects.
+  - For the gate: the plants were run before the last two edits of the script; plant
+    one again.
+- **Chunk 3** merged (edbe06f). Six kinds of planted case fail as they should. The
+  import table was checked against design section 1: the same. 42 forbidden imports
+  today: 20 go with chunk 6, 3 with chunk 7, 19 with chunk 10.
+  - For the architect at the gate: a listed function or file that a chunk moves while
+    it is still over the limit needs a new line, and the lists may only lose lines
+    (chunks 10, 14 and 18 move code). Which wins?
+  - For the sync: `coding-rules.md` gives figures one off for `update.go`, `lex.go`
+    and three functions, and `mcp_tools.go`, `handlers.go`, two functions and four
+    nestings were not in it.
+- **Chunk 4** merged (618e123). 43 breakages planted one at a time, all caught. The
+  commands' tests take 1.7 to 2.0 s (1.1 s before).
+  - **Fault found:** `atd links --problems --json` exits 0 when there are problems;
+    the spec (section 7) and `service_atd_links` say 2. To place in a later chunk.
+  - **Fault found:** `atd init --upgrade` leaves a non-executable hook
+    non-executable, so git skips it. To place too.
+  - **Seen:** `atd links` takes "no matching @test-link anywhere" in a comment's
+    prose for a tag, and `--problems` doesn't report it.
+  - `TestAuditCmd_AtomFlagScopesAudit_Fixed` fails under `-count=3`, before this
+    chunk too; it goes with the audit command.
+  - For chunk 9: `trace.json` and `update_rename.txt` are its fixtures.
+- **Chunk 5** merged (a64158d). `CLAUDE.md` is 157 lines, `AGENTS.md` links to it.
+  - Not carried from the old file: stop when an atom has no parent ("No Parent, No
+    Code"; still in `ATD.md`), the order of statuses, and the ban on pointing at other
+    documents beyond atoms.
+  - `atd_management_skill/CLAUDE.md` still has a section on two modules.
+- **Plan v5** (0a990d8): the two faults chunk 4 found are in chunk 11.
+- **Gate** (2026-12-23, 12 cores, one after another), all pass: `verify-race` 27 s,
+  `coverage-floors` (exploration 72.6, coverage 78.6, atom 88.1), `dogfood`,
+  `dogfood-quick`, the guards, the script's own tests, and the comparison with fe265ae:
+  0 differences, 8 projects, 264 commands, 42 s. A fault planted in `stats` is
+  reported by the final script. The baseline lost 3 lines: `crawl`, `index` and
+  `init` have tests now.
+- **Structural review** (architect): ON COURSE. The import table matches the design;
+  chunk 14 lacks one row for `testutil`. Counting rule of the size guard: kept as built.
+- **Documentation sync** (documentalist, e84f372): `module_atd_cli` only. Older drift
+  given to chunks 6, 10, 11 and 16.
+- **Dependencies** (security-advisor, bdd1f15): CLEAR, no version moved. 113 findings at
+  medium or above from before: 42 in Go modules, all gone with chunk 6; Go's standard
+  library and SQLite move with chunk 12; the extension's 19, development only, are for
+  chunk 9. GO-2026-5026 isn't reachable. Until then, `atd webui` and `atd serve --http`
+  listen on every interface with an old Go: not on an untrusted network.
+- **Plan v6** (d806dcd): the reviews' corrections. A third fault, the tag read in a
+  comment's prose, is in chunk 11.
+- **The owner decided** (2026-12-23), applied in the plan, `CLAUDE.md` and
+  `size-list.txt`:
+  1. In the size list, a function's line follows it when it is moved or renamed, at a
+     figure no higher (chunks 15 and 18).
+  2. `atom.Parse` stays at nesting 6 in this version.
+  3. `CLAUDE.md`: stop and propose a missing parent atom before coding; a comment
+     points at no other document, a design note may.
+  4. The merge into `main`.
+- **For the next driver:** wave 2 is chunks 6, 7a, 7b, 8; G1 is cleared. A stale
+  `scripts/` path in `module_atd_exploration` can go with chunk 14.

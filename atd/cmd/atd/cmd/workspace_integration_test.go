@@ -1,90 +1,73 @@
 package cmd
 
 import (
-	"atd-tools/config"
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"testing"
+
+	"atd-tools/config"
 )
 
-func TestWorkspaceCommandsIntegration(t *testing.T) {
-	tmpDir, err := os.MkdirTemp("", "atd-ws-integration-*")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer os.RemoveAll(tmpDir)
-
-	saved := config.Snapshot()
-	oldCwd, _ := os.Getwd()
-	os.Chdir(tmpDir)
-	// rootCmd.Execute() binds --project to the package-level Project var,
-	// which (like config.ActiveConfig) is not reset between Execute() calls.
-	// Under `go test -count=N`, a stale "proj-1" from a prior run of this
-	// same test would make the fresh 'workspace init' below fail with "no
-	// workspace active" via PersistentPreRunE -> config.SetProject. Save and
-	// reset it alongside the config snapshot so this test is repeatable in
-	// isolation, same rationale as the config restore above.
-	savedProject := Project
-	Project = ""
-	defer func() {
-		os.Chdir(oldCwd)
-		config.Restore(saved)
-		Project = savedProject
-	}()
-
-	// 1. Test 'workspace init'
-	rootCmd.SetArgs([]string{"workspace", "init", "--name", "my-test-ws"})
-	if err := rootCmd.Execute(); err != nil {
-		t.Fatalf("workspace init failed: %v", err)
-	}
-
-	if _, err := os.Stat(".atd.workspace"); os.IsNotExist(err) {
-		t.Fatal(".atd.workspace was not created")
-	}
-
-	data, _ := os.ReadFile(".atd.workspace")
+func workspaceFile(t *testing.T, root string) config.WorkspaceConfig {
+	t.Helper()
 	var ws config.WorkspaceConfig
-	json.Unmarshal(data, &ws)
-	if ws.WorkspaceName != "my-test-ws" {
-		t.Errorf("Expected name 'my-test-ws', got '%s'", ws.WorkspaceName)
+	if err := json.Unmarshal([]byte(readTestFile(t, filepath.Join(root, ".atd.workspace"))), &ws); err != nil {
+		t.Fatalf(".atd.workspace is not JSON: %v", err)
+	}
+	return ws
+}
+
+func TestWorkspaceCommandsIntegration(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+
+	wantExit(t, atdCmd(t, root, "workspace", "init", "--name", "my-test-ws"), 0, "my-test-ws")
+	if ws := workspaceFile(t, root); ws.WorkspaceName != "my-test-ws" || len(ws.Projects) != 0 {
+		t.Errorf("new workspace = %+v", ws)
 	}
 
-	// 2. Test 'workspace add'
-	projDir := filepath.Join(tmpDir, "proj-1")
-	os.MkdirAll(projDir, 0755)
-
-	rootCmd.SetArgs([]string{"workspace", "add", "--name", "proj-1", "--path", "./proj-1"})
-	if err := rootCmd.Execute(); err != nil {
-		t.Fatalf("workspace add failed: %v", err)
+	writeTestFile(t, root, "proj-1/.atd", `{"docs_path":"custom-docs/"}`)
+	writeTestFile(t, root, "proj-1/custom-docs/mech_one.atom.md",
+		"---\nid: mech_one\ntype: MECHANIC\nstatus: DRAFT\nlayer: IMPLEMENTATION\n---\n## INTENT\nOne.\n")
+	wantExit(t, atdCmd(t, root, "workspace", "add", "--name", "proj-1", "--path", "./proj-1"), 0, "proj-1")
+	ws := workspaceFile(t, root)
+	if len(ws.Projects) != 1 || ws.Projects[0].Name != "proj-1" || ws.Projects[0].Path != "./proj-1" {
+		t.Errorf("projects = %+v", ws.Projects)
 	}
 
-	data, _ = os.ReadFile(".atd.workspace")
-	json.Unmarshal(data, &ws)
-	if len(ws.Projects) != 1 || ws.Projects[0].Name != "proj-1" {
-		t.Errorf("Project was not added correctly")
+	wantExit(t, atdCmd(t, root, "workspace", "add", "--name", "proj-1", "--path", "./other"), 1, "already exists")
+	wantExit(t, atdCmd(t, root, "workspace", "add", "--name", "proj-2"), 1, "required")
+	if got := workspaceFile(t, root); len(got.Projects) != 1 || got.Projects[0].Path != "./proj-1" {
+		t.Errorf("a refused add changed the workspace: %+v", got.Projects)
 	}
 
-	// 3. Test 'workspace list'
-	rootCmd.SetArgs([]string{"workspace", "list"})
-	if err := rootCmd.Execute(); err != nil {
-		t.Fatalf("workspace list failed: %v", err)
-	}
+	out := atdOK(t, root, "workspace", "list")
+	wantLine(t, out, "Workspace: my-test-ws")
+	wantLine(t, out, "proj-1: ./proj-1")
+	wantLine(t, atdOK(t, root, "workspace", "list", "--project", "proj-1"), "proj-1", "(active)")
 
-	// 4. Test --project flag integration
-	// Create .atd in proj-1
-	os.WriteFile(filepath.Join(projDir, ".atd"), []byte(`{"docs_path": "custom-docs/"}`), 0644)
+	// --project from the workspace root uses that project's configuration.
+	var cfg struct {
+		DocsPath string `json:"docs_path"`
+	}
+	decodeJSON(t, atdOK(t, root, "config", "list", "--project", "proj-1"), &cfg)
+	if cfg.DocsPath != "custom-docs/" {
+		t.Errorf("docs_path = %q", cfg.DocsPath)
+	}
+	var stats map[string]any
+	decodeJSON(t, atdOK(t, root, "stats", "--project", "proj-1"), &stats)
+	wantLine(t, atdOK(t, root, "query", "-s", "mech_one", "--project", "proj-1"), "mech_one")
 
-	// Run stats with --project from ws root
-	rootCmd.SetArgs([]string{"stats", "--project", "proj-1"})
-	if err := rootCmd.Execute(); err != nil {
-		t.Fatalf("stats --project failed: %v", err)
-	}
-	
-	if config.ActiveConfig.ActiveProject != "proj-1" {
-		t.Errorf("Expected active project 'proj-1', got '%s'", config.ActiveConfig.ActiveProject)
-	}
-	if config.ActiveConfig.DocsPath != "custom-docs/" {
-		t.Errorf("Expected docs path 'custom-docs/', got '%s'", config.ActiveConfig.DocsPath)
+	wantExit(t, atdCmd(t, t.TempDir(), "workspace", "list"), 1, "no workspace")
+}
+
+func TestWorkspaceInitNamesItselfAfterTheDirectory(t *testing.T) {
+	t.Parallel()
+	root := filepath.Join(t.TempDir(), "named-after-me")
+	writeTestFile(t, root, ".keep", "")
+
+	atdOK(t, root, "workspace", "init")
+	if ws := workspaceFile(t, root); ws.WorkspaceName != "named-after-me" {
+		t.Errorf("name = %q", ws.WorkspaceName)
 	}
 }

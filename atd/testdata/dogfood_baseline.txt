@@ -85,10 +85,7 @@ LINT	requirement_webui_token_transparency	Missing mandatory section: ## TECHNICA
 LINT	rule_webui_context_history_management	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	service_atd_audit	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_crawl	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_crawl	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_discover	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_index	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
-LINT	service_atd_init	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_query	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_query	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_roadmap	Missing mandatory section: ## EXPECTATION

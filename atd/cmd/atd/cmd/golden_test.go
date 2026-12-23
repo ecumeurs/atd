@@ -8,6 +8,7 @@ package cmd
 // nondeterminism in the underlying report builders (see comments inline).
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -99,4 +100,54 @@ func TestGolden_Stats(t *testing.T) {
 		t.Fatalf("stats: %v", res.Err)
 	}
 	sb.Golden(t, "stats.json", res.Output)
+}
+
+// TestGolden_TraceJSON is the stored example of what `trace` prints, on an
+// atom with both a parent and a dependent. The VS Code extension's tests read
+// it. `summary` is absent: it belongs to --summary, which is being removed.
+//
+// @test-link [[service_atd_trace]]
+func TestGolden_TraceJSON(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	sb.Golden(t, "trace.json", atdOK(t, sb.Root, "trace", "api_zzfix_beta"))
+}
+
+// TestGolden_CrawlJSON is the stored example of what `crawl` prints. The
+// `heatmap` and `bloating` fields are left out of it: they served the heatmap
+// (removed by chunk 7) and the bloating factor (chunks 10 and 14), and do
+// nothing.
+//
+// @test-link [[service_atd_crawl]]
+func TestGolden_CrawlJSON(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	var graph struct {
+		Atoms map[string]map[string]any `json:"atoms"`
+	}
+	decodeJSON(t, atdOK(t, sb.Root, "crawl"), &graph)
+	for _, a := range graph.Atoms {
+		delete(a, "heatmap")
+		delete(a, "bloating")
+	}
+	out, err := json.MarshalIndent(graph, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb.Golden(t, "crawl.json", string(out)+"\n")
+}
+
+// TestGolden_UpdateRename is the stored example of what `update` prints after
+// a rename. The atom renamed carries no code tag, so the example holds for
+// the tag propagation that is still to be built.
+//
+// @test-link [[service_atd_update]]
+func TestGolden_UpdateRename(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	sb.Golden(t, "update_rename.txt", atdOK(t, sb.Root, "update", "--file", "docs/req_zzfix_alpha.atom.md",
+		"--set", "id=requirement_zzfix_alpha_renamed", "--force"))
 }

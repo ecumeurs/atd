@@ -50,6 +50,8 @@ A member can be named in either spelling when asking for it (`Grid.at` or `Grid:
 
 Files scanned: every file that is not prose, data or binary. Declarations are recognised in Go, TypeScript, JavaScript (with JSX/TSX), Vue, C and C++ (sources and headers), PHP, Python, shell, SQL and CSS, and more loosely in other brace languages (Java, Kotlin, Rust, C#, Swift). A file is a test file by its name: `_test`, `.test.`, `.spec.`, `test_` and, for PHP, C++, Java, Kotlin, C#, Swift and Scala, a name ending in `Test` or `Tests` (`UserTest.php`). YAML, TOML, Dockerfiles, Makefiles, HTML and files of unknown type are treated as files without declarations. Markdown, plain text, JSON, lock files, images and archives, and anything under a dot-directory, `vendor`, `node_modules`, `dist` or `build` are never scanned.
 
+(Not built: the files scanned are those of the project's own file list, which is what git does not ignore, so a tracked file under `build`, `dist` or `vendor` is read.)
+
 ## TECHNICAL INTERFACE
 - **Package:** `pkg/links` — `ScanFile(rel, content, opts)` returns a `FileScan` with `Decls` and `Tags`; each `Tag` has `Kind`, `ID`, `Line`, `Scope`, `How` (`above`, `inside`, `trailing`, `sole-test`), `DeclName`, `Start`, `End`.
 - **Consumers:** the explorer (every command that reports links), `atd links`, `atd check`, `atd lint`.

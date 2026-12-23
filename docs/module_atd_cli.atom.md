@@ -36,6 +36,7 @@ dependents:
   - [[service_atd_roadmap]]
   - [[service_atd_serve]]
   - [[service_atd_stats]]
+  - [[service_atd_trace]]
   - [[service_atd_update]]
   - [[service_atd_update_passages]]
   - [[service_atd_verify]]
@@ -48,12 +49,13 @@ layer: ARCHITECTURE
 # ATD CLI Tool
 
 ## INTENT
-To provide a single unified command-line binary (`atd`) aggregating all ATD management operations — replacing 23 individual Go tools with one cobra-based CLI that reads its configuration from the `.atd` file at project root.
+To provide a single unified command-line binary (`atd`) aggregating all ATD management operations in one cobra-based CLI that reads its configuration from the `.atd` file at project root.
 
 ## THE RULE / LOGIC
-The `atd` binary is the sole entry point for all ATD operations. It discovers the `.atd` config file by walking up from the current working directory, resolves all paths relative to it, and routes LLM requests through the tiered provider chain. Every subcommand follows a consistent pattern: load config → validate flags → execute logic → output result (stdout, file, or pipeline_output for IDE Agent fallback).
+The `atd` binary is the sole entry point for all ATD operations. The commands and the engine they call are one Go module. It discovers the `.atd` config file by walking up from the current working directory, resolves all paths relative to it, and routes LLM requests through the tiered provider chain. Every subcommand follows a consistent pattern: load config → validate flags → execute logic → output result (stdout, file, or pipeline_output for IDE Agent fallback).
 
 ## TECHNICAL INTERFACE (The Bridge)
-- **Binary:** `scripts/cmd/atd/main.go`
+- **Module:** `atd/go.mod`
+- **Binary:** `atd/cmd/atd/main.go`
 - **Config:** `.atd` file at project root
 - **Code Tag:** `@spec-link [[module_atd_cli]]`

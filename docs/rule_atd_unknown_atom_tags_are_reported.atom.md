@@ -21,6 +21,8 @@ Make sure a tag that names an atom that does not exist is caught by the tool and
 - A bracketed tag whose id resolves to no atom (after resolving a `project:id` prefix and renamed-id aliases) is kept and reported with code `unknown-atom`; it is never silently dropped.
 - The report names the file and line and, when an existing id is within a small edit distance, suggests it.
 - `atd lint` fails on every such tag.
+- (Not built) A tag resolves in the project of its own file only, and holds the exact id. A plain id that only another project has, or an id with a redundant type prefix, is unknown, and the message gives the reference to write.
+- (Not built) A `project:id` naming a listed project whose directory is not on this machine is counted as not checked, like one read without a workspace. A project name the workspace does not list is an error.
 - A tag written `project:id` names an atom of another project. When no workspace is loaded there is nothing to check it against: it is counted as not checked, shown as a warning, and is not an error.
 - `atd links --problems` lists them; `atd check` fails when the change under check adds one.
 - `atd links add` and `atd update --spec-link` refuse to write a tag for an id that does not exist.

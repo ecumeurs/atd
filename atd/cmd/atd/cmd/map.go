@@ -19,6 +19,7 @@ import (
 )
 
 // runMap is the core logic for atd map. Routes to confirm, propose, or discover path.
+// @spec-link [[service_atd_map]]
 func runMap(filePath, atomID, docsDir string, isNew bool) (string, error) {
 	if filePath == "" {
 		return "", fmt.Errorf("--file is required")

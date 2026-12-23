@@ -1,0 +1,227 @@
+{
+  "atoms": {
+    "api_zzfix_beta": {
+      "dependents": [
+        "mech_zzfix_gamma"
+      ],
+      "expectation": "`atd check --atom api_zzfix_beta` reports 2 impl links and 1 test link. `atd check --file src/beta.go` lists api_zzfix_beta exactly once, not twice.",
+      "filepath": "<SANDBOX_ROOT>/docs/api_zzfix_beta.atom.md",
+      "has_tests": true,
+      "human_name": "zzfix Beta API",
+      "id": "api_zzfix_beta",
+      "intent": "To be the \"covered atom\" state in this fixture: implemented (two `@spec-link` sites in `src/beta.go`, exercising S2's file-mode dedup) and tested (one `@test-link` in `src/beta_test.go`), and the ARCHITECTURE midpoint of the [[req_zzfix_alpha]] -\u003e api_zzfix_beta -\u003e [[mech_zzfix_gamma]] cross-layer chain.",
+      "interface": "- **Code Tag:** `@spec-link [[api_zzfix_beta]]`\n- **Test Tag:** `@test-link [[api_zzfix_beta]]`\n- Deliberately tagged twice in the same file (`src/beta.go`) so `atd check --file src/beta.go` has a real dedup case to prove (scenario S2).",
+      "layer": "ARCHITECTURE",
+      "linked_codes": [
+        "src/beta.go:3",
+        "src/beta.go:13"
+      ],
+      "logic": "Implements the capability required by [[req_zzfix_alpha]] and delegates its procedural detail to [[mech_zzfix_gamma]].",
+      "metadata": null,
+      "parents": [
+        "req_zzfix_alpha"
+      ],
+      "priority": "3",
+      "status": "STABLE",
+      "tags": [
+        "zzfix"
+      ],
+      "type": "API",
+      "version": "1.0"
+    },
+    "contract_zzfix": {
+      "dependents": null,
+      "expectation": "`atd lint` against this fixture's docs/ reports exactly one CONTRACT and one VISION atom, with zero governance errors.",
+      "filepath": "<SANDBOX_ROOT>/docs/contract_zzfix.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Fixture Contract",
+      "id": "contract_zzfix",
+      "intent": "To pin the one mandatory invariant this fixture corpus exists to exercise: exactly one CONTRACT and one VISION atom per project, so `atd lint`'s governance checks have a real, always-clean baseline to regress against.",
+      "interface": "- **Enforcement:** `atd lint`'s project-governance check (exactly-one CONTRACT/VISION).",
+      "layer": "BUSINESS",
+      "linked_codes": null,
+      "logic": "1. Exactly one CONTRACT atom and one VISION atom exist in this fixture project.\n2. Every atom's `type` and `layer` come from the canonical sets ATD.md documents.\n3. Every `parents:`/`dependents:` reference resolves to an existing atom in this fixture.",
+      "metadata": null,
+      "parents": null,
+      "priority": "CORE",
+      "status": "STABLE",
+      "tags": [
+        "zzfix",
+        "governance"
+      ],
+      "type": "CONTRACT",
+      "version": "1.0"
+    },
+    "mech_zzfix_gamma": {
+      "dependents": null,
+      "expectation": "`atd check --atom mech_zzfix_gamma` reports 1 impl link and 1 test link. Parsing this file must yield a non-empty `Interface` field containing all three subsection headings above, not just \"Description\".",
+      "filepath": "<SANDBOX_ROOT>/docs/mech_zzfix_gamma.atom.md",
+      "has_tests": true,
+      "human_name": "zzfix Gamma Mechanic",
+      "id": "mech_zzfix_gamma",
+      "intent": "To be the IMPLEMENTATION leaf of this fixture's cross-layer chain (BUSINESS requirement -\u003e [[api_zzfix_beta]] -\u003e mech_zzfix_gamma), and the atom whose docs use `###` subheadings inside an H2 section — the exact shape that once made `atom.Parse` silently swallow content past the first subheading.",
+      "interface": "### Description\nThis subsection, and the ones below it, are H3 (`###`) headings living inside the single H2 `## TECHNICAL INTERFACE` section. `atom.Parse` must retain all of their text as part of `Interface` — none of it belongs to a later top-level section.\n\n### Input Schema\nNot applicable — this is a fixture atom, not a real MCP tool schema. This subsection exists purely to prove the parser doesn't stop reading at the first `###`.\n\n### Code Tag\n`@spec-link [[mech_zzfix_gamma]]`, `@test-link [[mech_zzfix_gamma]]`",
+      "layer": "IMPLEMENTATION",
+      "linked_codes": [
+        "src/gamma.go:3"
+      ],
+      "logic": "Implements the procedural detail [[api_zzfix_beta]] delegates to it.",
+      "metadata": null,
+      "parents": [
+        "api_zzfix_beta"
+      ],
+      "priority": "3",
+      "status": "STABLE",
+      "tags": [
+        "zzfix"
+      ],
+      "type": "MECHANIC",
+      "version": "1.0"
+    },
+    "mech_zzfix_orphan": {
+      "dependents": null,
+      "expectation": "`atd crawl --gaps` reports mech_zzfix_orphan in `orphaned_stable_atoms`, and no other atom in this fixture appears there.",
+      "filepath": "<SANDBOX_ROOT>/docs/mech_zzfix_orphan.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Orphan Mechanic",
+      "id": "mech_zzfix_orphan",
+      "intent": "To be the deliberate orphan in this fixture: a STABLE IMPLEMENTATION-layer atom with no dependents and no `@spec-link` anywhere in `src/`, so `atd crawl --gaps` has exactly one atom it must report. Parented only to the [[req_zzfix_tech_debt_backlog]] escape hatch -- required by the repo's own pre-commit structural hook (every ARCHITECTURE/IMPLEMENTATION atom needs *a* parent) -- which does not affect orphan status: `atd crawl --gaps`'s IsOrphan looks at `Implementations` and dependents, never at `parents` (pkg/exploration/orphan.go).",
+      "interface": "- **Code Tag:** `@spec-link [[mech_zzfix_orphan]]` (deliberately NOT applied anywhere in src/ — that is the point of this atom).",
+      "layer": "IMPLEMENTATION",
+      "linked_codes": null,
+      "logic": "This mechanic is documented but was never implemented — it exists only to be caught by orphan detection.",
+      "metadata": null,
+      "parents": [
+        "req_zzfix_tech_debt_backlog"
+      ],
+      "priority": "3",
+      "status": "STABLE",
+      "tags": [
+        "zzfix"
+      ],
+      "type": "MECHANIC",
+      "version": "1.0"
+    },
+    "req_zzfix_alpha": {
+      "dependents": [
+        "api_zzfix_beta",
+        "rule_zzfix_untested"
+      ],
+      "expectation": "`atd trace req_zzfix_alpha` reports two dependents ([[api_zzfix_beta]], [[rule_zzfix_untested]]) and `has_business_origin: true`.",
+      "filepath": "<SANDBOX_ROOT>/docs/req_zzfix_alpha.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Alpha Requirement",
+      "id": "req_zzfix_alpha",
+      "intent": "To anchor the top of this fixture's cross-layer chain: a BUSINESS-layer requirement with an ARCHITECTURE child ([[api_zzfix_beta]]) and its own directly-linked RULE ([[rule_zzfix_untested]]), so scenario tests have a real ancestry to walk.",
+      "interface": "- **Code Tag:** `@spec-link [[req_zzfix_alpha]]` (intentionally not applied — BUSINESS-layer atoms link down, not to code directly).",
+      "layer": "BUSINESS",
+      "linked_codes": null,
+      "logic": "The system must expose the zzfix alpha capability described by [[api_zzfix_beta]], subject to the constraint recorded in [[rule_zzfix_untested]].",
+      "metadata": null,
+      "parents": null,
+      "priority": "3",
+      "status": "STABLE",
+      "tags": [
+        "zzfix"
+      ],
+      "type": "REQUIREMENT",
+      "version": "1.0"
+    },
+    "req_zzfix_draft": {
+      "dependents": null,
+      "expectation": "`atd update` against this atom's file succeeds without `--force`, since its status is DRAFT, not STABLE.",
+      "filepath": "<SANDBOX_ROOT>/docs/req_zzfix_draft.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Draft Requirement",
+      "id": "req_zzfix_draft",
+      "intent": "To give scenario S4 a BUSINESS-layer atom that is NOT STABLE, so `atd update` on it can be shown to proceed with no friction — in direct contrast to this fixture's STABLE BUSINESS requirement, which the same guard must refuse without `--force`.",
+      "interface": "- **Code Tag:** `@spec-link [[req_zzfix_draft]]` (intentionally not applied — DRAFT, no implementation expected yet).",
+      "layer": "BUSINESS",
+      "linked_codes": null,
+      "logic": "This requirement is still under discussion and carries no enforceable rule yet.",
+      "metadata": null,
+      "parents": null,
+      "priority": "4",
+      "status": "DRAFT",
+      "tags": [
+        "zzfix"
+      ],
+      "type": "REQUIREMENT",
+      "version": "1.0"
+    },
+    "req_zzfix_tech_debt_backlog": {
+      "dependents": [
+        "mech_zzfix_orphan"
+      ],
+      "expectation": "Exists solely so [[mech_zzfix_orphan]] can declare a non-empty `parents:` list; carries no coverage expectation of its own.",
+      "filepath": "<SANDBOX_ROOT>/docs/req_zzfix_tech_debt_backlog.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Tech Debt Backlog (escape hatch)",
+      "id": "req_zzfix_tech_debt_backlog",
+      "intent": "To be this fixture's own copy of the repo-wide \"escape hatch\" parent the checked-out repo's `.git/hooks/pre-commit` suggests for a deliberately unlinked ARCHITECTURE/IMPLEMENTATION atom (`parents: [[req_tech_debt_backlog]]`) -- [[mech_zzfix_orphan]] needs *a* parent to pass that structural hook, without acquiring real implementation or being excluded from `atd crawl --gaps`'s orphan detection (which looks at `Implementations`/dependents, not `parents`, so this placeholder parent does not change mech_zzfix_orphan's orphan status at all -- see pkg/exploration/orphan.go's IsOrphan).",
+      "interface": "- **Code Tag:** `@spec-link [[req_zzfix_tech_debt_backlog]]` (intentionally not applied -- this is a bookkeeping placeholder, not a real capability).",
+      "layer": "BUSINESS",
+      "linked_codes": null,
+      "logic": "Atoms parented here are acknowledged tech debt: documented but deliberately unimplemented, tracked rather than silently missing a parent.",
+      "metadata": null,
+      "parents": null,
+      "priority": "5",
+      "status": "DRAFT",
+      "tags": [
+        "zzfix",
+        "tech-debt"
+      ],
+      "type": "REQUIREMENT",
+      "version": "1.0"
+    },
+    "rule_zzfix_untested": {
+      "dependents": null,
+      "expectation": "`atd check --atom rule_zzfix_untested` reports 1 impl link and 0 test links (status NO_TESTS).",
+      "filepath": "<SANDBOX_ROOT>/docs/rule_zzfix_untested.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Untested Rule",
+      "id": "rule_zzfix_untested",
+      "intent": "To be the \"implemented but untested\" state in this fixture: a `@spec-link` exists (`src/untested.go`) but no `@test-link` anywhere references it, as required by [[req_zzfix_alpha]]. Also carries a body reference to [[req_zzfix_alpha]] (in addition to this atom's own `parents:` entry above) so scenario S7's rename-propagation test has a genuine second inbound reference to rewrite — one in another atom's frontmatter (the ARCHITECTURE atom's `parents:`), one here in prose.",
+      "interface": "- **Code Tag:** `@spec-link [[rule_zzfix_untested]]` (applied in `src/untested.go`; deliberately no matching `@test-link` anywhere).",
+      "layer": "ARCHITECTURE",
+      "linked_codes": [
+        "src/untested.go:3"
+      ],
+      "logic": "The constraint required by [[req_zzfix_alpha]]: zzfix beta must never run without this rule's precondition holding.",
+      "metadata": null,
+      "parents": [
+        "req_zzfix_alpha"
+      ],
+      "priority": "3",
+      "status": "STABLE",
+      "tags": [
+        "zzfix"
+      ],
+      "type": "RULE",
+      "version": "1.0"
+    },
+    "vision_zzfix": {
+      "dependents": null,
+      "expectation": "`atd lint` against this fixture's docs/ reports exactly one VISION atom, with zero governance errors.",
+      "filepath": "<SANDBOX_ROOT>/docs/vision_zzfix.atom.md",
+      "has_tests": false,
+      "human_name": "zzfix Fixture Vision",
+      "id": "vision_zzfix",
+      "intent": "To state the scope of this fixture project: a small, complete, self-consistent ATD corpus used only by the ATD toolkit's own scenario test suite, never a real product.",
+      "interface": "- **Enforcement:** `atd lint`'s project-governance check (exactly-one CONTRACT/VISION).",
+      "layer": "BUSINESS",
+      "linked_codes": null,
+      "logic": "In scope: exactly the states the scenario harness needs to classify — a covered atom, an atom implemented but untested, an orphan, a cross-layer chain, and an atom whose docs use `###` subheadings inside an H2 section.\n\nOut of scope: anything resembling real UpsilonBattle product functionality. Every id in this corpus carries a `zzfix` marker so repo-wide rename/propagation tooling can never mistake it for real content.",
+      "metadata": null,
+      "parents": null,
+      "priority": "CORE",
+      "status": "STABLE",
+      "tags": [
+        "zzfix",
+        "governance"
+      ],
+      "type": "VISION",
+      "version": "1.0"
+    }
+  }
+}

@@ -3,7 +3,7 @@ id: domain_atd_type_architectural
 human_name: "Architectural Atoms: MODULE, SERVICE, ENTITY"
 type: DOMAIN
 version: 1.0
-status: STABLE
+status: DRAFT
 priority: 5
 tags: [atd, types, architecture]
 parents:
@@ -26,7 +26,7 @@ These types represent the structural backbone of the system:
 
 ### Specificity
 - **Granularity**: Modules can be broader, but Services and Entities should focus on a single responsibility.
-- **Linking**: `@spec-link` for a `MODULE` is usually placed at the package/directory level or in a main entry point. `SERVICE` links go above class/struct definitions. `ENTITY` links go above type/struct definitions.
+- **Linking**: A tag belongs to one declaration and is never file-wide; a `MODULE` tag goes on the declaration that is the module's main entry. `SERVICE` links go above class/struct definitions. `ENTITY` links go above type/struct definitions.
 
 ## TECHNICAL INTERFACE
 - **Type Tag:** `type: MODULE | SERVICE | ENTITY`.

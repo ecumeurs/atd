@@ -21,3 +21,4 @@ atd/cmd/atd/cmd/pipeline_output/
 # Agent worktree infrastructure
 .claude/
 .opencode/skills/
+__pycache__/

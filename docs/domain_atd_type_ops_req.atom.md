@@ -3,7 +3,7 @@ id: domain_atd_type_ops_req
 human_name: "Operations and Requirement Atoms"
 type: DOMAIN
 version: 1.0
-status: STABLE
+status: DRAFT
 priority: 5
 tags: [atd, types, operations, requirements]
 parents:
@@ -27,7 +27,7 @@ These types handle the ecosystem and external constraints:
 - **`SPECIFICATION`**: Detailed technical specs that might group multiple rules into a cohesive document.
 
 ### Specificity
-- **Linking**: `DATA` links go to config files or DB migrations. `BUILD` links go to CI/CD yaml files or scripts. `USAGE` links often appear in READMEs.
+- **Linking**: `DATA` links go to config files or DB migrations. `BUILD` links go to CI/CD yaml files or scripts. Markdown and JSON files are never read for tags. `REQUIREMENT` atoms are linked from end-to-end tests only.
 - **Verification**: `REQUIREMENT` and `SPECIFICATION` are often verified via manual audits or top-level integration tests.
 
 ## TECHNICAL INTERFACE
