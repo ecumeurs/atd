@@ -121,3 +121,8 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   - For the sync: `mechanic_atd_assemble` and `usage_atd_use_case_cold_start` still name
     the web UI (chunk 10). The baseline is regenerated once the atoms are retired.
   - `internal/guards/imports_test.go` still plants an import of `pkg/webui`: harmless.
+- **Chunk 7a** merged (e3ae670). The comparison shows no difference. `mcp_tools.go` went
+  from 757 to 674 lines.
+  1 agents, 16 tool calls, 750k tokens in / 10k out, max context 76k, $0.35 at API prices
+  - `mcp_docs_equality_test.go` exempts four server atoms whose tools are gone; the
+    exemption goes with the file in 7b.
