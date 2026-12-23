@@ -260,7 +260,8 @@ Architecture doc: none
 
 ### Chunk 5 — atd's own project instructions
 
-Status: in progress
+Status: merged (w1, a64158d)
+Record: 8f64186. As planned; 157 lines, `AGENTS.md` links to `CLAUDE.md`.
 Wave: 1
 Owner: builder
 Depends on: 1, 3
