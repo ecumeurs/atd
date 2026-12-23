@@ -1,39 +1,21 @@
 SHELL := /bin/bash
 
-# ATD lives as two separate Go modules:
-#   .          -> module "atd-tools" (pkg/, config/, ...)
-#   ./cmd/atd  -> module "atd"       (the CLI, nested go.mod)
-#
-# `go build ./...` / `go test ./...` run from this directory ONLY cover the
-# first module -- the nested module is invisible to them even though a
-# go.work file exists at this level (verified: `go list ./...` from here
-# lists 17 atd-tools packages and zero atd/cmd/atd packages). That gap is
-# exactly how a five-error compile break in cmd/atd shipped behind a
-# "verified green" build. `verify` is therefore the ONLY definition of
-# "green" for this repo: it always runs both modules, plus the WP-0
-# tripwire that fails the build if a test run left the tree dirty.
+# ATD is one Go module, "atd-tools", rooted here: the engine (pkg/, config/)
+# and the CLI (cmd/atd). `verify` is the definition of "green" for this repo:
+# build, vet and test, plus the WP-0 tripwire that fails the build if a test
+# run left the tree dirty.
 
-ROOT       := $(CURDIR)
-CMD_MODULE := $(CURDIR)/cmd/atd
-MODULES    := $(ROOT) $(CMD_MODULE)
-REPO_ROOT  := $(abspath $(ROOT)/..)
+ROOT      := $(CURDIR)
+REPO_ROOT := $(abspath $(ROOT)/..)
 
 .PHONY: verify verify-race tripwire dogfood dogfood-quick dogfood-update-baseline coverage-floors documentalist-eval
 
 verify:
-	@set -e; \
-	for m in $(MODULES); do \
-		echo "==> [verify] $$m"; \
-		(cd "$$m" && go build ./... && go vet ./... && go test ./...); \
-	done
+	go build ./... && go vet ./... && go test ./...
 	$(MAKE) tripwire
 
 verify-race:
-	@set -e; \
-	for m in $(MODULES); do \
-		echo "==> [verify-race] $$m"; \
-		(cd "$$m" && go build ./... && go vet ./... && go test -race ./...); \
-	done
+	go build ./... && go vet ./... && go test -race ./...
 	$(MAKE) tripwire
 
 # W-1 tripwire (test_atd_07_26.md §3.6): a test run must be a pure function
@@ -56,20 +38,20 @@ dogfood:
 	@set -e; \
 	echo "==> [dogfood] building atd binary"; \
 	mkdir -p $(ROOT)/bin; \
-	(cd $(CMD_MODULE) && go build -o $(ROOT)/bin/atd .); \
+	go build -o $(ROOT)/bin/atd ./cmd/atd; \
 	echo "==> [dogfood] atd check --full smoke test against $(REPO_ROOT)/docs"; \
 	(cd $(REPO_ROOT) && $(ROOT)/bin/atd check --full >/dev/null); \
 	echo "==> [dogfood] lint ratchet (TestDogfoodLintRatchet)"; \
-	(cd $(CMD_MODULE) && go test -tags dogfood ./cmd/... -run TestDogfoodLintRatchet -v); \
+	go test -tags dogfood ./cmd/atd/cmd/... -run TestDogfoodLintRatchet -v; \
 	echo "==> [dogfood] S6 corpus parse audit (TestDogfoodCorpusParseAudit)"; \
-	(cd $(ROOT) && go test -tags dogfood ./pkg/atom/... -run TestDogfoodCorpusParseAudit -v)
+	go test -tags dogfood ./pkg/atom/... -run TestDogfoodCorpusParseAudit -v
 
 # Fast subset for the pre-commit hook: the lint ratchet only -- pure file
 # parsing plus link resolution against the already-loaded config, no binary
 # build, no whole-project `check --full` walk. Keep this fast; it runs on
 # every commit that stages an atom file.
 dogfood-quick:
-	@cd $(CMD_MODULE) && go test -tags dogfood ./cmd/... -run TestDogfoodLintRatchet
+	@go test -tags dogfood ./cmd/atd/cmd/... -run TestDogfoodLintRatchet
 
 # WP-7 coverage floors (test_atd_07_26.md §5.3): per-package floors on the
 # engine packages only -- no blanket threshold (it breeds flag-tests).
@@ -80,7 +62,7 @@ coverage-floors:
 	@set -e; fail=0; \
 	for spec in $(COVERAGE_FLOORS); do \
 		pkg=$${spec%:*}; floor=$${spec#*:}; \
-		pct=$$(cd $(ROOT) && go test -cover ./$$pkg | grep -oE 'coverage: [0-9.]+' | grep -oE '[0-9.]+'); \
+		pct=$$(go test -cover ./$$pkg | grep -oE 'coverage: [0-9.]+' | grep -oE '[0-9.]+'); \
 		if [ -z "$$pct" ]; then echo "FAIL $$pkg: could not measure coverage"; fail=1; \
 		elif awk -v p="$$pct" -v f="$$floor" 'BEGIN{exit !(p+0 >= f+0)}'; then \
 			echo "ok   $$pkg coverage $$pct% >= floor $$floor%"; \
@@ -101,6 +83,6 @@ documentalist-eval:
 dogfood-update-baseline:
 	@set -e; \
 	echo "==> [dogfood] regenerating baseline (lint)"; \
-	(cd $(CMD_MODULE) && ATD_DOGFOOD_UPDATE=1 go test -tags dogfood ./cmd/... -run TestDogfoodLintRatchet -v); \
+	ATD_DOGFOOD_UPDATE=1 go test -tags dogfood ./cmd/atd/cmd/... -run TestDogfoodLintRatchet -v; \
 	echo "==> [dogfood] regenerating baseline (S6 corpus)"; \
-	(cd $(ROOT) && ATD_DOGFOOD_UPDATE=1 go test -tags dogfood ./pkg/atom/... -run TestDogfoodCorpusParseAudit -v)
+	ATD_DOGFOOD_UPDATE=1 go test -tags dogfood ./pkg/atom/... -run TestDogfoodCorpusParseAudit -v
