@@ -16,3 +16,9 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
 - **Approval.** The owner approved the plan, the removal of the `atd serve`
   entry from OpenCode (done), the update of dev_team's `atd` reference and
   skills (just before I1), and Vision and Contract as STABLE with two corrections.
+- **Preflight** (documentalist, 0eb60cc): chunks 1 to 5 PROCEED, no capture needed.
+  `contract_atd` and `vision_atd` are STABLE. The Contract says
+  `has_business_origin`, the field's real name.
+- **Plan v4** (spec-writer, 70cfa4d): the preflight's corrections. No scope change.
+- **To tell the owner at wave 4's gate:** chunk 15's sync removes a "(Not built)"
+  mark from the STABLE Contract, with `--force`.

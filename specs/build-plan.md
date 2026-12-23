@@ -114,7 +114,7 @@ and 18 before 13: the interface is in atoms already written
 
 ### Chunk 1 — One Go module
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: G0
