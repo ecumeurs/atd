@@ -73,3 +73,22 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
   0 differences, 8 projects, 264 commands, 42 s. A fault planted in `stats` is
   reported by the final script. The baseline lost 3 lines: `crawl`, `index` and
   `init` have tests now.
+- **Structural review** (architect): ON COURSE. The import table matches the design;
+  chunk 14 lacks one row for `testutil`. Counting rule of the size guard: kept as built.
+- **Documentation sync** (documentalist, e84f372): `module_atd_cli` only. Older drift
+  given to chunks 6, 10, 11 and 16.
+- **Dependencies** (security-advisor, bdd1f15): CLEAR, no version moved. 113 findings at
+  medium or above from before: 42 in Go modules, all gone with chunk 6; Go's standard
+  library and SQLite move with chunk 12; the extension's 19, development only, are for
+  chunk 9. GO-2026-5026 isn't reachable. Until then, `atd webui` and `atd serve --http`
+  listen on every interface with an old Go: not on an untrusted network.
+- **Waiting on the owner:**
+  1. Size list: may a function's line follow it when a chunk moves or renames it, at a
+     figure no higher (chunks 15 and 18)? The architect recommends yes; it changes the
+     plan's "Shared lists", `CLAUDE.md` and the header of `size-list.txt`.
+  2. Release gate, item 2: `atom.Parse` stays at nesting 6 (limit 5), as no chunk
+     changes it. The architect recommends leaving it.
+  3. The old `CLAUDE.md`'s rules: put back "stop and propose the missing parent before
+     coding" in one line; widen the comment rule to "cites no other document"; drop the
+     rest.
+  4. The merge into `main`.
