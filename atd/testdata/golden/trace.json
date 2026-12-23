@@ -1,0 +1,62 @@
+{
+  "target_id": "api_zzfix_beta",
+  "layer": "ARCHITECTURE",
+  "health_summary": {
+    "ancestry_complete": true,
+    "has_business_origin": true,
+    "implementation_rate": 1,
+    "test_coverage_rate": 1
+  },
+  "metrics": {
+    "total_dependents": 1,
+    "implemented_dependents": 2,
+    "total_code_files": 2,
+    "total_tests": 2
+  },
+  "graph_slice": {
+    "parents": [
+      "req_zzfix_alpha"
+    ],
+    "dependents": [
+      "mech_zzfix_gamma"
+    ],
+    "code_links": [
+      "src/beta.go",
+      "src/gamma.go"
+    ],
+    "test_links": [
+      "src/beta_test.go",
+      "src/gamma_test.go"
+    ]
+  },
+  "context": {
+    "api_zzfix_beta": {
+      "id": "api_zzfix_beta",
+      "human_name": "zzfix Beta API",
+      "type": "API",
+      "layer": "ARCHITECTURE",
+      "intent": "To be the \"covered atom\" state in this fixture: implemented (two `@spec-link` sites in `src/beta.go`, exercising S2's file-mode dedup) and tested (one `@test-link` in `src/beta_test.go`), and the ARCHITECTURE midpoint of the [[req_zzfix_alpha]] -\u003e api_zzfix_beta -\u003e [[mech_zzfix_gamma]] cross-layer chain.",
+      "logic": "Implements the capability required by [[req_zzfix_alpha]] and delegates its procedural detail to [[mech_zzfix_gamma]].",
+      "file_path": "<SANDBOX_ROOT>/docs/api_zzfix_beta.atom.md"
+    },
+    "mech_zzfix_gamma": {
+      "id": "mech_zzfix_gamma",
+      "human_name": "zzfix Gamma Mechanic",
+      "type": "MECHANIC",
+      "layer": "IMPLEMENTATION",
+      "intent": "To be the IMPLEMENTATION leaf of this fixture's cross-layer chain (BUSINESS requirement -\u003e [[api_zzfix_beta]] -\u003e mech_zzfix_gamma), and the atom whose docs use `###` subheadings inside an H2 section — the exact shape that once made `atom.Parse` silently swallow content past the first subheading.",
+      "logic": "Implements the procedural detail [[api_zzfix_beta]] delegates to it.",
+      "file_path": "<SANDBOX_ROOT>/docs/mech_zzfix_gamma.atom.md"
+    },
+    "req_zzfix_alpha": {
+      "id": "req_zzfix_alpha",
+      "human_name": "zzfix Alpha Requirement",
+      "type": "REQUIREMENT",
+      "layer": "BUSINESS",
+      "intent": "To anchor the top of this fixture's cross-layer chain: a BUSINESS-layer requirement with an ARCHITECTURE child ([[api_zzfix_beta]]) and its own directly-linked RULE ([[rule_zzfix_untested]]), so scenario tests have a real ancestry to walk.",
+      "logic": "The system must expose the zzfix alpha capability described by [[api_zzfix_beta]], subject to the constraint recorded in [[rule_zzfix_untested]].",
+      "file_path": "<SANDBOX_ROOT>/docs/req_zzfix_alpha.atom.md"
+    }
+  },
+  "warnings": []
+}

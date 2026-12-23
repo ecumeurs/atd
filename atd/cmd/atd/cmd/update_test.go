@@ -3,10 +3,12 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"atd-tools/pkg/atom"
+	"atd-tools/pkg/testutil"
 )
 
 func TestUpdateNewFile(t *testing.T) {
@@ -109,4 +111,48 @@ func TestUpdateLinks(t *testing.T) {
 	if strings.Contains(string(updatedRef), "[[module_my_new_module]]") {
 		t.Error("Old link still present in ref file")
 	}
+}
+
+// @test-link [[service_atd_update]]
+func TestUpdateFilterChangesEveryMatch(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+	before := map[string]string{}
+	files, err := filepath.Glob(filepath.Join(sb.DocsDir, "*.atom.md"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no fixture atoms: %v", err)
+	}
+	for _, f := range files {
+		before[filepath.Base(f)] = readTestFile(t, f)
+	}
+
+	// Two of the fixture's atoms are DRAFT; one atom is a STABLE API.
+	out := atdOK(t, sb.Root, "update", "--filter", "status=DRAFT", "--set", "priority=1")
+	wantLine(t, out, "Batch complete: 2 updated, 0 errors out of 2 matching atoms.")
+	out = atdOK(t, sb.Root, "update", "--filter", "status=STABLE,type=API", "--set", "priority=1")
+	wantLine(t, out, "Batch complete: 1 updated, 0 errors out of 1 matching atoms.")
+
+	var changed []string
+	for _, f := range files {
+		name := filepath.Base(f)
+		if readTestFile(t, f) != before[name] {
+			changed = append(changed, name)
+		}
+	}
+	want := []string{"api_zzfix_beta.atom.md", "req_zzfix_draft.atom.md", "req_zzfix_tech_debt_backlog.atom.md"}
+	if !slices.Equal(changed, want) {
+		t.Fatalf("changed %q, want %q", changed, want)
+	}
+	for _, name := range want {
+		a, err := atom.Parse(filepath.Join(sb.DocsDir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.Priority != "1" || a.Status == "" {
+			t.Errorf("%s: priority %q, status %q", name, a.Priority, a.Status)
+		}
+	}
+
+	wantLine(t, atdOK(t, sb.Root, "update", "--filter", "status=REVIEW", "--set", "priority=1"), "No atoms matched")
+	wantExit(t, atdCmd(t, sb.Root, "update", "--filter", "status", "--set", "priority=1"), 1, "key=value")
 }
