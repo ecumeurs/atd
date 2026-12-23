@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -191,5 +192,49 @@ func TestConfigList(t *testing.T) {
 	}
 	if !cfg.Extensions[".go"] {
 		t.Error("the defaults are not listed beside what .atd sets")
+	}
+}
+
+// @test-link [[service_atd_query]]
+func TestQueryPathsOnly(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	var got []string
+	decodeJSON(t, atdOK(t, sb.Root, "query", "-f", "id", "-s", "api_zzfix_beta", "-P"), &got)
+	want := []string{filepath.Join(sb.DocsDir, "api_zzfix_beta.atom.md")}
+	if !slices.Equal(got, want) {
+		t.Errorf("query -P = %q, want %q", got, want)
+	}
+}
+
+// @test-link [[mechanic_atd_weave]]
+func TestWeaveFillsDependents(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+	writeTestFile(t, sb.Root, "docs/rule_zzfix_parent.atom.md",
+		"---\nid: rule_zzfix_parent\ntype: RULE\nstatus: DRAFT\nparents: []\ndependents: []\n---\n")
+	writeTestFile(t, sb.Root, "docs/rule_zzfix_child.atom.md",
+		"---\nid: rule_zzfix_child\ntype: RULE\nstatus: DRAFT\nparents:\n  - [[rule_zzfix_parent]]\ndependents: []\n---\n")
+
+	atdOK(t, sb.Root, "weave")
+
+	parent, err := os.ReadFile(filepath.Join(sb.DocsDir, "rule_zzfix_parent.atom.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(parent), "[[rule_zzfix_child]]") {
+		t.Errorf("weave did not add the child to the parent's dependents:\n%s", parent)
+	}
+}
+
+func TestConfigModelReportsEveryTask(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	// The fixture configures no provider, so nothing is contacted.
+	out := atdOK(t, sb.Root, "config", "model")
+	for _, task := range []string{"code_analysis", "text_analysis", "text_generation", "embed"} {
+		wantLine(t, out, task, "->")
 	}
 }

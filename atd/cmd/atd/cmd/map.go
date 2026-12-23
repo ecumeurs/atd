@@ -29,9 +29,9 @@ func runMap(filePath, atomID, docsDir string, isNew bool) (string, error) {
 	}
 
 	// filePath is expected relative to the active project root (the same
-	// convention atd check uses), not the process cwd — under the MCP server
-	// the two differ (e.g. cwd is a workspace umbrella root). Resolve before
-	// reading so map accepts the same inputs as check.
+	// convention atd check uses), not the process cwd: the two differ when the
+	// command runs from a workspace umbrella root. Resolve before reading so
+	// map accepts the same inputs as check.
 	readPath := filePath
 	if !filepath.IsAbs(readPath) {
 		readPath = filepath.Join(config.ProjectRoot(), readPath)

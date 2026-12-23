@@ -9,7 +9,7 @@
 LINT	LINK TAGS	extension/extension.js:233 @spec-link [[mechanic_vscode_rename_atom]]: no atom has this id
 LINT	LINK TAGS	extension/extension.js:288 @spec-link [[mechanic_vscode_switch_project]]: no atom has this id
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	1 tags name an atom of another project (project:id); not checked, no workspace is loaded
-LINT	WARNINGS: link placement -- `atd links --problems` lists them	31 file-wide tags: attached to no declaration
+LINT	WARNINGS: link placement -- `atd links --problems` lists them	30 file-wide tags: attached to no declaration
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	4 tags link a REQUIREMENT, USER_STORY, VISION or CONTRACT atom outside an end-to-end test
 LINT	api_webui_atd_router	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	api_webui_atom_code	Missing mandatory section: ## TECHNICAL INTERFACE
@@ -70,7 +70,6 @@ LINT	service_atd_audit	Traceability Gap: Found @spec-link in implementation but 
 LINT	service_atd_crawl	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_discover	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_query	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_query	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_roadmap	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_tiered_provider	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_update	Missing mandatory section: ## EXPECTATION

@@ -46,10 +46,6 @@ type CheckReport struct {
 	Summary CheckSummary   `json:"summary"`
 }
 
-type CoverageReport struct {
-	Text string
-}
-
 // Exit statuses of a check.
 const (
 	ExitOK       = 0
@@ -86,16 +82,6 @@ type Result struct {
 	Text   string
 	Exit   int
 	Report *CheckReport
-}
-
-// GenerateReport is the entry point older callers use; it runs a check
-// with default strictness and returns its text.
-func GenerateReport(mode, atomID, filePath, docsDir string, full, semantic bool, gitArgs []string) (*CoverageReport, error) {
-	res, err := Run(Options{AtomID: atomID, File: filePath, DocsDir: docsDir, Full: full, Semantic: semantic, GitArgs: gitArgs})
-	if err != nil {
-		return nil, err
-	}
-	return &CoverageReport{Text: res.Text}, nil
 }
 
 // Run performs a check.

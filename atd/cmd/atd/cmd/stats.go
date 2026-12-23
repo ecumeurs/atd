@@ -60,7 +60,7 @@ func runStats(srcPath, docsDir string, workspaceFlag bool) (string, error) {
 	// falls back to config.ProjectRoot() when srcPath is "" -- passing the
 	// literal "." here instead bypassed that and anchored every stats run to
 	// whatever directory the process happened to be started/invoked from
-	// (an MCP server's cwd, a `go test` binary's package dir, etc.), a
+	// (a workspace umbrella root, a `go test` binary's package dir, etc.), a
 	// read-only cousin of the I-1 cwd-anchoring hazard.
 	explorer := exploration.NewExplorer(srcPath, docsDir)
 
