@@ -77,26 +77,6 @@ docker exec -it ollama ollama pull nomic-embed-text
 
 **HTTP transport:** `atd serve --http --port 7474` then point your MCP client at `http://localhost:7474/mcp`.
 
-## Documentalist Evaluation
-
-The documentalist harness uses disposable fixtures to evaluate the installed OpenCode `documentalist` agent. From the repository root, run deterministic tests (no model invocation) with:
-
-```bash
-python3 -m unittest tests/documentalist/test_runner.py
-python3 -m py_compile tests/documentalist/runner.py tests/documentalist/test_runner.py
-```
-
-Live scenarios require Python 3, `make`, the installed `atd` and `opencode` CLIs, an installed `documentalist` agent, and configured model/provider access. They are opt-in because they consume provider resources and model results can be nondeterministic:
-
-```bash
-make -C atd documentalist-eval
-python3 tests/documentalist/runner.py --scenario <id> --live
-```
-
-Scenario IDs are `preflight`, `drift`, `missing-link`, and `tool-fallback`. Select the narrowest scenario. Add `--keep` to retain a successful disposable fixture; failed runs retain their fixture automatically under `/tmp/opencode/`, including `documentalist-result.json` and `documentalist-transcript.json`. Read the JSON result's `status`, `failures`, `changes`, `fixture`, and command exit status before diagnosing a result. The canonical `upsilon-hub` source is checked for mutation and must remain untouched; never push from an evaluation.
-
-`missing-link` used to fail because `atd update --spec-link` wrote the tag at the top of the file. `atd update --spec-link <id> <file>:<declaration>` now writes it above the declaration, but the live scenario has not been run again since that change, so `make -C atd documentalist-eval` may still return nonzero.
-
 ## Reference Project
 **`upsilonbattle`** serves as the primary reference project used to test and validate this skill. It demonstrates how ATD mechanics, API routes, and domain elements interact in a real-world scenario, acting as the testbed for the ATD toolchain's extraction, auditing, and generation capabilities.
 
