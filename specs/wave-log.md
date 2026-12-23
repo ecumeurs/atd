@@ -140,3 +140,8 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
     version isn't lost.
   - CI doesn't run `tests/install_test.sh`; it needs Linux.
   - Checkouts where the old script ran keep ignored copies of the deleted files.
+- **Gate** (2026-12-23, 12 cores, one after another), all pass: `verify-race` 18 s,
+  `coverage-floors` (exploration 71.5, coverage 78.4, atom 88.1), `dogfood`,
+  `dogfood-quick`, `tests/install_test.sh`, and the comparison with fe265ae:
+  0 differences, 8 projects, 264 commands, 41 s. The wave removes 20,286 lines and
+  adds 501, in 112 files; in Go, 5,665 and 212.
