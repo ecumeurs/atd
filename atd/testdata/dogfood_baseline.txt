@@ -11,16 +11,6 @@ LINT	LINK TAGS	extension/extension.js:288 @spec-link [[mechanic_vscode_switch_pr
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	1 tags name an atom of another project (project:id); not checked, no workspace is loaded
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	30 file-wide tags: attached to no declaration
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	4 tags link a REQUIREMENT, USER_STORY, VISION or CONTRACT atom outside an end-to-end test
-LINT	api_webui_atd_router	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_atom_code	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_atom_detail	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_atom_tests	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_atom_update	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_bulk_update	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_info	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_search	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_summary	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	api_webui_tree	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	domain_atd_philosophy	Missing mandatory section: ## EXPECTATION
 LINT	mechanic_atd_assemble	Missing mandatory section: ## EXPECTATION
 LINT	mechanic_atd_assemble	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
@@ -47,38 +37,14 @@ LINT	mechanic_vscode_sidebar_tree	Missing mandatory section: ## TECHNICAL INTERF
 LINT	mechanic_vscode_sidebar_tree	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	mechanic_vscode_webview_graph	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	mechanic_vscode_webview_graph	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
-LINT	mechanic_webui_atom_code	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_atom_detail	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_atom_tests	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_atom_update	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_bulk_update	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_connector_lines	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_document_generation	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_gemini_chat_orchestration	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_gemini_model_list	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_health_stats	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_info	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_search_handler	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_summary_aggregation	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	mechanic_webui_tree	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	module_atd_cli	Missing mandatory section: ## EXPECTATION
-LINT	requirement_webui_conversational_control	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	requirement_webui_documentation_management	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	requirement_webui_token_transparency	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	rule_webui_context_history_management	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	service_atd_audit	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_crawl	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_discover	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_query	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_roadmap	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_tiered_provider	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_update	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_verify	Missing mandatory section: ## EXPECTATION
 LINT	service_vscode_atd_ui	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	service_vscode_linker_features	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	specification_atd_config	Missing mandatory section: ## EXPECTATION
-LINT	specification_atd_test_links	Missing mandatory section: ## EXPECTATION
-LINT	ui_webui_document_viewer	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	ui_webui_explorer_treeview	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	ui_webui_search_overlay	Missing mandatory section: ## TECHNICAL INTERFACE
-LINT	ui_webui_waterfall_explorer	Missing mandatory section: ## TECHNICAL INTERFACE
