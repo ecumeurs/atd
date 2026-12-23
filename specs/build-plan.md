@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v7 (2026-12-23): corrections of wave 2's preflight, in chunks 6, 7, 8 and
-10 and the shared lists' delta. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v8 (2026-12-23): corrections of wave 2's gate review, in chunks 9, 10 and
+14 and the wave-gate commands. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -89,7 +89,9 @@ and 18 before 13: the interface is in atoms already written
   the packages touched, from `atd/`; `make -C atd dogfood-quick`; from chunk 3
   on, the guards (`go test ./internal/guards/`); from chunk 9 on, `npm test` and
   `npm run lint` in `extension/` when it changed. Wave gate: `make -C atd
-  verify-race`, `coverage-floors`, `dogfood`, and the comparison below.
+  verify-race`, `coverage-floors`, `dogfood`, and the comparison below; until
+  chunk 9 puts it in CI, the driver also runs `bash tests/install_test.sh` by
+  hand (Linux, with Go), at wave 3's gate above all, since I1 follows it.
 - **The comparison** (chunk 2) runs on clones of arch_gm, infinite_flow,
   library-project, writer, slime_train, app-project, retro-hamsters-ds and this
   one. A chunk from 6 on that changes Go code compares with the commit it
@@ -440,8 +442,9 @@ Architecture doc: section 3 ("The VS Code extension")
   `atd`. A warning on the error output doesn't discard the answer; a failure is
   shown. Rename waits, stops on failure, and opens the file under the id atd
   reports. Packages at the versions of G3; unused ones go. ESLint checks the size
-  limits, with `activate` split to meet them. A CI job runs the tests. Out: which
-  file an ID means (chunk 19).
+  limits, with `activate` split to meet them. A CI job runs the tests. In the
+  same file, the `verify` job, which has Linux and Go, gains a step that runs
+  `bash tests/install_test.sh`. Out: which file an ID means (chunk 19).
 - Creates: `extension/lib/atd.js`, `extension/test/atd.test.js`,
   `extension/test/rename.test.js`, `extension/test/fake-atd.js`
 - Changes: `extension/extension.js`, `extension/package.json`,
@@ -457,7 +460,8 @@ Architecture doc: section 3 ("The VS Code extension")
   `mechanic_vscode_sidebar_tree`
 - Revisions: `specification_vscode_atd_linker`: the rename's "(Not built)" part.
 - Done when: an answer of 200 KB arrives whole; `weave` never starts before
-  `update` has ended with status 0; no function outside `lib/atd.js` starts a
+  `update` has ended with status 0; `.github/workflows/ci.yml` runs
+  `bash tests/install_test.sh`; no function outside `lib/atd.js` starts a
   process; both new atoms have a test; `extension.js` has no function over 200
   lines; at the wave gate, the baseline has lost its two extension lines.
 - Verification: chunk checks.
@@ -493,10 +497,13 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `atd/cmd/atd/cmd/check_coverage.go`,
   `atd/cmd/atd/cmd/check_coverage_test.go`, `atd/cmd/atd/cmd/trace.go`,
   `atd/cmd/atd/cmd/map.go`, `atd/cmd/atd/cmd/map_test.go`,
-  `atd/cmd/atd/cmd/map_llm_test.go`,
+  `atd/cmd/atd/cmd/map_llm_test.go`, `atd/cmd/atd/cmd/live_llm_test.go` (10b: it
+  calls `exploration.SemanticSearch`),
   `atd/cmd/atd/cmd/map_link_recommendation_known_defects_test.go`,
   `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
   `atd/cmd/atd/cmd/index.go`, `atd/config/config.go`,
+  `atd/config/dropped_keys_test.go` (the test that the four settings above are
+  still accepted),
   `atd/pkg/exploration/search.go`, `atd/pkg/indexer/index.go`,
   `atd/pkg/ollama/provider.go`, `atd/pkg/ollama/provider_test.go`,
   `atd/pkg/store/migrations.go`, `atd/pkg/store/store_test.go`,
@@ -534,12 +541,16 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   the web UI. Bring up to date
   `module_atd_cli`, `service_atd_search`, `service_atd_index`,
   `service_atd_check`, `service_atd_tiered_provider`, `specification_atd_config`,
-  `rule_atd_atom_overrides`, `mechanic_index_chunking`,
+  `rule_atd_atom_overrides`, `mechanic_index_chunking`, `mechanic_index_schema`,
   `domain_atd_philosophy`, `domain_atd_type_interface`,
   `domain_atd_type_ops_req`, `domain_atd_usage_protocol`; among these,
   `service_atd_search` gets `-P` for paths only, not `-p`, and
-  `service_atd_index` the index's place under `~/.cache/atd/`, not
-  `.atd_index.db` in docs; `specification_atd_config` is loaded by
+  `service_atd_index` and `mechanic_index_schema` the index's place under
+  `~/.cache/atd/`, not `.atd_index.db` in docs; the two `mechanic_index_*` name
+  the functions that do the work after 10b, today `Index` in
+  `atd/pkg/indexer/index.go` and the table's definition in
+  `atd/pkg/store/migrations.go`, not `runIndex()`, and `mechanic_index_schema`
+  gives that table's real columns; `specification_atd_config` is loaded by
   `atd/config/config.go`, not `scripts/config/config.go`;
   `rule_atd_atom_overrides` loses the effects of both fields, the heatmap borders
   included, and `audit.go` and `heatmap.go` from its files. "(Not built)" comes off
@@ -690,7 +701,15 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   settings chunk 10 left in `Config` go. The test sandbox loads the current
   project through `workspace`, as the commands do; `workspace` imports only
   `config`, and its own tests that use the sandbox are in package
-  `workspace_test`. Out: what a reference means (chunk 15).
+  `workspace_test`. `config.LoadFromDir` and `config.LoadedFromFallback` are
+  also called in files not listed under **Changes**: `atd/pkg/atom/update.go`
+  (which may import only `config`) and `update_scope_test.go` beside it,
+  `atd/pkg/testutil/testutil_test.go`, `atd/config/dropped_keys_test.go`, and in
+  `atd/cmd/atd/cmd/` `trace_test.go`, `map_test.go`, `map_llm_test.go`,
+  `live_llm_test.go`, `stats_deprecation_test.go` and `dogfood_lint_test.go`.
+  Keep both names, without `config` choosing the project, or change those files
+  too. Optional, in `imports_test.go`: the planted import of the removed
+  `pkg/webui` takes an invented name, such as `pkg/nowhere`. Out: what a reference means (chunk 15).
 - Creates: `atd/pkg/workspace/project.go`, `atd/pkg/workspace/files.go`,
   `atd/pkg/workspace/project_test.go`, `atd/pkg/workspace/files_test.go`
 - Changes: `atd/pkg/workspace/config.go`, `atd/pkg/workspace/loader.go`,

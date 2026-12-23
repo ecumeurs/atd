@@ -21,11 +21,13 @@ Status: current, 2026-12-23
 
 - The owner approved the spec and the first version's design, and signed the
   growth rules, on 2026-12-22, and the build plan on 2026-12-23. Wave 1 is built:
-  one Go module, and the size and import limits in the gate.
+  one Go module, and the size and import limits in the gate. Wave 2 is built: the
+  web UI, heatmap, roadmap, the MCP server and the shipped skills are gone, with
+  the evaluation harness and two broken scripts. Next is wave 3.
 - Kept: the core commands, the hook, workspaces, `map`, `index`, search and the
   VS Code extension. The formats are frozen.
-- Going: the web UI, the MCP server, the other model commands, heatmap, roadmap
-  and the shipped skills.
+- Left to go, in wave 3: the other model commands, and the hand-over to an IDE
+  agent.
 - Decided and not built: one rule for which atoms count, renames that reach
   every tag, plain IDs in a workspace, writing only in the current project, four
   small faults.
@@ -34,4 +36,4 @@ Status: current, 2026-12-23
   prefix makes an ID unknown; a reference to an absent project isn't checked;
   `lint` refuses an id that isn't its file's name; one workspace loader.
 - Open questions: one, O9, a STABLE atom that misnames a field `trace` prints. It
-  blocks nothing. The intent records are written. Wave 2 is in progress.
+  blocks nothing. The intent records are written.
