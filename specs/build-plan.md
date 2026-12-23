@@ -56,7 +56,7 @@ so nothing is installed from it. Stopping after wave 3 would take:
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
-| 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | in progress (2026-12-23) |
+| 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | gate passed (2026-12-23); waits for the owner's merge |
 | 3. Models above the engine | 10 (a, b), 11, 12 | wave 2; G3 for 12 | planned |
 | 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
 | 5. Across projects | 16, 17, 19 | wave 4 | planned |

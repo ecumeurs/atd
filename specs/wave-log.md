@@ -116,8 +116,8 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
 - **Chunk 6** merged (9f668b4). The comparison shows no difference. `go.mod` requires
   four modules; the baseline lost 18 lines, `imports-allowed.txt` all of chunk 6's.
   1 agent, 22 tool calls, 1.1M tokens in, 14k out, largest context 78k, $0.43.
-  - For the architect at the gate: `config model set-task-model` rewrites `.atd` from
-    `Config`, so an existing `webui` block, which nothing reads, is dropped then.
+  - `config model set-task-model` seemed to drop an existing `webui` block from `.atd`:
+    see the structural review.
   - For the sync: `mechanic_atd_assemble` and `usage_atd_use_case_cold_start` still name
     the web UI (chunk 10). The baseline is regenerated once the atoms are retired.
   - `internal/guards/imports_test.go` still plants an import of `pkg/webui`: harmless.
@@ -159,3 +159,25 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
     comes before the CI step.
   - `specs/architecture.md` is brought up to date at the milestone's close, or after
     wave 3 if work stops there: sections 2, 7 (items 13, 15) and 8.
+- **Plan v8** (spec-writer, c1903f2): the review's corrections, in chunks 9, 10 and 14.
+- **Documentation sync** (documentalist, 0185782, 0fe2c0e, 3a78b1d): 85 atoms retired,
+  180 before, 95 after; the baseline lost 34 lines; two missing tags added. `--force`
+  once, on an atom plan v6 names.
+  - Older stale paths, in no chunk yet: `service_atd_init` and `specification_atd_config`
+    point under `scripts/`, like `module_atd_exploration` (chunk 14).
+- **After the sync,** `verify-race`, `coverage-floors`, `dogfood` and the comparison with
+  fe265ae pass again: 0 differences.
+- **Figures:** 11 agents, 229 tool calls, 14.2M tokens in, 186k out, largest context 157k
+  (the driver), $8.35: chunk builders 22 %, driver 22 %, spec-writer 21 %, documentalist
+  17 %, architect 15 %, security-advisor 4 %. 27 minutes.
+- **Waiting for the owner:**
+  1. The merge into `main`.
+  2. O9: correct `atd_health_snapshot_schema`, or leave it.
+  3. The Contract's version: `specification_atd_atom_retirement` asks for a major bump when
+     a STABLE surface atom is retired. Not bumped: none of its guarantees concerns the web
+     UI or the server, and it went to 2.0 for this version.
+- **For the next driver:** wave 3 is chunks 10a, 10b, 11, 12. G3 (security-advisor's check
+  of the versions) comes before 12. At its gate: M1 with a real model, and
+  `bash tests/install_test.sh` by hand. G2 (dev_team's `atd` reference and skills), then
+  I1, follow it. The chunk branches `v1-c6-*` to `v1-c8-*` go with the wave's worktree
+  after the merge.
