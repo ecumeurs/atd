@@ -115,7 +115,7 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   The owner's question is O9 in [open-questions.md](open-questions.md).
 - **Chunk 6** merged (9f668b4). The comparison shows no difference. `go.mod` requires
   four modules; the baseline lost 18 lines, `imports-allowed.txt` all of chunk 6's.
-  agent-stats: no brief for chunk 6 of v1 (try: agent-stats list --release v1)
+  1 agent, 22 tool calls, 1.1M tokens in, 14k out, largest context 78k, $0.43.
   - For the architect at the gate: `config model set-task-model` rewrites `.atd` from
     `Config`, so an existing `webui` block, which nothing reads, is dropped then.
   - For the sync: `mechanic_atd_assemble` and `usage_atd_use_case_cold_start` still name
