@@ -399,3 +399,13 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
   come off with chunk 16. `extension/tsconfig.json` stays, for the editor.
 - **O13, for the owner,** before wave 5's preflight: two older weaknesses in the extension's
   hover and graph page. Proposed: fixed in chunk 19.
+- **Chunk 9** merged (b769933). The whole output is read, a rename waits for `update`, 19
+  tests pass, and `cve-watch` finds nothing in the extension.
+  
+  - For the gate: the baseline loses its two extension lines, for the two captures.
+  - `specification_vscode_atd_linker`'s tag in `extension.js` stays file-wide: moving it
+    changes the baseline's count of such tags.
+  - For chunk 19: `lib/graph-page.js` holds the graph page (O13's proposal named a new
+    `lib/render.js`). atd still runs from the workspace's root, so a rename in a workspace
+    of several projects isn't shown to be right yet; only `atdOptions` has to change.
+  - If `weave` fails after a rename, the file is renamed: the extension says so and opens it.

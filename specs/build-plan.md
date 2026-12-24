@@ -432,7 +432,9 @@ Architecture doc: section 8
 
 ### Chunk 9 — The extension: tests, its two bugs, its packages
 
-Status: in progress
+Status: merged (w4, b769933)
+Record: f3f4047. Also creates `extension/lib/graph-page.js`, the graph page's HTML, to keep
+`extension.js` under its size limit.
 Wave: 4
 Owner: builder
 Depends on: G3
@@ -814,7 +816,7 @@ Architecture doc: none
 
 ### Chunk 14 — One owner of projects, files, atoms and settings
 
-Status: planned
+Status: in progress
 Wave: 4
 Owner: senior (the same files and atoms as today on every project; only seven of
 the cases that differ are pinned)
