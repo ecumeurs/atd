@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v13 (2026-12-24): chunk 20 inserted in wave 3, and the findings of the
-architect's review of wave 3, in chunk 14. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v14 (2026-12-24): chunk 20 as corrected for long passages, and what it
+leaves to chunk 14. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -724,8 +724,11 @@ Architecture doc: none
   - When a passage, the reading of the file or the write fails, the file keeps its
     old rows and their date. The others go on. The command keeps the complete files,
     names those left and ends with status 1; run again, it finishes. `Index` returns
-    the files left and the command prints them. A file git lists that is no longer on
+    the files left and the command prints them. A listed file that is no longer on
     disk is passed over, as today.
+  - A passage the model refuses for its length isn't a failure: it is cut in two, down
+    to 200 bytes, and stored in parts. `ollama.ErrTooLong` marks that refusal, known
+    by Ollama's words; any other refusal leaves the file.
   - An empty vector is a failed embedding, in `ollama.QueryEmbed`, so for `search`
     and `map` too.
 
@@ -736,7 +739,8 @@ Architecture doc: none
 - Creates: `atd/pkg/indexer/index_test.go`
 - Changes: `atd/pkg/indexer/index.go`, `atd/pkg/store/index.go`,
   `atd/pkg/store/store_test.go`, `atd/pkg/ollama/provider.go`,
-  `atd/pkg/ollama/provider_test.go`, `atd/cmd/atd/cmd/index.go`,
+  `atd/pkg/ollama/provider_test.go`, `atd/pkg/ollama/client.go`,
+  `atd/pkg/ollama/client_timeout_test.go`, `atd/cmd/atd/cmd/index.go`,
   `atd/cmd/atd/cmd/index_command_test.go`, `atd/cmd/atd/cmd/no_model_test.go`,
   `atd/pkg/indexer/search_test.go`, `.atd`
 - Spec sections: [commands that use a model](master-spec.md#9-commands-that-use-a-model),
@@ -747,13 +751,15 @@ Architecture doc: none
   held; with no embedding, status 1, the model named, nothing written; with some
   files left, they are named, status 1, and the same command finishes. What it says
   of Nomic waits for O10. `mechanic_index_chunking`: the file is embedded whole
-  before it is stored, and its workers no longer insert. `mechanic_index_schema`: a
+  before it is stored, its workers no longer insert, and a passage too long for the
+  model is stored in parts. `mechanic_index_schema`: a
   file's rows are replaced in one transaction.
 - Done when: tests, each seen to fail first, show that: every embedding failing with
   no database gives status 1, the model named and no database file; the same with a
   changed file leaves the old rows as they were; one failed passage gives status 1
   and names its file, the other files are indexed, and a healthy run then completes
-  it; an empty vector is an error of `QueryEmbed` that names the model; a write that
+  it; a passage refused for its length is stored in parts that make up the whole
+  text; an empty vector is an error of `QueryEmbed` that names the model; a write that
   fails halfway leaves the file's old rows. `TestIndexSkipsUnchangedFiles` passes
   unchanged. No new line in the size or import lists. The comparison shows nothing of
   it, since it never runs `index`.
@@ -858,7 +864,8 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   and pkg/workspace)
 - Deletes: `atd/pkg/exploration/gitignore.go`
 - Shared: `atd/internal/guards/size-list.txt`
-- Interfaces: `ScanFile` — `atd/pkg/links/links.go`
+- Interfaces: `ScanFile` — `atd/pkg/links/links.go`; `ReplaceFile`, the only way
+  to write in the index, a whole file at a time — `atd/pkg/store/index.go`
 - Spec sections: [configuration](master-spec.md#configuration),
   [which atoms and files count](master-spec.md#4-which-atoms-and-files-count),
   items 4, 9, 13, 17
