@@ -228,3 +228,13 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   the unknown word after `config` or `workspace`; `text_generation` goes in 10b and 11,
   the unused golden file in 10b; the search embeds a query once, in a workspace too.
   10b and 11 both change `config.go`: in that order, never side by side.
+- **Chunk 10b** merged (db9f5fa). The comparison shows no difference. The list of import
+  exceptions is empty: no package below `indexer` imports model code.
+  
+  - **Fault found,** older than this chunk: when the embedding fails, `search --query`
+    announces a literal search that looks in no directory, so it finds nothing. The spec
+    (section 9) promises that search. Sent to spec-writer for chunk 11.
+  - For the sync: `mechanic_search_semantic` has its link tags now; the steps are in
+    `semanticSearch`, `indexEntries` and `rank`, in `atd/pkg/indexer/search.go`.
+  - For the architect at the gate: new dependency, `indexer` to `cosine`; `cmd` calls
+    `indexer` for the search. No cycle.

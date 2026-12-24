@@ -468,7 +468,7 @@ Architecture doc: section 3 ("The VS Code extension")
 
 ### Chunk 10 — Drop the other model commands, and lift the rest above the engine
 
-Status: in progress (10a merged, 1712ef0; 10b)
+Status: merged (w3, 10a 1712ef0, 10b db9f5fa)
 Wave: 3
 Owner: builder
 Depends on: 7
@@ -590,6 +590,9 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   wave gate.
 - Split rule: always split. 10a: the removals. 10b: the search moved to
   `indexer`.
+
+Record: 10b adds `atd/pkg/exploration/search_test.go`, not in Creates: the literal search
+stays in `exploration`, and so does its half of the deprecated-atom test.
 
 ### Chunk 11 — Seven small faults
 
