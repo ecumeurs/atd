@@ -291,3 +291,8 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   doesn't record its model, left out of v1 as a known weakness.
   - After I1, delete the indexes in `~/.cache/atd/` and index again: the fix doesn't repair
     the holes of an index already written.
+- **Peek for chunk 20** (documentalist): PROCEED, no capture needed. For the sync, beyond
+  the chunk's Revisions: `requirement_atd_model_commands` gets a sentence on the partial
+  case (D29); `service_atd_tiered_provider`, an empty vector is a failure;
+  `mechanic_index_schema` and `service_atd_index` still put the database in the docs
+  directory.
