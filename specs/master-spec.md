@@ -311,9 +311,11 @@ atoms. No model, no network.
 knows. The starting atom `init` writes recommends no such query.
 
 In the health summary of `trace`, `ancestry_complete` is true when every ancestor
-found is DRAFT, REVIEW or STABLE, and false when one is DEPRECATED or has a status
-that doesn't exist [Not built: one that isn't STABLE makes it false]. The atom's own
-status doesn't count, and an atom without ancestors gives true. Whether the ancestors
+is DRAFT, REVIEW or STABLE. It is false when one is DEPRECATED, has a status that
+doesn't exist, or is named as a parent and doesn't exist itself [Not built: any that
+isn't STABLE makes it false, and a missing one is skipped]. A parent in a listed
+project that isn't on the machine is not checked and doesn't count. The atom's own
+status doesn't either, and an atom without parents gives true. Whether the ancestors
 reach the BUSINESS layer is another field, `has_business_origin`.
 
 The same project always gives the same counts: `stats`, `check --full`,
@@ -501,8 +503,8 @@ team's atd reference and its four atd skills no longer name dropped commands.
    nothing (section 3).
 8. `lint` refuses an atom file whose id isn't its name, and two files with one
    id (section 7).
-9. `ancestry_complete`, in `trace`, is false only when an ancestor is retired or has
-   a status that doesn't exist (section 7).
+9. `ancestry_complete`, in `trace`, is false only when an ancestor is retired, has
+   a status that doesn't exist, or is missing (section 7).
 
 **In, structure and updates:**
 

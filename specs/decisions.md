@@ -116,3 +116,11 @@ spec, and put to the owner, who didn't object when approving it.
   preference and not a second field; REVIEW, which the owner didn't name, lies
   between the two and is accepted. Now in:
   [section 7](master-spec.md#looking-things-up), built by chunk 15.
+- **D36 (2026-12-24, owner): a parent that doesn't exist makes the ancestry
+  incomplete,** except one in a project that isn't on the machine, which is not
+  checked. The owner also confirmed D35 as read: one boolean, which need not tell
+  "all STABLE" from "some DRAFT", and REVIEW accepted. Closes O11. Now in:
+  [section 7](master-spec.md#looking-things-up), built by chunk 15.
+- **D37 (2026-12-24, owner): the rest of `atd_health_snapshot_schema` (STABLE) is
+  corrected to what `trace` prints;** the output doesn't change. Closes O12. Now in:
+  [chunk 15](build-plan.md), Revisions.

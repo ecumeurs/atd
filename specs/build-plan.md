@@ -1,6 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v16 (2026-12-24): what `ancestry_complete` means (D35), in chunk 15. The
+Status: v17 (2026-12-24): what `ancestry_complete` means (D35, D36) and the atom that
+describes it (D37), in chunk 15. The
 architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -940,9 +941,11 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   other projects have is prose, as it is when the project is alone: registering a
   project changes no result of another.
   One small fault, in the walk this chunk changes anyway: `trace`'s
-  `ancestry_complete` is true when every ancestor found is DRAFT, REVIEW or STABLE,
+  `ancestry_complete` is true when every ancestor is DRAFT, REVIEW or STABLE,
   asked of `atom.IsKnownStatus` and `atom.IsDeprecated`, no longer only when all are
-  STABLE. No new field. A parent that doesn't exist is skipped, as today (O11).
+  STABLE. A parent the new function finds unknown, at any level of the walk, makes it
+  false; one it answers "not checked" for, in a listed project that isn't on the
+  machine, doesn't count. No new field, and neither is added to `parents`.
 - Creates: `atd/pkg/workspace/reference.go`,
   `atd/pkg/workspace/reference_test.go`,
   `atd/cmd/atd/cmd/identity_test.go`
@@ -980,10 +983,11 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   redundant prefix is accepted and the right ID written. `contract_atd`,
   invariant 2: "(Not built for the absent project...)" comes off. The atom is
   STABLE, so this needs `--force`; approving this plan covers it, since it only
-  removes a mark (Workflow deltas). `atd_health_snapshot_schema`, STABLE too:
-  `ancestry_complete` is true when every ancestor found is DRAFT, REVIEW or STABLE.
-  The owner's ruling (D35) covers `--force` for this line alone; the atom's other
-  mismatches wait for the owner's word (O12) and are left as they are.
+  removes a mark (Workflow deltas). `atd_health_snapshot_schema`, STABLE too, takes
+  the rule for `ancestry_complete` of spec section 7, and what `trace` prints already:
+  the `context` field (each atom met, by ID, with its summary), `code_links` and
+  `test_links` as lists of strings, `atd/pkg/exploration` as source. The owner's
+  rulings (D35 to D37) cover `--force` for these.
 - Done when: the identity test gives the same answers for two projects sharing an
   ID, each alone, registered first, registered last, unregistered and at the
   root, a tag without brackets included; outside the four paths left to chunk 16, no graph has a key made of a
@@ -993,9 +997,12 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   the old rule are changed by name (design section 5, item 5); parents are
   followed through another project's atoms, with a test; `ancestry_complete` is
   tested with an ancestor that is DRAFT, REVIEW and STABLE (true), DEPRECATED, also
-  above a STABLE parent, and of a status that doesn't exist (false), and for an atom
-  without ancestors (true). The comparison is identical but for better suggestions
-  and `ancestry_complete`, which may only go from false to true.
+  above a STABLE parent, and of a status that doesn't exist (false), for a parent
+  that doesn't exist, the atom's own and an ancestor's (false), for a parent in a
+  listed project that isn't on the machine (true), and for an atom without parents
+  (true). The comparison is identical but for better suggestions and
+  `ancestry_complete`: it may go from false to true, and from true to false only
+  because a parent doesn't exist, each such case named in the chunk's report.
 - Verification: chunk checks, plus the comparison; on clones of infinite_flow and
   its library registered in both orders, against each alone.
 

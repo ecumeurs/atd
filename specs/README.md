@@ -32,10 +32,10 @@ Status: current, 2026-12-23
 - Decided and not built: one rule for which atoms count, renames that reach
   every tag, plain IDs in a workspace, writing only in the current project, an
   invalid `.atd` that stops every command, embeddings from a model meant for them
-  only, an ancestry in `trace` that is complete when none of it is retired.
+  only, an ancestry in `trace` that is complete when none of it is retired or
+  missing.
 - Added to the approved spec the same day: an unregistered project gets the
   results it gets alone and doesn't count in the one around it; a redundant type
   prefix makes an ID unknown; a reference to an absent project isn't checked;
   `lint` refuses an id that isn't its file's name; one workspace loader.
-- Open questions: two small ones on `trace`'s health summary (O11, O12). The intent
-  records are written.
+- Open questions: none. The intent records are written.
