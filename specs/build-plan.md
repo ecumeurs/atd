@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v8 (2026-12-23): corrections of wave 2's gate review, in chunks 9, 10 and
-14 and the wave-gate commands. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v9 (2026-12-24): corrections of wave 3's intent preflight, in chunks 10,
+11, 14, 15 and 16. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -483,13 +483,18 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   and accepts the missing column only when the base has it, the new binary
   doesn't, and every base cell is `-`. The `bloating`, `verify`,
   `diff_similarity_threshold` and `passthrough` settings are accepted and
-  ignored. The `verify` field leaves `Config`. `DiffSimilarityThreshold` and
+  ignored. `init` goes on writing a `passthrough` provider until chunk 11, so the
+  provider's `Type` field stays. The `verify` field leaves `Config`. `DiffSimilarityThreshold` and
   `BloatingFactor` stay until chunk 14, since `init` fills them until chunk 11,
   but are tagged `omitzero`: `init` writes the whole `Config`, and `omitempty`
-  doesn't drop an empty struct. The tests of `weave` and `trace` that sit in
-  `congruence_workspace_test.go` are kept in a file of their own.
+  doesn't drop an empty struct. The test of `trace` in
+  `congruence_workspace_test.go`, `TestTraceCmd_HasWorkspaceFlag`, is kept in a
+  file of its own. In 10b, the moved search and its deprecated-atom test keep
+  their `@spec-link` and `@test-link [[specification_atd_atom_retirement]]`; the
+  `WorkspaceSearch` half of `workspace_search_test.go` moves to `indexer`, its
+  `CrawlWorkspaceDocs` half stays.
 - Creates: `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
-  `atd/cmd/atd/cmd/weave_workspace_test.go`,
+  `atd/cmd/atd/cmd/trace_workspace_test.go`,
   `atd/cmd/atd/cmd/no_model_test.go`,
   `atd/testdata/golden/check_full_text.txt`
 - Changes: `atd/scripts/compare.py`, `atd/scripts/test_compare.py`,
@@ -504,7 +509,8 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `atd/cmd/atd/cmd/index.go`, `atd/config/config.go`,
   `atd/config/dropped_keys_test.go` (the test that the four settings above are
   still accepted),
-  `atd/pkg/exploration/search.go`, `atd/pkg/indexer/index.go`,
+  `atd/pkg/exploration/search.go`,
+  `atd/pkg/exploration/workspace_search_test.go` (10b), `atd/pkg/indexer/index.go`,
   `atd/pkg/ollama/provider.go`, `atd/pkg/ollama/provider_test.go`,
   `atd/pkg/store/migrations.go`, `atd/pkg/store/store_test.go`,
   `atd/pkg/prompt/golden_test.go`, `atd/pkg/prompt/prompt_test.go`,
@@ -541,12 +547,15 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   the web UI. Bring up to date
   `module_atd_cli`, `service_atd_search`, `service_atd_index`,
   `service_atd_check`, `service_atd_tiered_provider`, `specification_atd_config`,
-  `rule_atd_atom_overrides`, `mechanic_index_chunking`, `mechanic_index_schema`,
+  `rule_atd_atom_overrides`, `mechanic_search_semantic`,
+  `mechanic_index_chunking`, `mechanic_index_schema`,
   `domain_atd_philosophy`, `domain_atd_type_interface`,
   `domain_atd_type_ops_req`, `domain_atd_usage_protocol`; among these,
   `service_atd_search` gets `-P` for paths only, not `-p`, and
   `service_atd_index` and `mechanic_index_schema` the index's place under
-  `~/.cache/atd/`, not `.atd_index.db` in docs; the two `mechanic_index_*` name
+  `~/.cache/atd/`, not `.atd_index.db` in docs; `mechanic_search_semantic` names
+  `SemanticSearch` where 10b puts it, in `atd/pkg/indexer/search.go`, not
+  `search.go:runSemanticSearch()`, the command's wrapper; the two `mechanic_index_*` name
   the functions that do the work after 10b, today `Index` in
   `atd/pkg/indexer/index.go` and the table's definition in
   `atd/pkg/store/migrations.go`, not `runIndex()`, and `mechanic_index_schema`
@@ -556,8 +565,9 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   included, and `audit.go` and `heatmap.go` from its files. "(Not built)" comes off
   the first four of the **Atoms** line, `rule_atd_atom_overrides` and
   `rule_atd_formats_stay_valid`.
-- Done when: 10a: none of the dropped commands, options or prompts is left, nor
-  the hand-over to an IDE agent; `map` in its three forms, `index` and
+- Done when: 10a: none of the dropped commands or prompts is left, nor the
+  options `check --semantic` and `trace --summary`, nor `config bloating-factor`,
+  nor the hand-over to an IDE agent; `map` in its three forms, `index` and
   `search --query` with no model give status 1, name the missing model and leave
   no file. 10b: `store` and `cosine` are imported by `indexer` alone, no package
   below `indexer` imports a model package, and the list of allowed exceptions is
@@ -621,7 +631,9 @@ Architecture doc: none
   brackets that names an existing atom; the comparison may show the counts of
   `links` lower by such prose, each case named in the report; a test shows that a
   new `.atd` has none of the
-  keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`.
+  keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`, and
+  no provider of type `passthrough` (`init.go` writes one, `ide_agent`, which this
+  chunk removes).
 - Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
   keys passes only once 10 and 11 are both merged: it is the one failure allowed
   in this chunk, and must pass at the wave gate.
@@ -722,7 +734,8 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `atd/pkg/exploration/workspace_search_test.go`,
   `atd/pkg/exploration/workspace_ref_test.go`, `atd/pkg/coverage/coverage.go`,
   `atd/pkg/coverage/coverage_test.go`, `atd/pkg/indexer/index.go`,
-  `atd/pkg/indexer/search.go`, `atd/cmd/atd/cmd/map.go`, `atd/Makefile`,
+  `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
+  `atd/cmd/atd/cmd/map.go`, `atd/Makefile`,
   `atd/cmd/atd/cmd/root.go`, `atd/cmd/atd/cmd/lint.go`,
   `atd/cmd/atd/cmd/lint_test.go`, `atd/cmd/atd/cmd/lint_deprecation_test.go`,
   `atd/cmd/atd/cmd/stats.go`, `atd/cmd/atd/cmd/query.go`,
@@ -800,7 +813,7 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `atd/cmd/atd/cmd/trace.go`, `atd/cmd/atd/cmd/trace_test.go`,
   `atd/cmd/atd/cmd/check_coverage.go`,
   `atd/cmd/atd/cmd/map_link_validation.go`,
-  `atd/cmd/atd/cmd/weave_workspace_test.go`
+  `atd/cmd/atd/cmd/trace_workspace_test.go`
 - Deletes: `atd/pkg/workspace/resolver.go`,
   `atd/pkg/workspace/resolver_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
@@ -847,8 +860,9 @@ Architecture doc: sections 3 and 7 (items 1, 2 and 6)
 - Changes: `atd/pkg/exploration/weave.go`, `atd/pkg/exploration/weave_test.go`,
   `atd/pkg/exploration/crawl.go`, `atd/pkg/exploration/crawl_test.go`,
   `atd/pkg/exploration/explorer.go`, `atd/pkg/exploration/explorer_test.go`,
+  `atd/pkg/exploration/workspace_search_test.go`,
   `atd/pkg/exploration/types.go`, `atd/cmd/atd/cmd/weave.go`,
-  `atd/cmd/atd/cmd/weave_workspace_test.go`, `atd/cmd/atd/cmd/stats.go`,
+  `atd/cmd/atd/cmd/stats.go`,
   `atd/cmd/atd/cmd/crawl.go`,
   `atd/cmd/atd/cmd/workspace_integration_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
