@@ -279,3 +279,15 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   `dogfood-quick`, `tests/install_test.sh`, the comparison script's own tests, and the
   comparison with fe265ae: 5 differences, all in the accepted list, 8 projects, 264
   commands, 31 s.
+- **Structural review** (architect): ON COURSE. The imports match the design, no cycle, and
+  nothing merged breaks what chunks 14 to 19 assume.
+  - The `index` fault is wider: a passage that fails never comes back, and a run where all
+    fail erases the old rows of a changed file. Fixed in this wave, by chunk 20.
+  - `SearchOptions.OnFallback` breaks growth rule 2: chunk 14.
+  - `specs/architecture.md` isn't due: only if work stops after this wave, before I1.
+  - `growth.md`, rule 3, still says "with exceptions until chunk 10b": a status note in a
+    signed file, to tell the owner.
+- **Plan v13** (spec-writer, 15a1498): chunk 20 inserted (D29); O10 opened; the index
+  doesn't record its model, left out of v1 as a known weakness.
+  - After I1, delete the indexes in `~/.cache/atd/` and index again: the fix doesn't repair
+    the holes of an index already written.
