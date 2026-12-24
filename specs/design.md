@@ -210,7 +210,7 @@ functions that lint, trace and update an atom.
    **Allowed differences:** in 2d, `check`'s "Semantic" column, gone; in 4a,
    atd's own counts and any file the new git
    rule adds or drops, each explained; in 4b and later, better suggestions in
-   messages. Nothing else.
+   messages, and `trace`'s `ancestry_complete` (D35, D36). Nothing else.
 2. **In the gate:** the existing tests and golden files, the allowed-imports
    test, the size check.
 3. **The identity test, in the gate.** Two small projects that share an ID,
