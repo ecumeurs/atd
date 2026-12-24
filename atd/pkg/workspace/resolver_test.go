@@ -34,9 +34,9 @@ func TestResolver(t *testing.T) {
 	ws := &Workspace{
 		WorkspaceConfig: WorkspaceConfig{
 			WorkspaceRoot: tempDir,
-			Projects: []Project{
-				{Name: "projA", Path: "projA", FullDocsPath: filepath.Join(tempDir, "projA/docs")},
-				{Name: "projB", Path: "projB", FullDocsPath: filepath.Join(tempDir, "projB/docs")},
+			Projects: []Entry{
+				{Name: "projA", Path: "projA"},
+				{Name: "projB", Path: "projB"},
 			},
 		},
 	}
@@ -172,10 +172,10 @@ func TestResolver_AmbiguousBareID(t *testing.T) {
 	ws := &Workspace{
 		WorkspaceConfig: WorkspaceConfig{
 			WorkspaceRoot: tempDir,
-			Projects: []Project{
-				{Name: "projA", Path: "projA", FullDocsPath: filepath.Join(tempDir, "projA/docs")},
-				{Name: "projB", Path: "projB", FullDocsPath: filepath.Join(tempDir, "projB/docs")},
-				{Name: "projC", Path: "projC", FullDocsPath: filepath.Join(tempDir, "projC/docs")},
+			Projects: []Entry{
+				{Name: "projA", Path: "projA"},
+				{Name: "projB", Path: "projB"},
+				{Name: "projC", Path: "projC"},
 			},
 		},
 	}

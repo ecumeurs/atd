@@ -6,19 +6,15 @@ import (
 	"atd-tools/pkg/workspace"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
 	"atd-tools/pkg/links"
-)
-
-var (
-	specLinkRegex = regexp.MustCompile(`@spec-link\s+\[?\[?([a-zA-Z0-9_\-\.\:]+)\]?\]?`)
-	testLinkRegex = regexp.MustCompile(`@test-link\s+\[?\[?([a-zA-Z0-9_\-\.\:]+)\]?\]?`)
 )
 
 func NewExplorer(root, docsDir string) *Explorer {
@@ -58,83 +54,66 @@ func NewExplorerWithConfig(root, docsDir string, cfg *config.Config) *Explorer {
 		docsDir = config.DocsDir()
 	}
 
-	ws, _ := workspace.LoadWorkspace(root)
-	var idx *workspace.AtomIndex
-	var resolver *workspace.Resolver
-	if ws != nil {
-		idx, _ = ws.BuildIndex()
-		currentProj := ws.FindProjectByCWD(root)
-		projName := ""
-		if currentProj != nil {
-			projName = currentProj.Name
-		}
-		resolver = workspace.NewResolver(ws, idx, projName)
+	e := &Explorer{ProjectRoot: root, DocsDir: docsDir, Config: cfg}
+	p, err := workspace.With(root, docsDir, *cfg)
+	if err != nil {
+		e.err = err
+		return e
 	}
-
-	return &Explorer{
-		ProjectRoot: root,
-		DocsDir:     docsDir,
-		Workspace:   ws,
-		Index:       idx,
-		Resolver:    resolver,
-		Config:      cfg,
-	}
+	return e.of(p)
 }
 
+// newProjectExplorer explores a project with its own settings.
+func newProjectExplorer(p *workspace.Project) *Explorer {
+	cfg := p.Settings
+	e := &Explorer{Config: &cfg}
+	return e.of(p)
+}
+
+// of ties the explorer to its project and to the workspace around it.
+func (e *Explorer) of(p *workspace.Project) *Explorer {
+	e.project, e.ProjectRoot, e.DocsDir = p, p.Root, p.DocsDir
+	if p.Workspace == nil {
+		return e
+	}
+	idx, err := p.Workspace.BuildIndex()
+	if err != nil {
+		e.err = err
+		return e
+	}
+	e.Workspace, e.Index = p.Workspace, idx
+	e.Resolver = workspace.NewResolver(p.Workspace, idx, p.Name)
+	return e
+}
+
+// Load reads the project's atoms and link tags.
+// @spec-link [[rule_atd_atoms_are_those_under_docs_path]]
 func (e *Explorer) Load(force bool) error {
 	if !force && e.Graph != nil {
 		return nil
 	}
-
-	e.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	e.SpecLinks = []SpecLink{}
-	e.TestLinks = []TestLink{}
-	e.Unresolved = nil
-	e.Unchecked = nil
-	e.Scans = map[string]*links.FileScan{}
-
-	files, err := e.ListFiles()
+	if e.err != nil {
+		return e.err
+	}
+	atoms, err := e.project.Atoms()
+	if err != nil {
+		return err
+	}
+	files, err := e.project.Files()
 	if err != nil {
 		return err
 	}
 
-	var sources []string
-	for _, relPath := range files {
-		absPath := filepath.Join(e.ProjectRoot, relPath)
-		if strings.HasSuffix(relPath, ".atom.md") {
-			a, err := atom.Parse(absPath)
-			if err != nil {
-				id, _, _, metaErr := atom.ParseMeta(absPath)
-				if metaErr == nil && id != "" {
-					e.Graph.Atoms[id] = &atom.AtomData{
-						ID:       id,
-						FilePath: absPath,
-					}
-				}
-				continue
-			}
-			node := a
-			e.Graph.Atoms[a.ID] = &node
-			continue
-		}
-		if e.scannable(relPath) {
-			sources = append(sources, relPath)
-		}
-	}
-
-	for _, fs := range e.scanFiles(sources) {
-		e.addScan(fs)
-	}
+	e.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
+	e.others = nil
+	e.SpecLinks = []SpecLink{}
+	e.TestLinks = []TestLink{}
+	e.Unresolved = nil
+	e.Unchecked = nil
+	e.Scans = nil
+	CrawlDocs(atoms, e.Graph)
+	e.CrawlSrc(files)
 	return nil
-}
-
-// scannable reports whether a file is read for link tags: source of any
-// language the scanner knows, plus whatever extensions the project lists.
-func (e *Explorer) scannable(relPath string) bool {
-	if strings.HasSuffix(relPath, ".md") {
-		return false
-	}
-	return links.Scannable(relPath) || e.Config.SupportedExtensions[filepath.Ext(relPath)]
 }
 
 // maxScanBytes keeps generated bundles and data dumps out of the scan.
@@ -224,7 +203,11 @@ func (e *Explorer) namesAtom(id string) bool {
 	return errors.Is(err, workspace.ErrAmbiguousAtom)
 }
 
+// LoadWorkspace reads every project of the workspace into one graph.
 func (e *Explorer) LoadWorkspace(force bool) error {
+	if e.err != nil {
+		return e.err
+	}
 	if e.Workspace == nil {
 		return fmt.Errorf("no workspace active")
 	}
@@ -245,48 +228,25 @@ func (e *Explorer) LoadWorkspace(force bool) error {
 		e.Graph.Atoms[prefixedID] = &a
 	}
 
-	for _, p := range e.Workspace.Projects {
-		absProjPath := p.Path
-		if !filepath.IsAbs(absProjPath) {
-			absProjPath = filepath.Join(e.Workspace.LoadedFrom, p.Path)
+	projects, err := e.Workspace.Listed()
+	if err != nil {
+		return err
+	}
+	for _, p := range projects {
+		files, err := p.Files()
+		if err != nil {
+			return err
 		}
-
-		codePaths := p.CodePaths
-		if len(codePaths) == 0 {
-			codePaths = []string{"."}
+		projExplorer := newProjectExplorer(p)
+		if projExplorer.err != nil {
+			return projExplorer.err
 		}
-
-		docsDir := p.DocsPath
-		if docsDir == "" {
-			docsDir = "docs/"
-		}
-
-		projExplorer := NewExplorer(absProjPath, "")
 		projExplorer.Graph = e.Graph
-		ignore := newGitignoreMatcher(absProjPath)
+		projExplorer.CrawlSrc(slices.DeleteFunc(files, func(rel string) bool {
+			return isBelow(filepath.Join(p.Root, rel), p.DocsDir)
+		}))
 
-		for _, cp := range codePaths {
-			absCP := cp
-			if !filepath.IsAbs(absCP) {
-				absCP = filepath.Join(absProjPath, absCP)
-			}
-
-			filepath.Walk(absCP, func(path string, info os.FileInfo, err error) error {
-				if err != nil || info.IsDir() {
-					return nil
-				}
-				rel, err := filepath.Rel(absProjPath, path)
-				if err != nil {
-					return nil
-				}
-				if shouldSkipDiscoveredPath(rel, docsDir, ignore) {
-					return nil
-				}
-				projExplorer.loadFileLinks(rel)
-				return nil
-			})
-		}
-
+		maps.Copy(e.Graph.Atoms, projExplorer.others)
 		e.SpecLinks = append(e.SpecLinks, projExplorer.SpecLinks...)
 		e.TestLinks = append(e.TestLinks, projExplorer.TestLinks...)
 	}
@@ -294,16 +254,9 @@ func (e *Explorer) LoadWorkspace(force bool) error {
 	return nil
 }
 
-func (e *Explorer) loadFileLinks(relPath string) {
-	if !e.scannable(relPath) {
-		return
-	}
-	if e.Scans == nil {
-		e.Scans = map[string]*links.FileScan{}
-	}
-	for _, fs := range e.scanFiles([]string{relPath}) {
-		e.addScan(fs)
-	}
+func isBelow(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 // extractLinks records the tags of one file whose content is already in
@@ -382,42 +335,14 @@ func (e *Explorer) addScan(fs *links.FileScan) {
 	}
 }
 
-func (e *Explorer) ListFiles() ([]string, error) {
-	var files []string
-
-	ignore := newGitignoreMatcher(e.ProjectRoot)
-
-	err := filepath.Walk(e.ProjectRoot, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return nil
-		}
-		if info.IsDir() {
-			// Never descend into a directory whose every file would be
-			// skipped below: .git and node_modules hold most of the files
-			// of a project and none of its source.
-			if path != e.ProjectRoot && skipDiscoveredDir(info.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-
-		rel, err := filepath.Rel(e.ProjectRoot, path)
-		if err != nil {
-			return nil
-		}
-
-		// Docs are intentionally NOT excluded here: .atom.md files live
-		// under the docs directory and Load() relies on ListFiles() to
-		// surface them for atom parsing.
-		if shouldSkipDiscoveredPath(rel, "", ignore) {
-			return nil
-		}
-
-		files = append(files, rel)
-		return nil
-	})
-
-	return files, err
+// Node returns the atom known by an id as ResolveTagID or CanonicalAtomID gives
+// it: one of the project's own, or one of another project already looked up.
+func (e *Explorer) Node(id string) (*atom.AtomData, bool) {
+	if node, ok := e.Graph.Atoms[id]; ok {
+		return node, true
+	}
+	node, ok := e.others[id]
+	return node, ok
 }
 
 func (e *Explorer) GetGraph() *DependencyGraph {

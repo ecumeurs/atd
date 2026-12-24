@@ -90,20 +90,36 @@ func selfSufficiencyAllowed(a atom.AtomData) map[string]bool {
 	return allowed
 }
 
-func runLint(dir string) (string, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.atom.md"))
+// lintedAtoms reads every atom under dir: the project's own under its docs path,
+// or those of the directory named on the command line.
+func lintedAtoms(dir string) ([]atom.AtomData, error) {
+	abs, err := filepath.Abs(dir)
 	if err != nil {
-		return "", fmt.Errorf("failed to scan for atoms: %w", err)
+		return nil, err
 	}
-
+	project, err := workspace.With(config.ProjectRoot(), abs, config.Snapshot())
+	if err != nil {
+		return nil, err
+	}
+	files, err := project.Atoms()
+	if err != nil {
+		return nil, err
+	}
 	var atoms []atom.AtomData
-
 	for _, f := range files {
-		a, err := atom.Parse(f)
+		a, err := atom.Parse(f.Path)
 		if err != nil {
-			return "", fmt.Errorf("failed to parse %s: %w", f, err)
+			return nil, fmt.Errorf("failed to parse %s: %w", f.Path, err)
 		}
 		atoms = append(atoms, a)
+	}
+	return atoms, nil
+}
+
+func runLint(dir string) (string, error) {
+	atoms, err := lintedAtoms(dir)
+	if err != nil {
+		return "", err
 	}
 
 	var errors []string
@@ -139,6 +155,14 @@ func runLint(dir string) (string, error) {
 			return a.Status, a.SupersededBy, true
 		}
 		return "", "", false
+	}
+	// resolve finds a reference among the atoms linted, then where the project does.
+	resolve := func(ref string) error {
+		if _, ok := localAtoms[ref]; ok {
+			return nil
+		}
+		_, err := explorer.ResolveAtom(ref)
+		return err
 	}
 	// deprecatedNote returns, for a reference to a DEPRECATED local atom, the
 	// warning suffix naming its replacement when known.
@@ -257,7 +281,7 @@ func runLint(dir string) (string, error) {
 		// Links
 		for _, p := range a.Parents {
 			cleanP := strings.TrimSpace(p)
-			if _, err := explorer.ResolveAtom(cleanP); err != nil {
+			if err := resolve(cleanP); err != nil {
 				if err == workspace.ErrUnknownProject {
 					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved parent link (unknown project): [[%s]]", p))
 				} else {
@@ -270,7 +294,7 @@ func runLint(dir string) (string, error) {
 		}
 		for _, p := range a.Dependents {
 			cleanP := strings.TrimSpace(p)
-			if _, err := explorer.ResolveAtom(cleanP); err != nil {
+			if err := resolve(cleanP); err != nil {
 				if err == workspace.ErrUnknownProject {
 					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved dependent link (unknown project): [[%s]]", p))
 				} else {

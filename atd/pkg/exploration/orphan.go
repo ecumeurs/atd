@@ -1,9 +1,6 @@
 package exploration
 
-import (
-	"atd-tools/config"
-	"atd-tools/pkg/atom"
-)
+import "atd-tools/pkg/atom"
 
 func (e *Explorer) IsOrphan(node *atom.AtomData) bool {
 	if node.Status != "STABLE" {
@@ -18,7 +15,7 @@ func (e *Explorer) IsOrphan(node *atom.AtomData) bool {
 		return false
 	}
 
-	if config.GetOrphanExcludedTypes()[node.Type] {
+	if e.Config.OrphanExcludedTypes[node.Type] {
 		return false
 	}
 
@@ -28,7 +25,7 @@ func (e *Explorer) IsOrphan(node *atom.AtomData) bool {
 
 	if e.Config.HierarchicalOrphanCheck {
 		for _, depID := range node.Dependents {
-			if depNode, ok := e.Graph.Atoms[depID]; ok {
+			if depNode, ok := e.Node(depID); ok {
 				if len(depNode.Implementations) > 0 {
 					return false
 				}

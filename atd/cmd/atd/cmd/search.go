@@ -3,6 +3,7 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -25,15 +26,19 @@ Grep mode performs a direct search on the filesystem.`,
 		query, _ := cmd.Flags().GetString("query")
 		keyword, _ := cmd.Flags().GetString("grep")
 
+		limit, _ := cmd.Flags().GetInt("limit")
+		if limit < 0 {
+			return fmt.Errorf("--limit is a number of results: %d is negative", limit)
+		}
+
 		// Without this the search would fall back to a literal one.
 		if query != "" && keyword == "" {
-			if _, err := ollama.ResolveProvider("embed"); err != nil {
+			if _, err := ollama.ResolveProvider(config.EmbedTask); err != nil {
 				return fmt.Errorf("semantic search needs an embedding model (e.g. nomic-embed-text): %w", err)
 			}
 		}
 
 		dbPath, _ := cmd.Flags().GetString("db")
-		limit, _ := cmd.Flags().GetInt("limit")
 		scope, _ := cmd.Flags().GetString("scope")
 		pathsOnly, _ := cmd.Flags().GetBool("paths-only")
 
@@ -65,24 +70,24 @@ Grep mode performs a direct search on the filesystem.`,
 
 func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly bool) (string, error) {
 	var output strings.Builder
-	literal := false
 	opts := indexer.SearchOptions{
-		Query:      query,
-		DBPath:     dbPath,
-		Limit:      limit,
-		Scope:      scope,
-		Root:       config.ProjectRoot(),
-		OnFallback: func() { literal = true },
+		Query:  query,
+		DBPath: dbPath,
+		Limit:  limit,
+		Scope:  scope,
+		Root:   config.ProjectRoot(),
 	}
-	results, err := indexer.Search(opts)
+	answer, err := indexer.Search(opts)
 	if err != nil {
 		return "", err
 	}
+	printNotices(answer.Notices)
+	results := answer.Results
 
 	if pathsOnly {
 		return pathList(results), nil
 	}
-	if literal {
+	if answer.Literal {
 		return grepReport(query, results), nil
 	}
 
@@ -95,6 +100,14 @@ func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly 
 		output.WriteString(fmt.Sprintf("[Match %d] File: %s (Similarity: %.4f)\n%s\n\n", i+1, res.FilePath, res.Similarity, res.ChunkText))
 	}
 	return output.String(), nil
+}
+
+// printNotices tells the user, away from the answer, what a search did instead
+// of what was asked.
+func printNotices(notices []string) {
+	for _, n := range notices {
+		fmt.Fprintln(os.Stderr, n)
+	}
 }
 
 func runGrepSearch(keyword string, pathsOnly bool) (string, error) {

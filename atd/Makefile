@@ -56,7 +56,7 @@ dogfood-quick:
 # WP-7 coverage floors (test_atd_07_26.md §5.3): per-package floors on the
 # engine packages only -- no blanket threshold (it breeds flag-tests).
 # Ratchet upward when a package durably clears a higher bar; never downward.
-COVERAGE_FLOORS := pkg/exploration:60 pkg/coverage:60 pkg/atom:70
+COVERAGE_FLOORS := pkg/exploration:60 pkg/coverage:60 pkg/atom:70 pkg/workspace:80
 
 coverage-floors:
 	@set -e; fail=0; \

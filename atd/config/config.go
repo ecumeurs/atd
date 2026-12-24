@@ -1,14 +1,15 @@
 package config
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
-	"strings"
+	"slices"
 	"sync"
 	"time"
 )
@@ -51,26 +52,18 @@ type Config struct {
 	E2EPaths []string `json:"e2e_paths,omitempty"`
 
 	// Legacy fields for backward compatibility
-	DocsPath                string               `json:"docs_path,omitempty"`
-	DiffSimilarityThreshold float64              `json:"diff_similarity_threshold,omitzero"`
-	BloatingFactor          BloatingFactorConfig `json:"bloating_factor,omitzero"`
-	Model                   string               `json:"model"` // kept for backward compat
-	Logging                 LoggingConfig        `json:"logging"`
-	LLM                     LLMConfig            `json:"llm"`
+	DocsPath string        `json:"docs_path,omitempty"`
+	Model    string        `json:"model"` // kept for backward compat
+	Logging  LoggingConfig `json:"logging"`
+	LLM      LLMConfig     `json:"llm"`
 
 	// Internal tracking
 	loadedFromDir string
-	// loadedFromFallback is true when no real .atd was found anywhere from
-	// the search start dir up to root, and LoadFromDirLegacy fell back to
-	// anchoring the config at the process cwd. Destructive, repo-wide
-	// operations (rename propagation, future bulk edits) must refuse
-	// or loudly warn when the active config is anchored this way, since
-	// "cwd" for a `go test` binary is the package source directory — see
-	// test_atd_07_26.md §2.1 (incident I-1) and §3.6 (P-1).
+	// loadedFromFallback is true when the root is neither the directory of an
+	// .atd nor a listed project, but only the best that could be found.
+	// Operations that rewrite files under the root refuse to trust it.
 	loadedFromFallback bool
-	DocsDirOverride    string           `json:"docs_dir_override,omitempty"`
-	Workspace          *WorkspaceConfig `json:"-"`
-	ActiveProject      string           `json:"-"`
+	DocsDirOverride    string `json:"docs_dir_override,omitempty"`
 }
 
 // configAlias has the same fields as Config (including the json tags above)
@@ -126,31 +119,6 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 	}
 
 	return json.Unmarshal(normalized, (*configAlias)(c))
-}
-
-type ProjectConfig struct {
-	Name       string   `json:"name"`
-	Path       string   `json:"path"`
-	ConfigPath string   `json:"config_path,omitempty"`
-	DocsPath   string   `json:"docs_path,omitempty"`
-	CodePaths  []string `json:"code_paths,omitempty"`
-}
-
-type WorkspaceConfig struct {
-	WorkspaceName  string                 `json:"workspace_name"`
-	WorkspaceRoot  string                 `json:"workspace_root"`
-	Projects       []ProjectConfig        `json:"projects"`
-	SharedLibs     map[string]string      `json:"shared_libraries,omitempty"`
-	CommonSettings map[string]interface{} `json:"common_settings,omitempty"`
-
-	// Internal tracking
-	LoadedFrom string `json:"-"`
-}
-
-// Legacy types for backward compatibility
-type BloatingFactorConfig struct {
-	Default       float64            `json:"default"`
-	TypeOverrides map[string]float64 `json:"type_overrides"`
 }
 
 type LoggingConfig struct {
@@ -219,135 +187,14 @@ type LogEntry struct {
 	Msg  string `json:"msg"`
 }
 
-func Load() error {
-	dir, err := os.Getwd()
-	if err != nil {
-		return err
-	}
-	return LoadFromDirLegacy(dir)
-}
+// FileName is the name of a project's configuration file.
+const FileName = ".atd"
 
-// LoadFromDir is an alias for LoadFromDirLegacy for backward compatibility
-func LoadFromDir(dir string) error {
-	return LoadFromDirLegacy(dir)
-}
-
-func findATDConfigFile() string {
-	// Search upward from current directory for .atd file
-	cwd, err := os.Getwd()
-	if err != nil {
-		return ""
-	}
-
-	dir := cwd
-	for {
-		configPath := filepath.Join(dir, ".atd")
-		if info, err := os.Stat(configPath); err == nil && !info.IsDir() {
-			return configPath
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			// Reached root without finding .atd
-			break
-		}
-		dir = parent
-	}
-
-	return ""
-}
-
-func GetCodePaths() []string {
-	mu.RLock()
-	defer mu.RUnlock()
-	if len(ActiveConfig.CodePaths) == 0 {
-		// Default to current directory
-		cwd, _ := os.Getwd()
-		return []string{cwd}
-	}
-	return ActiveConfig.CodePaths
-}
-
-func DocsDir() string {
-	return DocsDirLegacy()
-}
-
-func GetDiscoveryMethod() DiscoveryMethod {
-	mu.RLock()
-	defer mu.RUnlock()
-	if ActiveConfig.DiscoveryMethod == "" {
-		return DiscoveryMethodWalk
-	}
-	return ActiveConfig.DiscoveryMethod
-}
-
-func GetOrphanExcludedTypes() map[string]bool {
-	mu.RLock()
-	defer mu.RUnlock()
-	if ActiveConfig.OrphanExcludedTypes == nil {
-		return map[string]bool{
-			"MODULE":      true,
-			"REQUIREMENT": true,
-			"USER_STORY":  true,
-			"CONTRACT":    true,
-			"VISION":      true,
-			"API":         true,
-		}
-	}
-	return ActiveConfig.OrphanExcludedTypes
-}
-
-func SetHierarchicalOrphanCheck(enabled bool) {
-	mu.Lock()
-	defer mu.Unlock()
-	ActiveConfig.HierarchicalOrphanCheck = enabled
-}
-
-func SetBusinessLayerException(enabled bool) {
-	mu.Lock()
-	defer mu.Unlock()
-	ActiveConfig.BusinessLayerException = enabled
-}
-
-func GetGitignorePatterns() []string {
-	mu.RLock()
-	defer mu.RUnlock()
-	return ActiveConfig.GitignorePatterns
-}
-
-func SetMaxDepth(depth int) error {
-	if depth < 1 || depth > 50 {
-		return fmt.Errorf("max_depth must be between 1 and 50")
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	ActiveConfig.MaxDepth = depth
-	return nil
-}
-
-// Legacy functions for backward compatibility
-
-// LoadLegacy loads configuration with backward compatibility
-func LoadLegacy() error {
-	dir, err := os.Getwd()
-	if err != nil {
-		return err
-	}
-	return LoadFromDirLegacy(dir)
-}
-
-// LoadFromDirLegacy looks for .atd starting from dir and up to root.
-func LoadFromDirLegacy(dir string) error {
-	mu.Lock()
-	defer mu.Unlock()
-
-	// Defaults
-	ActiveConfig = Config{
-		DiffSimilarityThreshold: 0.85,
-		BloatingFactor: BloatingFactorConfig{
-			Default:       0.8,
-			TypeOverrides: make(map[string]float64),
-		},
+// Default returns the settings a project has where its .atd says nothing. The
+// maps are new at each call: reading an .atd adds its keys to them.
+// @spec-link [[specification_atd_config]]
+func Default() Config {
+	return Config{
 		SupportedExtensions: map[string]bool{
 			".go": true, ".py": true, ".ts": true, ".js": true,
 			".rs": true, ".java": true, ".c": true, ".cpp": true,
@@ -368,163 +215,52 @@ func LoadFromDirLegacy(dir string) error {
 		},
 		HierarchicalOrphanCheck: true,
 		BusinessLayerException:  true,
-		GitignorePatterns: []string{
-			"node_modules/",
-			".git/",
-			"dist/",
-			"build/",
-			"target/",
-			".vscode/",
-		},
-		MaxDepth: 10,
+		MaxDepth:                10,
 	}
+}
 
-	var configPath string
-	searchDir := dir
-
-	for {
-		p := filepath.Join(searchDir, ".atd")
-		if _, err := os.Stat(p); err == nil {
-			configPath = p
-			break
-		}
-		parent := filepath.Dir(searchDir)
-		if parent == searchDir || parent == "/" {
-			break
-		}
-		searchDir = parent
-	}
-
-	if configPath != "" {
-		data, err := os.ReadFile(configPath)
-		if err == nil {
-			json.Unmarshal(data, &ActiveConfig)
-			abs, _ := filepath.Abs(filepath.Dir(configPath))
-			ActiveConfig.loadedFromDir = abs
-			ActiveConfig.loadedFromFallback = false
-		}
-	} else {
-		// No real .atd found anywhere above dir. Fall back to CWD, but mark
-		// the config as fallback-anchored so destructive repo-wide
-		// operations know not to trust ProjectRoot() as a genuine project
-		// boundary (see loadedFromFallback doc comment above).
-		cwd, _ := os.Getwd()
-		ActiveConfig.loadedFromDir = cwd
-		ActiveConfig.loadedFromFallback = true
-	}
-
-	// Always check for workspace context
-	ws, err := LoadWorkspaceConfig(dir)
+// Read returns the settings of one .atd file over the defaults.
+// @spec-link [[specification_atd_config]]
+func Read(path string) (Config, error) {
+	cfg := Default()
+	data, err := os.ReadFile(path)
 	if err != nil {
-		// fmt.Printf("LoadWorkspaceConfig err: %v\n", err)
+		return Config{}, fmt.Errorf("cannot read the configuration: %w", err)
 	}
-	if err == nil && ws != nil {
-		// fmt.Printf("Workspace found: %s\n", ws.WorkspaceName)
-		ActiveConfig.Workspace = ws
-		// If we don't have an active project yet (e.g. no .atd found or not in project dir), find it
-		if ActiveConfig.ActiveProject == "" {
-			// Pick the most specific (longest-path) project that contains dir, not
-			// the first prefix match. Otherwise a project rooted at the workspace
-			// root (path ".", e.g. "shared") prefixes every dir and would always
-			// win, masking the real project dir lives in.
-			var bestName string
-			var bestProjPath string
-			bestLen := -1
-			for _, p := range ws.Projects {
-				absProjPath := p.Path
-				if !filepath.IsAbs(absProjPath) {
-					absProjPath = filepath.Join(ws.LoadedFrom, p.Path)
-				}
-				absProjPath = filepath.Clean(absProjPath)
-
-				rel, err := filepath.Rel(absProjPath, dir)
-				if err == nil && (rel == "." || !strings.HasPrefix(rel, "..")) {
-					if len(absProjPath) > bestLen {
-						bestName = p.Name
-						bestProjPath = absProjPath
-						bestLen = len(absProjPath)
-					}
-				}
-			}
-			if bestName != "" {
-				ActiveConfig.ActiveProject = bestName
-				// If we haven't loaded a config yet, use this project as root
-				if configPath == "" {
-					ActiveConfig.loadedFromDir = bestProjPath
-				}
-			}
-		}
+	err = json.Unmarshal(data, &cfg)
+	// A key whose value has the wrong type is passed over, the others are read:
+	// projects have such files in use.
+	if wrong := (*json.UnmarshalTypeError)(nil); errors.As(err, &wrong) && wrong.Field != "" {
+		err = nil
 	}
+	if err != nil {
+		return Config{}, fmt.Errorf("%s is not a valid configuration: %w; correct it, or replace it with 'atd init --force'", path, err)
+	}
+	return cfg, nil
+}
 
+// Anchored returns the settings as those of the project at root. fallback
+// tells that nothing marks root as a project: see LoadedFromFallback.
+func (c Config) Anchored(root string, fallback bool) Config {
+	c.loadedFromDir, c.loadedFromFallback = root, fallback
+	return c
+}
+
+// LoadFromDir makes the settings of the .atd in dir the active ones, or the
+// defaults when dir has none. It looks in no other directory: which project a
+// directory belongs to is pkg/workspace's to say.
+func LoadFromDir(dir string) error {
+	path := filepath.Join(dir, FileName)
+	if info, err := os.Stat(path); err != nil || info.IsDir() {
+		Restore(Default().Anchored(dir, true))
+		return nil
+	}
+	cfg, err := Read(path)
+	if err != nil {
+		return err
+	}
+	Restore(cfg.Anchored(dir, false))
 	return nil
-}
-
-// SetProject overrides the active project and reloads its config if needed.
-func SetProject(name string) error {
-	mu.Lock()
-	defer mu.Unlock()
-
-	if ActiveConfig.Workspace == nil {
-		return fmt.Errorf("no workspace active")
-	}
-
-	for _, p := range ActiveConfig.Workspace.Projects {
-		if p.Name == name {
-			ActiveConfig.ActiveProject = name
-			absProjPath := p.Path
-			if !filepath.IsAbs(absProjPath) {
-				absProjPath = filepath.Join(ActiveConfig.Workspace.LoadedFrom, p.Path)
-			}
-
-			projConfigPath := p.ConfigPath
-			if projConfigPath == "" {
-				projConfigPath = filepath.Join(absProjPath, ".atd")
-			} else if !filepath.IsAbs(projConfigPath) {
-				projConfigPath = filepath.Join(ActiveConfig.Workspace.LoadedFrom, projConfigPath)
-			}
-
-			if data, err := os.ReadFile(projConfigPath); err == nil {
-				json.Unmarshal(data, &ActiveConfig)
-				ActiveConfig.loadedFromDir = absProjPath
-			} else {
-				// Fallback to defaults in project dir
-				ActiveConfig.loadedFromDir = absProjPath
-			}
-			return nil
-		}
-	}
-
-	return fmt.Errorf("project '%s' not found in workspace", name)
-}
-
-// LoadWorkspaceConfig searches upward for .atd.workspace and parses it.
-func LoadWorkspaceConfig(startDir string) (*WorkspaceConfig, error) {
-	dir := startDir
-	for {
-		p := filepath.Join(dir, ".atd.workspace")
-		if _, err := os.Stat(p); err == nil {
-			data, err := os.ReadFile(p)
-			if err != nil {
-				return nil, err
-			}
-			var ws WorkspaceConfig
-			if err := json.Unmarshal(data, &ws); err != nil {
-				return nil, err
-			}
-			abs, _ := filepath.Abs(dir)
-			ws.LoadedFrom = abs
-			if ws.WorkspaceRoot == "" {
-				ws.WorkspaceRoot = abs
-			}
-			return &ws, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir || parent == "/" {
-			break
-		}
-		dir = parent
-	}
-	return nil, fmt.Errorf("workspace not found")
 }
 
 // Log writes a concise trace to the configured log_path.
@@ -577,24 +313,17 @@ func ProjectRoot() string {
 	return ActiveConfig.loadedFromDir
 }
 
-// LoadedFromFallback reports whether the active config was anchored by the
-// cwd fallback (no real .atd found) rather than a genuine project .atd file.
-// Callers performing destructive, repo-wide operations (rename propagation,
-// bulk edits) should refuse or loudly warn when this is true — see
-// test_atd_07_26.md §3.6 (P-1).
+// LoadedFromFallback reports whether nothing marks the active project's root as
+// one: it has no .atd and no workspace file lists it. Callers performing
+// repo-wide operations (rename propagation, bulk edits) should refuse then.
 func LoadedFromFallback() bool {
 	mu.RLock()
 	defer mu.RUnlock()
 	return ActiveConfig.loadedFromFallback
 }
 
-// Snapshot returns a copy of the current ActiveConfig for later restoration
-// via Restore. Every test that loads (Load/LoadFromDir/LoadFromDirLegacy) or
-// otherwise mutates config.ActiveConfig MUST snapshot it beforehand and
-// restore it afterwards (ideally via t.Cleanup), or global config state
-// leaks into whichever test runs next in the same binary — this is exactly
-// how incident I-1 (test_atd_07_26.md §2.1) caused the suite to rewrite its
-// own source. The canonical idiom:
+// Snapshot returns a copy of the active settings, to be put back with Restore.
+// A test that changes the active settings restores them:
 //
 //	saved := config.Snapshot()
 //	t.Cleanup(func() { config.Restore(saved) })
@@ -637,72 +366,50 @@ func IndexDBPath(docsDir string) string {
 	return filepath.Join(cacheRoot, "atd", hash, "index.db")
 }
 
-func DocsDirLegacy() string {
-	mu.RLock()
-	defer mu.RUnlock()
-	p := ActiveConfig.DocsDir
-	if p == "" {
-		p = ActiveConfig.DocsPath // Fall back to legacy field
-		if p == "" {
-			p = "docs/"
+// DocsDir is the docs path of the active settings.
+func DocsDir() string {
+	return Snapshot().DocsLocation()
+}
+
+// DocsLocation is the docs path, from the root the settings are anchored at.
+func (c Config) DocsLocation() string {
+	path := "docs"
+	for _, set := range []string{c.DocsDirOverride, c.DocsDir, c.DocsPath} {
+		if set != "" {
+			path = set
+			break
 		}
 	}
-	if ActiveConfig.DocsDirOverride != "" {
-		return ActiveConfig.DocsDirOverride
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(c.loadedFromDir, path)
 	}
-	if !filepath.IsAbs(p) {
-		return filepath.Join(ActiveConfig.loadedFromDir, p)
-	}
-	return p
+	return filepath.Clean(path)
 }
 
-func SrcDir() string {
-	paths := GetCodePaths()
-	if len(paths) > 0 {
-		return paths[0]
-	}
-	mu.RLock()
-	defer mu.RUnlock()
-	return ActiveConfig.loadedFromDir
-}
+// EmbedTask is the task of the models that make embeddings. Vectors of two
+// models can't be compared, so no other model stands in for the one it names.
+const EmbedTask = "embed"
 
-// ModelForTask returns model names assigned to a given task type,
-// sorted by priority (if provided).
-// Falls back to FallbackModel, then to legacy "model" field, then "llama3.2".
+// ModelForTask returns the active settings' models for a task, by priority.
+// Without any it is the fallback model, except for EmbedTask, which has none.
+// @spec-link [[service_atd_tiered_provider]]
 func ModelForTask(taskType string) []string {
-	type candidate struct {
-		name     string
-		priority int
-	}
-	var candidates []candidate
+	return Snapshot().ModelsFor(taskType)
+}
 
-	mu.RLock()
-	defer mu.RUnlock()
-
-	for modelName, mc := range ActiveConfig.LLM.Models {
-		for _, t := range mc.Tasks {
-			if t == taskType || t == "*" {
-				candidates = append(candidates, candidate{modelName, mc.Priority})
-			}
+// ModelsFor is ModelForTask for given settings.
+func (c Config) ModelsFor(taskType string) []string {
+	var names []string
+	for name, mc := range c.LLM.Models {
+		if slices.Contains(mc.Tasks, taskType) || (taskType != EmbedTask && slices.Contains(mc.Tasks, "*")) {
+			names = append(names, name)
 		}
 	}
-
-	if len(candidates) > 0 {
-		sort.Slice(candidates, func(i, j int) bool {
-			return candidates[i].priority > candidates[j].priority
+	if len(names) > 0 || taskType == EmbedTask {
+		slices.SortFunc(names, func(a, b string) int {
+			return cmp.Or(cmp.Compare(c.LLM.Models[b].Priority, c.LLM.Models[a].Priority), cmp.Compare(a, b))
 		})
-		var names []string
-		for _, c := range candidates {
-			names = append(names, c.name)
-		}
 		return names
 	}
-
-	fallback := "llama3.2"
-	if ActiveConfig.LLM.FallbackModel != "" {
-		fallback = ActiveConfig.LLM.FallbackModel
-	} else if ActiveConfig.Model != "" {
-		fallback = ActiveConfig.Model
-	}
-	return []string{fallback}
+	return []string{cmp.Or(c.LLM.FallbackModel, c.Model, "llama3.2")}
 }

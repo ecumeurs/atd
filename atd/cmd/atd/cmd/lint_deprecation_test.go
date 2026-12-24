@@ -45,17 +45,23 @@ expectation
 `
 }
 
-// lintProject writes files under a fresh project root, loads config from it
-// so the link crawl sees its code files, and runs lint on it.
+// lintProject writes files under a fresh project root and runs lint on it.
 func lintProject(t *testing.T, files map[string]string) (string, error) {
 	t.Helper()
-	dir := writeAtoms(t, files)
-	if err := os.WriteFile(filepath.Join(dir, ".atd"), []byte(`{"version": 1}`), 0644); err != nil {
+	return lintDir(t, writeAtoms(t, files))
+}
+
+// lintDir makes dir a project whose docs path is dir itself, and lints it.
+func lintDir(t *testing.T, dir string) (string, error) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, ".atd"), []byte(`{"docs_path": "."}`), 0644); err != nil {
 		t.Fatal(err)
 	}
 	saved := config.Snapshot()
 	defer config.Restore(saved)
-	config.LoadFromDir(dir)
+	if err := config.LoadFromDir(dir); err != nil {
+		t.Fatal(err)
+	}
 	return runLint(dir)
 }
 

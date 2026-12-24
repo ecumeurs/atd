@@ -1,17 +1,14 @@
 package exploration
 
 import (
-	"atd-tools/config"
 	"atd-tools/pkg/atom"
+	"atd-tools/pkg/workspace"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestCrawlWorkspaceDocsTagsProjects(t *testing.T) {
-	saved := config.Snapshot()
-	defer config.Restore(saved)
-
 	tmpDir, err := os.MkdirTemp("", "atd-crawl-test")
 	if err != nil {
 		t.Fatal(err)
@@ -39,19 +36,18 @@ parents:
 	os.WriteFile(filepath.Join(projA, "docs", "atom-a.atom.md"), []byte(atomA), 0644)
 	os.WriteFile(filepath.Join(projB, "docs", "atom-b.atom.md"), []byte(atomB), 0644)
 
-	// Configure active workspace
-	config.ActiveConfig.Workspace = &config.WorkspaceConfig{
+	ws := &workspace.Workspace{WorkspaceConfig: workspace.WorkspaceConfig{
 		WorkspaceName: "test-ws",
 		LoadedFrom:    tmpDir,
-		Projects: []config.ProjectConfig{
+		Projects: []workspace.Entry{
 			{Name: "project-a", Path: "./project-a"},
 			{Name: "project-b", Path: "./project-b"},
 		},
-	}
+	}}
 
 	// This tests if CrawlWorkspaceDocs correctly tags atoms for GetProject()
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	err = CrawlWorkspaceDocs(graph)
+	err = CrawlWorkspaceDocs(ws, graph)
 	if err != nil {
 		t.Fatalf("CrawlWorkspaceDocs failed: %v", err)
 	}

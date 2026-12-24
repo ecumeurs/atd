@@ -25,8 +25,8 @@ form. The --workspace flag forces this mode.`,
 		wsFlag, _ := cmd.Flags().GetBool("workspace")
 
 		if wsFlag {
-			if _, err := workspace.LoadWorkspace("."); err != nil {
-				return fmt.Errorf("no workspace found but --workspace flag used")
+			if _, err := workspace.LoadWorkspace(config.ProjectRoot()); err != nil {
+				return fmt.Errorf("--workspace: %w", err)
 			}
 		}
 

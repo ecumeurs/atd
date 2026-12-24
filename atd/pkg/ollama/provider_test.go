@@ -137,7 +137,7 @@ func TestQueryNamesTheModelThatDidNotAnswer(t *testing.T) {
 	Embed = func(string, string, string, int) ([]float32, error) { return nil, fmt.Errorf("gone") }
 	config.ActiveConfig.LLM = config.LLMConfig{
 		Providers: []config.LLMProvider{{Name: "one", BaseURL: "http://listed-only"}},
-		Models:    map[string]config.ModelConfig{"zz-model": {Tasks: []string{"*"}}},
+		Models:    map[string]config.ModelConfig{"zz-model": {Tasks: []string{"*", "embed"}}},
 	}
 
 	_, generated := Query("code_analysis", "p", nil)
@@ -147,6 +147,39 @@ func TestQueryNamesTheModelThatDidNotAnswer(t *testing.T) {
 			t.Errorf("want a failure naming zz-model:1, got %v", err)
 		}
 	}
+}
+
+// No model stands in for the one that makes embeddings, not even when a server
+// has the others, and none is asked.
+//
+// @test-link [[service_atd_tiered_provider]]
+func TestNothingStandsInForAnEmbeddingModel(t *testing.T) {
+	origListModels := ListModels
+	defer func() { ListModels = origListModels }()
+	savedConfig := config.Snapshot()
+	defer config.Restore(savedConfig)
+
+	asked := 0
+	ListModels = func(string, int) ([]string, error) {
+		asked++
+		return []string{"zz-general:1", "zz-last:1", "llama3.2:1"}, nil
+	}
+	config.ActiveConfig.Model = "zz-general"
+	config.ActiveConfig.LLM = config.LLMConfig{
+		Providers:     []config.LLMProvider{{Name: "one", BaseURL: "http://general-only"}},
+		Models:        map[string]config.ModelConfig{"zz-general": {Tasks: []string{"*"}}},
+		FallbackModel: "zz-last",
+	}
+	wantNoModel(t, "embed", "task embed", "llm.models")
+	if err := CheckAssigned("embed"); err == nil || asked != 0 {
+		t.Errorf("CheckAssigned: %v, after %d servers asked", err, asked)
+	}
+	if err := CheckAssigned("code_analysis"); err != nil {
+		t.Error(err)
+	}
+
+	config.ActiveConfig.LLM.Models["zz-vectors"] = config.ModelConfig{Tasks: []string{"embed"}}
+	wantNoModel(t, "embed", "zz-vectors is missing")
 }
 
 func TestQueryEmbed(t *testing.T) {

@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"atd-tools/config"
+	"atd-tools/pkg/workspace"
 )
 
-func workspaceFile(t *testing.T, root string) config.WorkspaceConfig {
+func workspaceFile(t *testing.T, root string) workspace.WorkspaceConfig {
 	t.Helper()
-	var ws config.WorkspaceConfig
+	var ws workspace.WorkspaceConfig
 	if err := json.Unmarshal([]byte(readTestFile(t, filepath.Join(root, ".atd.workspace"))), &ws); err != nil {
 		t.Fatalf(".atd.workspace is not JSON: %v", err)
 	}
