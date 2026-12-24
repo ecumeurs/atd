@@ -18,24 +18,27 @@ dependents: []
 To describe the file discovery, content chunking, and embedding generation pipeline used by `atd index` to build the semantic vector index.
 
 ## THE RULE / LOGIC
-1. **File Discovery:** Uses `git ls-files -c -o --exclude-standard` to enumerate tracked and untracked files while respecting `.gitignore`.
-2. **Extension Filtering:** Files are included based on mode:
-   - `code`: Only files matching `supported_extensions` from `.atd` config, excluding `.atom.md`.
-   - `docs`: Only `.atom.md` files.
-   - `all`: Both code and atom files.
-3. **Mtime Caching:** Each file's `last_modified` timestamp is stored. On re-indexing, files with unchanged mtime are skipped entirely.
+1. **File Discovery:** walks the directory tree under `--dir`, leaving out what `.gitignore` excludes, dot-files and dot-directories, and `vendor`, `node_modules`, `dist` and `build`.
+2. **Extension Filtering:** by mode:
+   - `code`: files whose extension is in `supported_extensions` of `.atd` (the default list holds no `.md`).
+   - `docs`: `.atom.md` files.
+   - `all`: both.
+3. **Mtime Caching:** each row holds its file's modification time. A file whose time is unchanged is skipped; a file no longer on disk is passed over.
 4. **Chunking Strategy:**
-   - **Atom files:** Split by `## ` (H2 headers). Each section becomes one chunk, prefixed with `File: <path>`.
-   - **Code files:** Split by `\n\n` (double newline). Chunks shorter than 20 characters are discarded. Each chunk is prefixed with `File: <path>`.
-5. **Embedding:** Each chunk is embedded via `ollama.QueryEmbed()` using the model assigned to the `embed` task (typically `nomic-embed-text`). No IDE Agent fallback — a local or remote Ollama provider is required.
-6. **Concurrency:** 10 worker goroutines consume chunk jobs from a buffered channel, embedding and inserting in parallel.
+   - **Atom files:** split at `## ` (H2 headers); each section is one passage.
+   - **Code files:** split at blank lines; pieces of 20 characters or fewer are discarded.
+   - Every passage starts with `File: <path>`; one longer than 8,000 bytes is cut, at line breaks where it can.
+5. **Embedding:** before anything is written, one short fixed text is embedded; if that fails, the command stops. Each passage is embedded with the model of the `embed` task (typically `nomic-embed-text`).
+6. **Refused for length:** a passage the model refuses as too long is cut in two, at a line break near its middle, and stored in parts, down to 200 bytes; a text of 200 bytes or fewer still refused is a failure.
+7. **One file at a time:** all the passages of a file are embedded, by at most 10 workers that insert nothing, then the file's rows are replaced. A file with a passage that failed is left as it was.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[mechanic_index_chunking]]`
-- **Implementation:** `index.go:runIndex()` lines 92–216
+- **Implementation:** `Index`, `splitPassages` and `embedInParts` in `atd/pkg/indexer/index.go`
 - **Depends on:** `ollama.QueryEmbed()`, `config.ActiveConfig.SupportedExtensions`
 
 ## EXPECTATION (For Testing)
 - Given a directory with 3 Go files and 2 `.atom.md` files, mode `all` should index all 5.
 - Files unchanged since last indexing should be skipped (mtime check).
-- Chunks shorter than 20 characters should not appear in the database.
+- Code pieces of 20 characters or fewer do not appear in the database.
+- A passage too long for the model is stored in parts that put end to end are the passage.

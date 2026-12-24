@@ -20,8 +20,6 @@ Keep results repeatable and available offline: no answer about atoms or tags dep
 ## THE RULE / LOGIC
 Every command that writes, checks or reads atoms and tags is deterministic and needs no model and no network. No model judgement is part of a check, and no model takes part in placing a tag. Only `map`, `index` and `search --query` use a model.
 
-(Not built: today other commands, and two options of `check` and `trace`, also call a model.)
-
 ## TECHNICAL INTERFACE
 Every command other than `map`, `index` and `search --query`.
 

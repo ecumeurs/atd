@@ -18,16 +18,17 @@ layer: IMPLEMENTATION
 To illustrate how to bootstrap ATD in an existing, undocumented codebase.
 
 ## THE RULE / LOGIC
-1. **Initialize**: Run `atd init` to create the `.atd` config and the `docs/` directory.
-2. **Prioritize**: Run `atd roadmap` to rank key source files by density, then author atoms for the highest-priority files in `docs/`.
-3. **Refine**: Review and edit the authored atoms in `docs/` or through the WebUI.
-4. **Link**: Manually or automatically (via `atd recon`) place `@spec-link` tags in the code.
-5. **Freeze**: Once stable, run `atd index` to build the semantic search database.
+1. **Initialize**: Run `atd init` to create the `.atd` config, the `docs/` directory and the commit hook.
+2. **Author**: Write atoms in `docs/` for the source files that matter most. Where an Ollama server answers, `atd map --file <path> --new` drafts one to start from.
+3. **Weave**: Run `atd weave` to fill in the `dependents` of the parents.
+4. **Link**: Run `atd links add <atom_id> <file>:<declaration>` to tag the declarations the atoms describe.
+5. **Verify**: Run `atd lint` and `atd check --full`.
+6. **Index** (optional, needs an embedding model): Run `atd index --mode all` to build the semantic search database.
 
 ## TECHNICAL INTERFACE
-- **Command:** `atd init`, `atd roadmap`, `atd index`.
+- **Command:** `atd init`, `atd weave`, `atd links add`, `atd lint`, `atd check --full`, `atd index`.
 
 ## EXPECTATION
 - A `docs/` directory populated with atoms.
 - Source files containing `@spec-link` tags matching atom IDs.
-- A functional semantic search via `atd search`.
+- After indexing, `atd search --query` finds the atoms and code.

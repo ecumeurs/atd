@@ -18,6 +18,7 @@ func (s *Store) runMigrations() error {
 	return nil
 }
 
+// @spec-link [[mechanic_index_schema]]
 func (s *Store) createAtomIndexTable() string {
 	return `CREATE TABLE IF NOT EXISTS atom_index (
 		chunk_id TEXT PRIMARY KEY,

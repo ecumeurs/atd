@@ -21,7 +21,11 @@ layer: IMPLEMENTATION
 To build and maintain a semantic vector index of source code and ATD documents using Nomic embeddings stored in SQLite, enabling fast semantic search across the project.
 
 ## THE RULE / LOGIC
-Crawls files (respecting `.gitignore` via `git ls-files`), chunks content (code by double-newline blocks; docs by `##` sections), and generates Nomic embeddings for each chunk. Uses mtime-based caching to skip unchanged files on re-indexing. Indexes both code and documentation into a single `.atd_index.db` database. The `embed` task has NO IDE fallback — Nomic must be available or the command fails.
+Crawls files by walking the directory tree, chunks content (code by double-newline blocks; docs by `##` sections), and generates Nomic embeddings for each chunk. Uses mtime-based caching to skip unchanged files on re-indexing. `--mode code|docs|all` (default `code`) chooses code, atoms or both, stored in a single database per project in the user's cache directory, outside the repository. Nomic must be available or the command fails.
+
+- A file is indexed whole or keeps what the index held of it.
+- When no embedding can be made, the command exits 1, names the model and writes nothing.
+- When some files cannot be indexed, the others are kept, those left are named and the status is 1; the same command run again finishes them.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **CLI Command:** `atd index [--dir <path>] [--db <path>] [--mode code|docs|all]`
@@ -29,6 +33,7 @@ Crawls files (respecting `.gitignore` via `git ls-files`), chunks content (code 
 - **Code Tag:** `@spec-link [[service_atd_index]]`
 
 ## EXPECTATION (For Testing)
-- Running `atd index` should create/update `.atd_index.db` in the docs directory.
+- Running `atd index` creates or updates the project's database in the user's cache directory, and no file in the project.
+- A changed file whose passages cannot be embedded keeps its old rows.
 - Unchanged files should be skipped on re-indexing.
 - The tool should fail with a clear error if no embedding model is available.

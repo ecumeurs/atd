@@ -42,6 +42,7 @@ func ResolveProvider(taskType string) (Resolution, error) {
 
 // ResolveProviderWithConfig is like ResolveProvider but accepts a config parameter.
 // It fails, naming the models it looked for, when no server has one of them.
+// @spec-link [[service_atd_tiered_provider]]
 func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) (Resolution, error) {
 	if cfg == nil {
 		cfg = &config.ActiveConfig
@@ -179,6 +180,7 @@ func Query(taskType, prompt string, format interface{}) (*GenerateResponse, erro
 }
 
 // QueryEmbed resolves a provider for the "embed" task, then calls Embed.
+// @spec-link [[service_atd_tiered_provider]]
 func QueryEmbed(text string) ([]float32, error) {
 	res, err := ResolveProvider("embed")
 	if err != nil {

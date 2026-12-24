@@ -229,6 +229,7 @@ func indexFile(store *atdstore.Store, file sourceFile) (int, error) {
 }
 
 // splitPassages cuts an atom at its sections and code at its blank lines.
+// @spec-link [[mechanic_index_chunking]]
 func splitPassages(relPath, content string) []string {
 	separator, shortest, head := "\n\n", 21, "File: "+relPath+"\n"
 	if isAtomPath(relPath) {

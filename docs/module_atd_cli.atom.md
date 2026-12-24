@@ -41,7 +41,7 @@ layer: ARCHITECTURE
 To provide a single unified command-line binary (`atd`) aggregating all ATD management operations in one cobra-based CLI that reads its configuration from the `.atd` file at project root.
 
 ## THE RULE / LOGIC
-The `atd` binary is the sole entry point for all ATD operations. The commands and the engine they call are one Go module. It discovers the `.atd` config file by walking up from the current working directory, resolves all paths relative to it, and routes LLM requests through the tiered provider chain. Every subcommand follows a consistent pattern: load config → validate flags → execute logic → output result (stdout, file, or pipeline_output for IDE Agent fallback).
+The `atd` binary is the sole entry point for all ATD operations. The commands and the engine they call are one Go module. It discovers the `.atd` config file by walking up from the current working directory, and resolves all paths relative to it. Only `map`, `index` and `search --query` call a model, chosen through the provider chain of `.atd`. Every subcommand follows a consistent pattern: load config → validate flags → execute logic → output result (stdout or file).
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Module:** `atd/go.mod`
