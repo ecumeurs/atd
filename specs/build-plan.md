@@ -596,7 +596,7 @@ stays in `exploration`, and so does its half of the deprecated-atom test.
 
 ### Chunk 11 — Eight small faults
 
-Status: in progress
+Status: merged (w3, 9d4b51d)
 Wave: 3
 Owner: builder
 Depends on: 4, 10
@@ -673,9 +673,12 @@ Architecture doc: none
   comparison shows nothing of it, since it never runs `search --query`.
 - Verification: chunk checks, plus the comparison.
 
+Record: also changes `atd/cmd/atd/cmd/root.go`. `init --upgrade` writes two other lines
+in the starting atom, which Done when doesn't name (accepted in the wave log).
+
 ### Chunk 12 — Go 1.27.5 and the dependencies that are left
 
-Status: planned
+Status: in progress
 Wave: 3
 Owner: builder
 Depends on: 10, G3

@@ -6,7 +6,13 @@ What each wave found, ran and cost. The plan is [build-plan.md](build-plan.md).
 
 What the comparison with fe265ae may show at a wave gate.
 
-- None.
+- `check`: no Semantic column (chunk 10a).
+- `links --problems --json`: status 2 when it lists a problem (chunk 11).
+- `links`: fewer tags, those without brackets whose word is no atom's ID: 3 in
+  infinite_flow, 2 in slime_train, 15 in this repository at 9d4b51d (chunk 11).
+- `init --upgrade`: two lines of the starting atom it writes, the query and the cycle
+  responsibility, in library-project and writer (chunk 11).
+- `config` and `workspace` with an unknown word: status 1 (chunk 11).
 
 ## Wave 1: guards
 
@@ -241,3 +247,17 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
 - **Plan v11** (spec-writer, 42a744c): the literal fallback of `search --query` is chunk
   11's eighth fault, with `--scope`, `--limit`, its heading and its notice on stderr. An
   index that can't be read falls back too, which the spec doesn't mention: left as it is.
+- **Chunk 11** merged (9d4b51d). 5 differences in the comparison: three counts of `links`
+  and the starting atom of two projects. The driver read the 20 tags that left `links`:
+  all prose. The starting atom isn't in the chunk's Done when but is its Scope: accepted.
+  1 agents, 39 tool calls, 4.1M tokens in / 52k out, max context 204k, $1.41 at API prices
+  - An index that can't be read is now an error (status 1), no longer a search of nothing.
+  - For chunk 14: `config` and `workspace` now load the `.atd` even without a word, so a
+    broken one would make bare `atd config` fail.
+  - **Faults found,** older: a `--set` field without `=` is ignored in silence; a negative
+    `--limit` panics in the search by meaning; in a workspace, `map`'s notice of a literal
+    search goes to stdout. All sent to spec-writer to place after this wave.
+  - For the architect at the gate: at run time `indexer` calls back into the `search`
+    command (`SearchOptions.OnFallback`). No new import, no cycle.
+  - For the sync: `req_tech_debt_backlog` says `atd trace` lists the atoms; it does only
+    after `atd weave`.
