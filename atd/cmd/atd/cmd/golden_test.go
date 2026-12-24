@@ -14,12 +14,13 @@ import (
 	"strings"
 	"testing"
 
+	"atd-tools/pkg/coverage"
 	"atd-tools/pkg/testutil"
 )
 
 // TestGolden_CheckFull goldens `check --full` against fixture_project.
 //
-// coverage.GenerateReport's `full` branch now sorts atom ids itself
+// coverage.Run's `full` branch now sorts atom ids itself
 // (test_atd_07_26.md §8.3 #5 -- row order used to come directly from
 // ranging over explorer.Graph.Atoms, a Go map, so raw report text was NOT
 // stable run to run even though every row's content was). The sort here is
@@ -32,7 +33,11 @@ func TestGolden_CheckFull(t *testing.T) {
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	res := sb.Run(func() (string, error) {
-		return runCoverageCheck("full", "", "", sb.DocsDir, true, false, nil)
+		r, err := coverage.Run(coverage.Options{DocsDir: sb.DocsDir, Full: true})
+		if err != nil {
+			return "", err
+		}
+		return r.Text, nil
 	})
 	if res.Err != nil {
 		t.Fatalf("check --full: %v", res.Err)
@@ -115,9 +120,8 @@ func TestGolden_TraceJSON(t *testing.T) {
 }
 
 // TestGolden_CrawlJSON is the stored example of what `crawl` prints. The
-// `heatmap` and `bloating` fields are left out of it: they served the heatmap
-// (removed by chunk 7) and the bloating factor (chunks 10 and 14), and do
-// nothing.
+// `heatmap` and `bloating` fields are left out of it: they are settings an atom
+// may carry, not part of the graph a reader of the example relies on.
 //
 // @test-link [[service_atd_crawl]]
 func TestGolden_CrawlJSON(t *testing.T) {

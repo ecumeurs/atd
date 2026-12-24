@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"atd-tools/pkg/exploration"
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/pipeline"
 	"atd-tools/pkg/prompt"
@@ -46,6 +45,7 @@ func init() {
 	traceCmd.Flags().Bool("workspace", false, "Reserved: resolve a workspace-qualified target id (not yet wired into RunE)")
 }
 
+// @spec-link [[service_atd_trace]]
 func runTrace(targetID, docsDir, srcPath string, summary bool) (string, error) {
 	explorer := exploration.NewExplorer(srcPath, docsDir)
 	if err := explorer.Load(false); err != nil {
@@ -117,7 +117,7 @@ func runTrace(targetID, docsDir, srcPath string, summary bool) (string, error) {
 						OutputSchema: `{"summary": "string"}`,
 					},
 				}
-				msg, delegateErr := llmservice.HandleIDEFallback(queryErr, "trace --summary "+targetID, tasks, "")
+				msg, delegateErr := handleIDEFallback(queryErr, "trace --summary "+targetID, tasks)
 				if delegateErr != nil {
 					return "", delegateErr
 				}

@@ -294,8 +294,6 @@ roadmap → index → author atoms → weave → discover → recon → audit
 | 6. Validation | `recon` | Confirm that discovered links are correct. |
 | 7. Full audit | `audit` | Check for bloat, collisions, and orphans. |
 
-> The `atd-cold-start.sh <project_dir>` script orchestrates this full pipeline.
-
 #### Day-to-Day Development Lifecycle
 
 Once the ATD base is established, atoms and code co-evolve through recurring stages:

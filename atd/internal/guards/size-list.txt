@@ -9,14 +9,11 @@
 # `go test ./internal/guards/ -run TestSizeLimits -v` names each. When the item
 # is gone or within the limit, the test fails until its line is removed.
 
-file cmd/atd/cmd/mcp_tools.go 757
-file config/config.go 753
+file config/config.go 744
 file pkg/atom/update.go 659
 file pkg/links/lex.go 737
-file pkg/webui/handlers.go 611
 
 func cmd/atd/cmd/lint.go runLint 329
-func cmd/atd/cmd/mcp_tools.go RegisterMCPTools 649
 func pkg/atom/update.go Update 364
 func pkg/exploration/assemble.go Assemble 221
 func pkg/exploration/trace.go (*Explorer).Trace 209
@@ -24,4 +21,3 @@ func pkg/exploration/trace.go (*Explorer).Trace 209
 nesting cmd/atd/cmd/congruence.go congruenceCmd.RunE 6
 nesting pkg/atom/parse.go Parse 6
 nesting pkg/coverage/coverage.go buildCoverageReport 6
-nesting pkg/mcp/handler.go (*Registry).handleNotification 7

@@ -4,31 +4,6 @@
 #
 #   <importer> <imported> chunk <n>
 
-cmd/atd/cmd pkg/llmservice chunk 6
-cmd/atd/cmd pkg/webui chunk 6
-pkg/chat google.golang.org/genai chunk 6
-pkg/chat net/http chunk 6
-pkg/llmservice config chunk 6
-pkg/llmservice github.com/gin-gonic/gin chunk 6
-pkg/llmservice pkg/chat chunk 6
-pkg/llmservice pkg/ollama chunk 6
-pkg/llmservice pkg/pipeline chunk 6
-pkg/testutil/fakeprovider pkg/chat chunk 6
-pkg/webui config chunk 6
-pkg/webui github.com/gin-gonic/gin chunk 6
-pkg/webui github.com/google/uuid chunk 6
-pkg/webui github.com/joho/godotenv chunk 6
-pkg/webui net/http chunk 6
-pkg/webui pkg/atom chunk 6
-pkg/webui pkg/chat chunk 6
-pkg/webui pkg/exploration chunk 6
-pkg/webui pkg/llmservice chunk 6
-pkg/webui pkg/ollama chunk 6
-
-cmd/atd/cmd pkg/mcp chunk 7
-pkg/mcp config chunk 7
-pkg/mcp net/http chunk 7
-
 cmd/atd/cmd pkg/audit chunk 10
 cmd/atd/cmd pkg/pipeline chunk 10
 cmd/atd/cmd pkg/store chunk 10

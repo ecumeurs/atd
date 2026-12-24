@@ -12,7 +12,6 @@ dependents:
   - [[domain_atd_usage_protocol]]
   - [[module_atd_cli]]
   - [[requirement_atd_traceability]]
-  - [[requirement_webui_platform]]
   - [[specification_vscode_atd_linker]]
 layer: BUSINESS
 ---

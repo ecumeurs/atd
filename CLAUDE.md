@@ -137,6 +137,14 @@ All reviewed.
   design note. The tag is the only pointer. Old comments are corrected when the
   code around them changes.
 
+## Dependency security
+
+This project lists the technologies it runs on in `.tech` (platforms,
+versions, accepted risks); package dependencies are read from the
+lockfiles. Known vulnerabilities land in `SECURITY_TODO.md` from the daily
+`cve-watch` sweep. `security-advisor` keeps both; leaders call it before
+and after any dependency change.
+
 ## Declared intent
 
 This project records its declared intent with ATD: atoms in

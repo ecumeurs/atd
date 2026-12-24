@@ -101,16 +101,6 @@ a model; everything else here works offline).`,
 	},
 }
 
-// runCoverageCheck is the shared entry point for the MCP handlers (atd_check,
-// atd_test_links); it returns the same report text the CLI prints.
-func runCoverageCheck(mode, atomID, filePath, docsDir string, full, semantic bool, gitArgs []string) (string, error) {
-	report, err := coverage.GenerateReport(mode, atomID, filePath, docsDir, full, semantic, gitArgs)
-	if err != nil {
-		return "", err
-	}
-	return report.Text, nil
-}
-
 func init() {
 	quiet(coverageCheckCmd)
 	rootCmd.AddCommand(coverageCheckCmd)

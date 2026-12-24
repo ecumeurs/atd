@@ -271,7 +271,7 @@ func (s *SB) Sub(rel string) *SB {
 // under configMu so that concurrent t.Parallel() scenario tests — each
 // with its own Sandbox — never observe a config loaded by a different
 // sandbox mid-call. fn is typically a closure over one of the cmd package's
-// run* entry points (the same functions the MCP handlers call), e.g.:
+// run* entry points, e.g.:
 //
 //	res := s.Run(func() (string, error) { return runLint(s.DocsDir) })
 func (s *SB) Run(fn func() (string, error)) Result {

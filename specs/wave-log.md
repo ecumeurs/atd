@@ -94,3 +94,90 @@ Started 2026-12-23, branch `v1-w1` in `~/work/atd-wt/v1-w1`, cut from
   4. The merge into `main`.
 - **For the next driver:** wave 2 is chunks 6, 7a, 7b, 8; G1 is cleared. A stale
   `scripts/` path in `module_atd_exploration` can go with chunk 14.
+
+## Wave 2: the edge comes off
+
+Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
+008d9fc. Chunks 6, 7a, 7b, 8, in that order; G1 is cleared.
+
+- **Preflight** (documentalist, nothing to commit): chunks 6, 7a, 7b and 8 PROCEED, no
+  capture needed. The 85 atoms to retire are the right ones, and none governs kept code.
+  Its plan corrections went to spec-writer.
+- **For the sync:** a retired atom can't be deleted while a kept atom's `dependents`
+  names it; five kept atoms do. Deleting `tests/documentalist` removes the only test
+  link of `domain_atd_usage_protocol`.
+- **For the dependency check:** `.tech` line 50 cites the web UI's `index.html`.
+- **For the owner:** may `atd_health_snapshot_schema` (STABLE, outside the plan) be
+  corrected at this sync? It says `has_customer_origin`; the output has
+  `has_business_origin`. It blocks no chunk.
+- **Plan v7** (spec-writer, f2f94d9): the preflight's corrections. `runFullAudit` and
+  `coverage.GenerateReport` go with 7b, whose Done when now includes a dead-code run.
+  The owner's question is O9 in [open-questions.md](open-questions.md).
+- **Chunk 6** merged (9f668b4). The comparison shows no difference. `go.mod` requires
+  four modules; the baseline lost 18 lines, `imports-allowed.txt` all of chunk 6's.
+  1 agent, 22 tool calls, 1.1M tokens in, 14k out, largest context 78k, $0.43.
+  - `config model set-task-model` seemed to drop an existing `webui` block from `.atd`:
+    see the structural review.
+  - For the sync: `mechanic_atd_assemble` and `usage_atd_use_case_cold_start` still name
+    the web UI (chunk 10). The baseline is regenerated once the atoms are retired.
+  - `internal/guards/imports_test.go` still plants an import of `pkg/webui`: harmless.
+- **Chunk 7a** merged (e3ae670). The comparison shows no difference. `mcp_tools.go` went
+  from 757 to 674 lines.
+  1 agents, 16 tool calls, 750k tokens in / 10k out, max context 76k, $0.35 at API prices
+  - `mcp_docs_equality_test.go` exempts four server atoms whose tools are gone; the
+    exemption goes with the file in 7b.
+- **Chunk 7b** merged (08b3df8). The comparison shows no difference; the dead-code list is
+  the same before and after.
+  1 agents, 37 tool calls, 2.8M tokens in / 21k out, max context 125k, $0.78 at API prices
+  - Three behaviours of kept commands were tested only through the server (`query`'s paths,
+    `weave` filling `dependents`, `config model` listing every task): they have command
+    tests now.
+  - For the sync: `mechanic_index_chunking` and `mechanic_index_schema` point at
+    `runIndex()`, which is gone; `service_atd_audit` keeps an "MCP Tool" line until chunk 10.
+- **Chunk 8** merged (c9d72e6). The installed atd wasn't touched (same checksum).
+  1 agents, 12 tool calls, 401k tokens in / 14k out, max context 50k, $0.29 at API prices
+  - Installing the same build twice leaves `atd.previous` alone, so the real previous
+    version isn't lost.
+  - CI doesn't run `tests/install_test.sh`; it needs Linux.
+  - Checkouts where the old script ran keep ignored copies of the deleted files.
+- **Gate** (2026-12-23, 12 cores, one after another), all pass: `verify-race` 18 s,
+  `coverage-floors` (exploration 71.5, coverage 78.4, atom 88.1), `dogfood`,
+  `dogfood-quick`, `tests/install_test.sh`, and the comparison with fe265ae:
+  0 differences, 8 projects, 264 commands, 41 s. The wave removes 20,286 lines and
+  adds 501, in 112 files; in Go, 5,665 and 212.
+- **Dependencies** (security-advisor, 72f9c3b): CLEAR, no version moved. Go modules have
+  no finding left (43 before). 73 remain from before: Go's standard library 41 and SQLite
+  12 for chunk 12, the extension's packages 20 for chunk 9. Nothing in the tree listens
+  on a port any more; the installed atd still does, until I1. Run `cve-watch check .`
+  from the root: from `atd/` it doesn't see the platforms.
+- **Structural review** (architect): ON COURSE, no fix chunk. 19 import exceptions left,
+  all chunk 10's; the size list went from 14 to 10 lines; dead functions from 28 to 24.
+  - The note under chunk 6 on `set-task-model` no longer applies: 7b removed the code
+    that rewrote `.atd`. The planted `pkg/webui` import still proves its point.
+  - Plan gaps sent to spec-writer: `live_llm_test.go` missing from chunk 10; the install
+    test in no CI job. **At wave 3's gate, run `bash tests/install_test.sh` by hand**: I1
+    comes before the CI step.
+  - `specs/architecture.md` is brought up to date at the milestone's close, or after
+    wave 3 if work stops there: sections 2, 7 (items 13, 15) and 8.
+- **Plan v8** (spec-writer, c1903f2): the review's corrections, in chunks 9, 10 and 14.
+- **Documentation sync** (documentalist, 0185782, 0fe2c0e, 3a78b1d): 85 atoms retired,
+  180 before, 95 after; the baseline lost 34 lines; two missing tags added. `--force`
+  once, on an atom plan v6 names.
+  - Older stale paths, in no chunk yet: `service_atd_init` and `specification_atd_config`
+    point under `scripts/`, like `module_atd_exploration` (chunk 14).
+- **After the sync,** `verify-race`, `coverage-floors`, `dogfood` and the comparison with
+  fe265ae pass again: 0 differences.
+- **Figures:** 11 agents, 229 tool calls, 14.2M tokens in, 186k out, largest context 157k
+  (the driver), $8.35: chunk builders 22 %, driver 22 %, spec-writer 21 %, documentalist
+  17 %, architect 15 %, security-advisor 4 %. 27 minutes.
+- **Waiting for the owner:**
+  1. The merge into `main`: approved and done, 2026-12-24.
+  2. O9: correct `atd_health_snapshot_schema`, or leave it.
+  3. The Contract's version: `specification_atd_atom_retirement` asks for a major bump when
+     a STABLE surface atom is retired. Not bumped: none of its guarantees concerns the web
+     UI or the server, and it went to 2.0 for this version.
+- **For the next driver:** wave 3 is chunks 10a, 10b, 11, 12. G3 (security-advisor's check
+  of the versions) comes before 12. At its gate: M1 with a real model, and
+  `bash tests/install_test.sh` by hand. G2 (dev_team's `atd` reference and skills), then
+  I1, follow it. The chunk branches `v1-c6-*` to `v1-c8-*` go with the wave's worktree
+  after the merge.

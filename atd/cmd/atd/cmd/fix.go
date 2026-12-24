@@ -11,7 +11,6 @@ import (
 
 	"atd-tools/config"
 	"atd-tools/pkg/atom"
-	"atd-tools/pkg/llmservice"
 	"atd-tools/pkg/ollama"
 	atdstore "atd-tools/pkg/store"
 	"atd-tools/pkg/pipeline"
@@ -123,7 +122,7 @@ func runFix(auditPath, docsDir string, dryRun bool) error {
 						OutputSchema: `{"parent_logic": "string", "splits": [{"id_suffix": "string", "human_name": "string", "intent": "string", "logic": "string"}]}`,
 					},
 				}
-				msg, delegateErr := llmservice.HandleIDEFallback(err, "fix "+filename, tasks, "")
+				msg, delegateErr := handleIDEFallback(err, "fix "+filename, tasks)
 				if delegateErr != nil {
 					return delegateErr
 				}

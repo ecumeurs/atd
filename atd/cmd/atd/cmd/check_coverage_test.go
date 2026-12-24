@@ -3,6 +3,8 @@ package cmd
 import (
 	"strings"
 	"testing"
+
+	"atd-tools/pkg/coverage"
 )
 
 func TestCoverageCheckFlags(t *testing.T) {
@@ -44,7 +46,7 @@ func TestDiffFileClassification(t *testing.T) {
 
 func TestCoverageCheckEmptyScope(t *testing.T) {
 	// With a nonexistent docs dir, the loader should fail or return empty result
-	_, err := runCoverageCheck("full", "", "", "/nonexistent/docs", true, false, nil)
+	_, err := coverage.Run(coverage.Options{DocsDir: "/nonexistent/docs", Full: true})
 	if err == nil {
 		// It's also acceptable to return "No atoms found" without error
 	}

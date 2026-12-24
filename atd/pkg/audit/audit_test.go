@@ -7,7 +7,7 @@ package audit
 //
 // pkg/audit had zero test files before this change (test_atd_07_26.md §1.1
 // lists it under "Zero tests" alongside pkg/indexer, pkg/llmservice,
-// pkg/mcp, pkg/chat).
+// pkg/chat).
 
 import (
 	"fmt"

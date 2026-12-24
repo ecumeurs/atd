@@ -52,7 +52,7 @@ an H1 title and four sections.
 | `priority` | 1 to 5, or CORE |
 | `version`, `tags` | Free |
 | `parents`, `dependents` | Lists of `[[id]]` or `[[project:id]]`. `dependents` is written by `weave` |
-| Optional | `superseded_by`, `description`, `bloating`, `heatmap`. The last two served dropped parts; they are accepted and kept, and do nothing [Not built] |
+| Optional | `superseded_by`, `description`, `bloating`, `heatmap`. The last two served dropped parts; they are accepted and kept, and do nothing [Not built for `bloating`] |
 
 Sections: `## INTENT`, `## THE RULE / LOGIC` (or `## LOGIC`),
 `## TECHNICAL INTERFACE`, `## EXPECTATION`. Only an H2 starts a section.
@@ -92,7 +92,7 @@ command with status 1, naming the file and the error; `init --force` can still
 replace it [Not built: it is ignored and the defaults apply]. The old
 PascalCase keys are read too. Keys that served dropped parts (`webui`, `verify`, `bloating_factor`,
 `diff_similarity_threshold`, a provider of type `passthrough`) are still
-accepted and ignored [Not built].
+accepted and ignored [Not built, but for `webui`].
 
 `.atd.workspace` is JSON at the root of a group of projects: a name, and each
 project's name, path and, optionally, docs path.
@@ -437,12 +437,14 @@ Known bugs, fixed in the first version:
 - **Not a test runner, a build tool or an issue tracker.**
 - **Not multi-user.**
 
-**Going in the first version:** the web UI; heatmap and roadmap; the MCP
-server; `audit`, `fix`, `compare`, `congruence`, `reconcile`, `assemble`,
-`continue`, `check --semantic`, `trace --summary`,
-`config bloating-factor` (it served `audit`) and the hand-over to an "IDE
-agent"; the agent skills shipped in the repository; the Python evaluation
+**Removed in the first version:** the web UI; heatmap and roadmap; the MCP
+server; the agent skills shipped in the repository; the Python evaluation
 harness; the two broken shell scripts.
+
+**Still to go in the first version** [Not built]: `audit`, `fix`, `compare`,
+`congruence`, `reconcile`, `assemble`, `continue`, `check --semantic`,
+`trace --summary`, `config bloating-factor` (it served `audit`) and the
+hand-over to an "IDE agent".
 
 ## 12. The first version
 
@@ -453,15 +455,16 @@ is its scope; the build plan sets the chunks.
 depending on it: OpenCode's configuration no longer starts the server, and the
 team's atd reference and its four atd skills no longer name dropped commands.
 
-**In, removals, in this order** (each frees the next):
+**In, removals, in this order** (each frees the next; all but the fourth are
+built):
 
 1. The web UI.
 2. Heatmap and roadmap.
 3. The MCP server.
 4. The model commands other than those of section 9, with the model code moved
    out of the engine.
-5. The shipped skills, the harness and the broken scripts, any time. The
-   install script copies the skills, so it changes with them.
+5. The shipped skills, the harness and the broken scripts, any time, and with
+   them the install script, which copied the skills.
 
 **In, fixes:**
 
