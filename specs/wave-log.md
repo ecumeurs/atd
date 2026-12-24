@@ -345,11 +345,17 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   differences. `doc-ids compare` finds no collision with `main`.
 - **Figures:** 13 agents, 382 tool calls, 35.2M tokens in / 366k out, max context 242k, $18.12 at API prices. spec-writer 31 %, chunk builders 27 %,
   driver 21 %, documentalist 12 %, architect 6 %, security-advisor 3 %.
+- **The owner decided** (2026-12-24): the merge and the push; O9, corrected (cbc85e0); the
+  Contract stays at 2.0; O10, only a model given the task `embed` makes embeddings, built
+  in chunk 14. Recorded as D31 to D34, plan v15 (adf4982).
 - **Waiting for the owner:**
-  1. The merge into `main`, and the push.
-  2. G2 then I1: dev_team's reference and skills, then the install.
-  3. O9; the Contract's version; O10. To tell them: D29, bare `atd config` with a broken
-     `.atd`, `growth.md`'s status note, `~/work/atd` out of the daily sweep's sight.
+  1. G2 then I1: dev_team's reference and skills, then the install. After it, delete the
+     indexes in `~/.cache/atd/` and index again.
+  2. `atd_health_snapshot_schema` (STABLE): it says `ancestry_complete` is true when all
+     parents lead to a BUSINESS origin; the code asks that every ancestor be STABLE. Which
+     is right? Smaller, same atom: no `context` field, `code_links` and `test_links` are
+     lists of strings, and its source is `atd/pkg/exploration`.
+  3. `~/work/atd`, on `feat/atd-place` and without `.tech`, is what the daily sweep reads.
 - **For the next driver:** wave 4 is chunks 14, 15, 9; G3 is open for 9. 14 and 15 change
   the same files and go to one owner session if its context allows. `agent-stats` finds a
   chunk only when its branch is named in the first 700 characters of its brief.
