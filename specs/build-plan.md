@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v11 (2026-12-24): the literal search behind `search --query`, in chunk
-11. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v12 (2026-12-24): what chunk 11 left over, placed in chunks 14, 15 and
+18. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -747,7 +747,13 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   listed from its docs path alone. The atom list keeps two files with one ID as
   two entries, or chunk 17 couldn't see them. The explorer's `LoadWorkspace`
   stays until chunk 16, but takes its files from `workspace`. An invalid `.atd`
-  stops every command with status 1, except `init --force`. The two unused
+  stops every command with status 1, except `init --force`. Help isn't a command
+  in that sense: `config` and `workspace` without a word print theirs with status 0
+  whatever the `.atd` holds, as `--help` does; their subcommands fail. Two small
+  faults, in the search this chunk changes anyway: a negative `--limit` makes
+  `search --query` panic, and is refused before any model is asked; the notice that
+  a project of the workspace has no usable index, which `map` prints on stdout,
+  goes to stderr. The two unused
   settings chunk 10 left in `Config` go. The test sandbox loads the current
   project through `workspace`, as the commands do; `workspace` imports only
   `config`, and its own tests that use the sandbox are in package
@@ -779,7 +785,8 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `atd/cmd/atd/cmd/stats.go`, `atd/cmd/atd/cmd/query.go`,
   `atd/cmd/atd/cmd/crawl.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/workspace.go`,
-  `atd/cmd/atd/cmd/config.go`, `atd/pkg/testutil/testutil.go`,
+  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go`, `atd/pkg/testutil/testutil.go`,
   `atd/internal/guards/imports_test.go` (one row: pkg/testutil may import config
   and pkg/workspace)
 - Deletes: `atd/pkg/exploration/gitignore.go`
@@ -792,9 +799,12 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   [section 7](design.md#7-tried)
 - Atoms: `module_atd_projects`, `rule_atd_atoms_are_those_under_docs_path`,
   `rule_atd_file_has_one_project`, `rule_atd_project_own_settings`,
-  `specification_atd_config`, `module_atd_exploration`
+  `specification_atd_config`, `module_atd_exploration`, `service_atd_search`,
+  `service_atd_map`
 - Revisions: "(Not built)" off the first four and `specification_atd_config`, and
   off `specification_atd_link_placement` for the files scanned.
+  `specification_atd_config` also says that help is printed whatever the `.atd`
+  holds; `service_atd_search`, that a negative `--limit` is refused.
 - Done when: `workspace` holds the only walk of a project's files, apart from the
   two in `atom.UpdateLinks`, which chunk 18 removes, and the only choice of the
   current project; `config` knows no workspace; `exploration` walks nothing; two
@@ -803,7 +813,12 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   repository's atoms as one number, with no filter of their own; every
   difference the comparison shows, `search --grep` included, is a file the git
   rule adds or drops, listed one by one in the wave log; the untried cases of design section 8 (`-p`, a
-  listed project without an `.atd`, settings per project) each have a test;
+  listed project without an `.atd`, settings per project) each have a test; with a
+  broken `.atd`, `config` and `workspace` alone print their help with status 0, and
+  `config list` and `workspace list` give status 1 and name the file; `search
+  --query x --limit -1` gives status 1 and names the option, with no model
+  reachable; a search over a workspace where one project has no index writes
+  nothing on stdout itself;
   `config.go` is off the size list.
 - Verification: chunk checks, plus the comparison, and a commit through the hook
   in a git worktree.
@@ -831,6 +846,10 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `crawl --workspace`, which only move off the resolver, and `weave`. Between the
   two, `weave`, with or without `--workspace`, writes its own project's atoms
   only and keeps every dependent that belongs to another project.
+  The explorer's `namesAtom` loses the resolver it asks. A tag without brackets is
+  kept when its word names an atom under the new rule, so a plain ID that only
+  other projects have is prose, as it is when the project is alone: registering a
+  project changes no result of another.
 - Creates: `atd/pkg/workspace/reference.go`,
   `atd/pkg/workspace/reference_test.go`,
   `atd/cmd/atd/cmd/identity_test.go`
@@ -862,7 +881,7 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
 - Atoms: `specification_atd_atom_reference`,
   `rule_atd_unknown_atom_tags_are_reported`, `module_atd_exploration`,
   `mechanic_atd_exploration_graph`, `service_atd_links_add`,
-  `requirement_atd_workspaces`
+  `requirement_atd_workspaces`, `specification_atd_link_placement`
 - Revisions: "(Not built)" off the first four; `service_atd_links_add`: a
   redundant prefix is accepted and the right ID written. `contract_atd`,
   invariant 2: "(Not built for the absent project...)" comes off. The atom is
@@ -870,7 +889,7 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   removes a mark (Workflow deltas).
 - Done when: the identity test gives the same answers for two projects sharing an
   ID, each alone, registered first, registered last, unregistered and at the
-  root; outside the four paths left to chunk 16, no graph has a key made of a
+  root, a tag without brackets included; outside the four paths left to chunk 16, no graph has a key made of a
   project name, a colon and an ID, and no code but `workspace` tests whether a
   workspace exists; a weave in a workspace leaves the other project's files and
   its dependents as they were, with a test; tests that pinned
@@ -961,6 +980,9 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
 - Scope: design section 3, whole, in a package of its own beside `coverage`.
   `atom` only computes and writes the file it is given, its new fields in a fixed
   order. `links` gains the rewriting of a tag's ID. `--workspace` on `update`.
+  `update` refuses a field of `--set` or a part of `--filter` that has no `=` or no
+  name before it. Today it skips the first kind in silence, so a filter matches
+  more atoms than asked, and writes `--set =5` as a nameless line.
 - Creates: `atd/pkg/rename/plan.go`, `atd/pkg/rename/write.go`,
   `atd/pkg/rename/plan_test.go`, `atd/pkg/rename/write_test.go`,
   `atd/cmd/atd/cmd/rename_test.go`
@@ -976,7 +998,8 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
   [workspaces](master-spec.md#8-workspaces), items 5, 9 and 15
 - Design docs: [design.md, section 3](design.md#3-the-rename)
 - Atoms: `module_atd_rename`, `service_atd_update`, `requirement_atd_workspaces`
-- Revisions: "(Not built)" off the three.
+- Revisions: "(Not built)" off the three; `service_atd_update` also says what
+  `--set` and `--filter` refuse.
 - Done when:
   - `atom` writes no file but the one it is given, and `UpdateLinks` and its two
     walks are gone: `workspace` holds the only walk;
@@ -991,6 +1014,9 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
     check;
   - ignored directories and other projects are untouched, the references other
     projects hold are listed, and `--workspace` updates them;
+  - `--set status`, `--set status,priority=4`, `--set =5` and
+    `--filter status=DRAFT,foo` each give status 1, name the faulty part and write
+    nothing; `--set priority=` is accepted as today;
   - the same command gives the same bytes ten times;
   - `rename` has a coverage floor; `atom/update.go` is off the size list.
 - Verification: chunk checks, plus the comparison, `npm test` in `extension/`
