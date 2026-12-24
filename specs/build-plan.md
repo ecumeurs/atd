@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v12 (2026-12-24): what chunk 11 left over, placed in chunks 14, 15 and
-18. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v13 (2026-12-24): chunk 20 inserted in wave 3, and the findings of the
+architect's review of wave 3, in chunk 14. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -57,14 +57,14 @@ so nothing is installed from it. Stopping after wave 3 would take:
 |---|---|---|---|
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | merged into `main` (2026-12-24) |
-| 3. Models above the engine | 10 (a, b), 11, 12 | wave 2; G3 for 12 | in progress (2026-12-24) |
+| 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | in progress (2026-12-24) |
 | 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
 | 5. Across projects | 16, 17, 19 | wave 4 | planned |
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
 
 ```
 1 -> 3 -> 5
-1 -> 4         6 -> 7a -> 7b -> 10a -> 10b -> 12
+1 -> 4         6 -> 7a -> 7b -> 10a -> 10b -> 12 -> 20
 1, 2, 4 -> 6                            |
                               10b -> 14 -> 15 -> 16 -> G4 -> 18
 5, 8, 11: no chunk waits on them         |     -> 17         -> 13
@@ -72,7 +72,8 @@ so nothing is installed from it. Stopping after wave 3 would take:
 ```
 
 **Chains inside a wave.** 1 before 3 and 4, 6 before 7, 10 before 12: the second needs
-only that something is gone, so there is no interface to record. 1, 3, 5 is three
+only that something is gone, so there is no interface to record. 20 comes after 12
+because it was found at the wave's gate, and uses nothing 12 made. 1, 3, 5 is three
 long where the model allows two: it is safe because chunk 5 only names commands
 this plan already fixes. 14 before 15,
 and 18 before 13: the interface is in atoms already written
@@ -696,6 +697,69 @@ Architecture doc: none
   security-advisor's second check is clean and `.tech` is up to date (its file).
 - Verification: chunk checks, plus the comparison.
 
+### Chunk 20 — An index that failed says so
+
+Status: planned
+Wave: 3
+Owner: builder
+Depends on: 10, 12
+Architecture capture: none
+Architecture doc: none
+
+- Goal: `atd index` never reports a success it didn't have, and never loses what
+  the index held.
+- Scope: today a passage that fails to embed is only a warning: its file is stored
+  as up to date without it, and a changed file loses its old rows before anything
+  is embedded. Instead:
+  - The mode is checked and the servers are asked for the model first, as today, so
+    no reachable model is status 1 even when every file is up to date (item 19).
+  - The files to index are worked out next, with the rows of an existing database;
+    a missing one isn't created for that. No file to index: status 0, nothing
+    embedded, nothing written.
+  - Otherwise one short fixed text is embedded before any write. If that fails, the
+    command fails, names the model and writes nothing.
+  - The file is the unit: all its passages are embedded, then its rows are replaced
+    in one transaction, by a new method of `store`. Two identical passages of a file
+    share an ID, so the insert keeps its `ON CONFLICT`.
+  - When a passage, the reading of the file or the write fails, the file keeps its
+    old rows and their date. The others go on. The command keeps the complete files,
+    names those left and ends with status 1; run again, it finishes. `Index` returns
+    the files left and the command prints them. A file git lists that is no longer on
+    disk is passed over, as today.
+  - An empty vector is a failed embedding, in `ollama.QueryEmbed`, so for `search`
+    and `map` too.
+
+  `Index` is 163 lines long: it is split, not added to. A method of `store` that
+  nothing calls any more goes. In this repository's `.atd`, the embedding model's task
+  `embedding` becomes `embed`. Out: recording which model made the index, and which
+  model may embed (O10).
+- Creates: `atd/pkg/indexer/index_test.go`
+- Changes: `atd/pkg/indexer/index.go`, `atd/pkg/store/index.go`,
+  `atd/pkg/store/store_test.go`, `atd/pkg/ollama/provider.go`,
+  `atd/pkg/ollama/provider_test.go`, `atd/cmd/atd/cmd/index.go`,
+  `atd/cmd/atd/cmd/index_command_test.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/pkg/indexer/search_test.go`, `.atd`
+- Spec sections: [commands that use a model](master-spec.md#9-commands-that-use-a-model),
+  items 19
+- Atoms: `service_atd_index`, `mechanic_index_chunking`, `mechanic_index_schema`,
+  `requirement_atd_model_commands`, `rule_atd_model_code_above_engine`
+- Revisions: `service_atd_index`: a file is indexed whole or keeps what the index
+  held; with no embedding, status 1, the model named, nothing written; with some
+  files left, they are named, status 1, and the same command finishes. What it says
+  of Nomic waits for O10. `mechanic_index_chunking`: the file is embedded whole
+  before it is stored, and its workers no longer insert. `mechanic_index_schema`: a
+  file's rows are replaced in one transaction.
+- Done when: tests, each seen to fail first, show that: every embedding failing with
+  no database gives status 1, the model named and no database file; the same with a
+  changed file leaves the old rows as they were; one failed passage gives status 1
+  and names its file, the other files are indexed, and a healthy run then completes
+  it; an empty vector is an error of `QueryEmbed` that names the model; a write that
+  fails halfway leaves the file's old rows. `TestIndexSkipsUnchangedFiles` passes
+  unchanged. No new line in the size or import lists. The comparison shows nothing of
+  it, since it never runs `index`.
+- Verification: chunk checks, plus the comparison. The wave gate is run again after
+  it, before M1.
+
 ### Chunk 13 — README and ATD.md
 
 Status: planned
@@ -753,7 +817,10 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   faults, in the search this chunk changes anyway: a negative `--limit` makes
   `search --query` panic, and is refused before any model is asked; the notice that
   a project of the workspace has no usable index, which `map` prints on stdout,
-  goes to stderr. The two unused
+  goes to stderr. `indexer.Search` no longer prints nor calls its caller back
+  (growth rule 2): it returns its results, whether they are those of the literal
+  search, and its notices, which `search` and `map` print on stderr;
+  `SearchOptions.OnFallback` goes. The two unused
   settings chunk 10 left in `Config` go. The test sandbox loads the current
   project through `workspace`, as the commands do; `workspace` imports only
   `config`, and its own tests that use the sandbox are in package
@@ -817,8 +884,9 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   broken `.atd`, `config` and `workspace` alone print their help with status 0, and
   `config list` and `workspace list` give status 1 and name the file; `search
   --query x --limit -1` gives status 1 and names the option, with no model
-  reachable; a search over a workspace where one project has no index writes
-  nothing on stdout itself;
+  reachable; `indexer.Search` writes nothing on stdout or stderr itself, and its
+  notices, that of a project without an index included, come out on stderr from the
+  command;
   `config.go` is off the size list.
 - Verification: chunk checks, plus the comparison, and a commit through the hook
   in a git worktree.

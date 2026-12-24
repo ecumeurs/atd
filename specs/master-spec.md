@@ -398,7 +398,10 @@ text of atoms and source files, and nothing else leaves the machine.
 When no model answers, each of the first three fails with status 1, names the
 missing model, and writes nothing [Not built for `map`, which leaves a prompt
 file in the project and reports success]. If only the embedding of a search
-fails, it falls back to a literal search and says so.
+fails, it falls back to a literal search and says so. When `index` can't index
+some of the files, it keeps what it had of those, indexes the others, names the
+files left and ends with status 1; the same command run again finishes [Not
+built: it reports success, and the files stay incomplete].
 
 No core command depends on them. The code that serves them sits above the
 engine [Not built].
@@ -523,8 +526,10 @@ built):
 - `index` keeps the passages of deleted files, `search --grep` reads ignored
   files, and `crawl --src` does nothing.
 - `init` writes the owner's own model server address into every new `.atd`.
-- This repository's `.atd` gives its embedding model the task `embedding`; the
-  code looks for `embed`, so semantic search here may pick the wrong model.
+- The index doesn't record which model made it. After a change of embedding
+  model, unchanged files keep the old model's vectors and search ranks them
+  wrongly without a word; deleting the index and running `atd index` again
+  corrects it.
 
 ### Definition of done
 

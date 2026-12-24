@@ -89,3 +89,9 @@ spec, and put to the owner, who didn't object when approving it.
   settles for users (settings per project, the root as a project, `weave`, a
   rename that can be run again, no git) is now in: [master spec](master-spec.md),
   sections 3, 4, 6 and 8.
+- **D29 (2026-12-24): `index` says when it failed, and this enters wave 3, as
+  chunk 20.** Its binary is installed after the wave, and it would report success
+  on an index with holes. Settled in the owner's stead, where the spec was silent:
+  when only some files fail, the others are kept, those left are named and the
+  status is 1. Rejected: undoing the whole run, which loses good work. Now in:
+  [section 9](master-spec.md#9-commands-that-use-a-model).
