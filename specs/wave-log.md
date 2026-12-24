@@ -230,7 +230,7 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   10b and 11 both change `config.go`: in that order, never side by side.
 - **Chunk 10b** merged (db9f5fa). The comparison shows no difference. The list of import
   exceptions is empty: no package below `indexer` imports model code.
-  
+  1 agents, 24 tool calls, 1.6M tokens in / 27k out, max context 109k, $0.68 at API prices
   - **Fault found,** older than this chunk: when the embedding fails, `search --query`
     announces a literal search that looks in no directory, so it finds nothing. The spec
     (section 9) promises that search. Sent to spec-writer for chunk 11.
