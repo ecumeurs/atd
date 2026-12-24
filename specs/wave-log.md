@@ -186,3 +186,14 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
 
 Started 2026-12-24, branch `v1-w3` in `~/work/atd-wt/v1-w3`, cut from `main` at
 a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
+
+- **Preflight** (documentalist, nothing to commit): 10a, 10b, 11 and 12 PROCEED, no
+  capture needed. The retire list is right. Four plan corrections went to spec-writer.
+- **For the sync:**
+  - `mechanic_search_semantic`, `mechanic_index_chunking` and `mechanic_index_schema` have
+    no link tag anywhere: add them on the moved functions and the table's definition.
+  - Nothing found in `domain_atd_type_interface`, `domain_atd_type_ops_req` and
+    `domain_atd_philosophy` names a removed part: expect no edit. `req_tech_debt_backlog`
+    already recommends `atd trace`; the faulty query is in `init.go`'s starting atom.
+- **For G2:** dev_team's `atd` reference still relies on `config bloating-factor`, the
+  IDE passthrough, `audit`, `congruence` and `fix`.
