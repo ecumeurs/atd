@@ -6,6 +6,7 @@
 set -e
 
 WORKSPACE_DIR="test-workspace"
+TAG="@spec-link"
 
 echo "Creating workspace structure in $WORKSPACE_DIR..."
 
@@ -56,7 +57,7 @@ EOF
 cat > "$WORKSPACE_DIR/project-a/src/main.go" <<EOF
 package main
 
-// @spec-link [[atom-a]]
+// $TAG [[atom-a]]
 func Main() {}
 EOF
 
@@ -87,7 +88,7 @@ EOF
 cat > "$WORKSPACE_DIR/project-b/src/lib.go" <<EOF
 package lib
 
-// @spec-link [[atom-b]]
+// $TAG [[atom-b]]
 func Lib() {}
 EOF
 
