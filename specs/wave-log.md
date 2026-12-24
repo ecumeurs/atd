@@ -493,3 +493,20 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
     shared ID once, and its orphans use the current project's settings (16).
   - Two atoms differ from the code since before the wave: the extension's graph said to come
     from `atd crawl`, and `crawl --src`, which does nothing.
+- **Plan v21 and the spec's sync** (spec-writer, 3d56378, b1ee0fe): chunk 21 proposed for
+  wave 5, always split (21a, faults; 21b, O15 and O14), before 16; every "(Not built)" mark
+  has a chunk that takes it off. O17 opened: the extension's "Full System Graph" shows one
+  atom's neighbourhood.
+- **Gate, run again** at b1ee0fe, after the sync: all pass, the same 88 differences by kind
+  and number. `doc-ids compare` finds no collision with `main`.
+- **Figures:** 12 agents, 455 tool calls, 46.0M tokens in / 535k out, max context 365k, $33.14 at API prices.
+  senior-executor 40 %, spec-writer 24 %, driver 20 %, documentalist 7 %, architect 5 %,
+  chunk-builder 3 %, security-advisor 2 %. Over 350k: 14 and 15, each a move of every
+  caller, 1.3 to 1.5 times what `chunk-cost` projected.
+- **Waiting for the owner:** the merge into `main`, then the push; chunk 21 (G5); O13, O14,
+  O15 and O17 (G6), before wave 5's preflight. Nothing is installed from this wave.
+- **For the next driver:** wave 5 is 21a, 21b, 16, 17, 19. Once the owner has answered,
+  spec-writer writes the answers in the spec and the plan first. 16 gets a fresh owner. Run
+  `agent-stats` from dev_team's directory, with `--release v1`. The extension's CI job runs
+  for the first time at the push. dev_team's `references/atd-atoms.md` still shows
+  `crawl --src`, which does nothing.
