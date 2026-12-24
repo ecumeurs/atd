@@ -197,3 +197,14 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     already recommends `atd trace`; the faulty query is in `init.go`'s starting atom.
 - **For G2:** dev_team's `atd` reference still relies on `config bloating-factor`, the
   IDE passthrough, `audit`, `congruence` and `fix`.
+- **G3 for chunk 12** (security-advisor, read-only): CLEAR. Set `go` 1.27.5, no `toolchain`
+  line, `mattn/go-sqlite3` 1.14.55 (SQLite 3.55.0), `spf13/cobra` 1.10.2, `spf13/pflag`
+  1.0.10 (not 1.1.0, which `go get -u` would take: its notes warn of breakage);
+  `mousetrap` stays at 1.1.0. This clears the 41 findings in Go and the 12 in SQLite.
+  - No other file changes: CI reads the version from `atd/go.mod`, and Go 1.24.4 fetches
+    1.27.5 by itself.
+  - A trial on a copy from before chunk 10 built and passed its 542 tests. One index row
+    was read across both SQLite versions; a real index is still to check in the chunk.
+  - Go 1.27 may word JSON parse errors differently: look there first if the comparison
+    differs.
+  - G3 stays open for chunk 9, the extension's packages.
