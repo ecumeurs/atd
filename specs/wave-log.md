@@ -13,6 +13,10 @@ What the comparison with fe265ae may show at a wave gate.
 - `init --upgrade`: two lines of the starting atom it writes, the query and the cycle
   responsibility, in library-project and writer (chunk 11).
 - `config` and `workspace` with an unknown word: status 1 (chunk 11).
+- `trace`: `ancestry_complete` from false to true (chunk 15, D35).
+- This repository only: the files and atoms of its nested test projects are gone from
+  `stats`, `lint`, `links`, `links --problems`, `crawl --gaps`, `search --grep` and `query`
+  (chunk 14).
 
 ## Wave 1: guards
 
@@ -460,3 +464,9 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
   - Until chunk 16, `weave` adds no new dependent to another project's atom.
   - O15's fix stays within `registry.go` and `project.go`.
 - **Baseline** regenerated: six lines gone, and the count of file-wide tags from 27 to 10.
+- **Gate** at 6c52fbf (2026-12-24, 12 cores, one after another), all pass: `verify-race`
+  72 s, `coverage-floors` (exploration 83.3, coverage 85.1, atom 88.5, workspace 90.6),
+  `dogfood`, `dogfood-quick`, `tests/install_test.sh`, the comparison script's own tests, the
+  extension's lint and tests. The comparison with fe265ae, 42 s: 88 differences in 264
+  commands, 70 of `ancestry_complete`, 4 accepted before, 14 in this repository from its
+  nested projects.
