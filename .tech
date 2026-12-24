@@ -9,10 +9,10 @@ updated = 2026-12-24
 [stack]
 languages = ["Go 1.27", "JavaScript"]
 frameworks = ["Cobra 1.10 (CLI)"]
-runtime = ["Go toolchain 1.27.5", "VS Code extension host (engines ^1.60)"]
+runtime = ["Go toolchain 1.27.5", "VS Code extension host (engines ^1.60)", "Node.js 24 (CI extension job)"]
 data = ["SQLite 3.55.0 (embedded by mattn/go-sqlite3 1.14)"]
 services = ["Ollama 0.40.21"]
-tooling = ["ESLint 8.57", "Mocha 10.8", "esbuild 0.19", "TypeScript 5.9"]
+tooling = ["ESLint 8.57 (end of life)", "node:test"]
 ui = ["vis-network 9.1 (extension webview)"]
 lockfiles = ["atd/go.mod", "extension/package-lock.json"]
 
@@ -46,5 +46,5 @@ host = true
 name = "Node.js"
 version = "26.15.1"
 cpe = "cpe:2.3:a:nodejs:node.js"
-source = "host: node --version 2026-12-22; npm install and dev tooling for extension/ only, nothing pins it"
+source = "host: node --version 2026-12-24; npm install, lint and tests for extension/, nothing pins it on the host. CI's extension job takes the floating Node 24 (.github/workflows/ci.yml), not checked here"
 host = true
