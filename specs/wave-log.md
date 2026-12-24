@@ -320,3 +320,10 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   its own clone), all pass: `verify-race` 40 s, `coverage-floors` (81.7, 85.1, 88.1),
   `dogfood`, `dogfood-quick`, `tests/install_test.sh`, the script's own tests, and the
   comparison with fe265ae: the same 5 accepted differences.
+- **Plan v14 and the spec's sync** (spec-writer, d8dd3a5): the marks of what this wave built
+  are off; those left belong to chunks 14 to 19. Section 9 says a passage too long for the
+  model is indexed in parts.
+  - For the next plan revision, chunk 18: the refusal to change a STABLE BUSINESS atom still
+    says "or force:true (MCP)" (`atd/pkg/atom/update.go`, `edit.go`).
+  - For the milestone's close: `coding-rules.md`'s heading "Size limits [Not built]" and
+    `architecture.md`'s link to it.
