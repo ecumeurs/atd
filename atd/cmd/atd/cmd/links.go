@@ -69,9 +69,12 @@ status is 2 when at least one problem is listed.`,
 		case problems:
 			list := filterProblems(explorer.LinkProblems(), paths)
 			if asJSON {
-				return printJSON(list)
+				if err := printJSON(list); err != nil {
+					return err
+				}
+			} else {
+				fmt.Print(formatProblems(list, 0))
 			}
-			fmt.Print(formatProblems(list, 0))
 			if len(list) > 0 {
 				return &ExitError{Code: 2}
 			}

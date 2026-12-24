@@ -17,21 +17,15 @@ heatmap: all
 # ATD Atom Metadata Overrides
 
 ## INTENT
-Allow fine-grained control over documentation audits and health visualizations for specific atoms that deviate from standard granularity rules.
+Keep atoms that carry the per-atom override fields `bloating` and `heatmap` valid.
 
 ## THE RULE / LOGIC
-(Not built: once the audit and heatmap commands are removed, both fields are still accepted and kept, and do nothing.)
-
-- **bloating**: `on|off` (default `on`). If `off`, `atd audit` skips the bloat check for this atom. Useful for broad CUSTOMER requirements.
-- **heatmap**: `all|no_dep|no_code|none` (default `all`).
-    - `no_dep`: Ignore coupling heat (returns OPTIMAL).
-    - `no_code`: Ignore linked code heat (returns OPTIMAL).
-    - `none`: Ignore all thermal metrics (returns OPTIMAL/STABLE).
+An atom may hold `bloating: on|off` and `heatmap: all|no_dep|no_code|none` in its frontmatter. Both are accepted and kept, and do nothing.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[rule_atd_atom_overrides]]`
-- **Related Files:** `atd/pkg/atom/parse.go`, `atd/cmd/atd/cmd/audit.go`, `atd/pkg/exploration/heatmap.go`
+- **Related Files:** `atd/pkg/atom/parse.go`
 
 ## EXPECTATION
-1. Atoms with `bloating: off` must not trigger LLM bloat analysis during a full audit.
-2. Atoms with `heatmap: no_dep` must show an Optimal border in Dependency mode regardless of having >10 dependents.
+1. `atd lint` reports nothing against an atom for holding either field.
+2. An atom read and written back keeps both values.

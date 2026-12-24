@@ -61,7 +61,7 @@
       },
       "nomic-embed-text": {
         "tasks": [
-          "embedding"
+          "embed"
         ],
         "priority": 100
       }

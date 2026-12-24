@@ -4,11 +4,7 @@ import (
 	"atd-tools/config"
 	"atd-tools/pkg/atom"
 	"atd-tools/pkg/exploration"
-	"atd-tools/pkg/ollama"
-	"atd-tools/pkg/pipeline"
-	"atd-tools/pkg/prompt"
 
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -18,12 +14,10 @@ import (
 )
 
 type CheckAtomRow struct {
-	AtomID     string `json:"atom_id"`
-	ImplLinks  int    `json:"impl_links"`
-	TestLinks  int    `json:"test_links"`
-	Semantic   string `json:"semantic"`
-	Resolution string `json:"resolution,omitempty"`
-	Status     string `json:"status"`
+	AtomID    string `json:"atom_id"`
+	ImplLinks int    `json:"impl_links"`
+	TestLinks int    `json:"test_links"`
+	Status    string `json:"status"`
 	// SupersededBy names the replacement of a DEPRECATED atom, when known.
 	SupersededBy string `json:"superseded_by,omitempty"`
 	// Via says, in a change scope, what brought the atom in: the atom file
@@ -32,12 +26,10 @@ type CheckAtomRow struct {
 }
 
 type CheckSummary struct {
-	Total        int `json:"total"`
-	WithImpl     int `json:"with_impl"`
-	WithTests    int `json:"with_tests"`
-	NotLinkable  int `json:"not_linkable"`
-	SemanticPass int `json:"semantic_pass"`
-	SemanticFail int `json:"semantic_fail"`
+	Total       int `json:"total"`
+	WithImpl    int `json:"with_impl"`
+	WithTests   int `json:"with_tests"`
+	NotLinkable int `json:"not_linkable"`
 }
 
 type CheckReport struct {
@@ -55,11 +47,10 @@ const (
 
 // Options selects what a check looks at and how strict it is.
 type Options struct {
-	AtomID   string
-	File     string
-	DocsDir  string
-	Full     bool
-	Semantic bool
+	AtomID  string
+	File    string
+	DocsDir string
+	Full    bool
 	// Since names the base of a change scope. With no mode set at all the
 	// scope is the changes since HEAD.
 	Since string
@@ -201,10 +192,7 @@ func Run(o Options) (*Result, error) {
 		return &Result{Text: text, Exit: exit}, nil
 	}
 
-	report, err := buildCoverageReport(mode, atomIDs, explorer, o.Semantic)
-	if err != nil {
-		return nil, err
-	}
+	report := buildCoverageReport(mode, atomIDs, explorer)
 	if change != nil {
 		for i := range report.Rows {
 			report.Rows[i].Via = change.via[report.Rows[i].AtomID]
@@ -224,7 +212,7 @@ func Run(o Options) (*Result, error) {
 	if o.Strict {
 		var gaps []string
 		for _, row := range report.Rows {
-			if row.Status == "NO_IMPL" || row.Status == "NO_TESTS" || row.Status == "SEMANTIC_FAIL" {
+			if row.Status == "NO_IMPL" || row.Status == "NO_TESTS" {
 				gaps = append(gaps, fmt.Sprintf("%s (%s)", row.AtomID, row.Status))
 			}
 		}
@@ -260,7 +248,7 @@ func emptyMessage(mode string, o Options, change *changeScope) string {
 	return msg
 }
 
-func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Explorer, semantic bool) (*CheckReport, error) {
+func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Explorer) *CheckReport {
 	report := &CheckReport{Mode: mode}
 
 	implByAtom := make(map[string][]exploration.SpecLink)
@@ -280,7 +268,6 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 			AtomID:    id,
 			ImplLinks: len(implLinks),
 			TestLinks: len(testLinks),
-			Semantic:  "-",
 		}
 
 		node := explorer.Graph.Atoms[id]
@@ -301,70 +288,6 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 			row.SupersededBy = node.SupersededBy
 		}
 
-		if semantic && len(implLinks) > 0 {
-			atomData, err := explorer.ResolveAtom(id)
-			if err == nil {
-				persona := prompt.PersonaTechLead
-				if atomData.Layer == "BUSINESS" {
-					persona = prompt.PersonaPM
-				}
-
-				curated := prompt.CuratedAuditAtom{
-					ID:          atomData.ID,
-					Type:        atomData.Type,
-					Layer:       atomData.Layer,
-					Intent:      atomData.Intent,
-					Logic:       atomData.Logic,
-					Expectation: atomData.Expectation,
-				}
-
-				sl := implLinks[0]
-				snippet, _ := getSnippet(sl.FilePath, sl.Line, 30)
-				auditPrompt := prompt.AuditCodeBuild(persona, curated, snippet)
-				resp, queryErr := ollama.Query("code_analysis", auditPrompt, prompt.AuditCodeFormat())
-
-				if queryErr == nil && resp != nil {
-					fmt.Fprintf(os.Stderr, "[DEBUG] LLM Response: %s\n", resp.Response)
-				}
-
-				if queryErr == ollama.ErrIDEFallback {
-					row.Semantic = "PENDING"
-					pipeline.WritePromptFile("check_semantic_"+id, auditPrompt)
-					pipeline.WriteTaskList("check --semantic --atom "+id, []pipeline.PendingTask{
-						{
-							PromptFile:   "check_semantic_" + id + ".prompt",
-							ResultFile:   "check_semantic_" + id + ".result",
-							Instruction:  "validate if code implements atom",
-							OutputSchema: `{"passed": bool, "resolutionMessage": "string"}`,
-						},
-					})
-				} else if queryErr == nil {
-					var rawResult map[string]interface{}
-					if json.Unmarshal([]byte(resp.Response), &rawResult) == nil {
-						if msg, ok := rawResult["resolutionMessage"].(string); ok {
-							row.Resolution = msg
-						} else if msg, ok := rawResult["resolution_message"].(string); ok {
-							row.Resolution = msg
-						} else if msg, ok := rawResult["message"].(string); ok {
-							row.Resolution = msg
-						}
-
-						passed := false
-						if p, ok := rawResult["passed"].(bool); ok {
-							passed = p
-						}
-
-						if passed {
-							row.Semantic = "PASS"
-						} else {
-							row.Semantic = "FAIL"
-							row.Status = "SEMANTIC_FAIL"
-						}
-					}
-				}
-			}
-		}
-
 		report.Rows = append(report.Rows, row)
 		report.Summary.Total++
 		if row.Status == "N/A" {
@@ -376,15 +299,9 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 		if row.TestLinks > 0 {
 			report.Summary.WithTests++
 		}
-		if row.Semantic == "PASS" {
-			report.Summary.SemanticPass++
-		}
-		if row.Semantic == "FAIL" {
-			report.Summary.SemanticFail++
-		}
 	}
 
-	return report, nil
+	return report
 }
 
 // underDir reports whether path lives at or below dir.
@@ -396,25 +313,6 @@ func underDir(path, dir string) bool {
 	return rel == "." || (!strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel))
 }
 
-func getSnippet(filePath string, line, context int) (string, error) {
-	content, err := os.ReadFile(filePath)
-	if err != nil {
-		return "", err
-	}
-
-	lines := strings.Split(string(content), "\n")
-	start := line - context
-	if start < 0 {
-		start = 0
-	}
-	end := line + context
-	if end > len(lines) {
-		end = len(lines)
-	}
-
-	return strings.Join(lines[start:end], "\n"), nil
-}
-
 func formatCheckReport(r *CheckReport) string {
 	return fmt.Sprintf("# ATD Coverage Report (mode: %s)\n\n", r.Mode) + formatCheckBody(r)
 }
@@ -422,22 +320,18 @@ func formatCheckReport(r *CheckReport) string {
 // formatCheckBody renders the table, the summary and the warnings.
 func formatCheckBody(r *CheckReport) string {
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("%-50s %6s %6s %9s %14s\n", "Atom ID", "Impl", "Tests", "Semantic", "Status"))
-	sep := strings.Repeat("-", 90) + "\n"
+	sb.WriteString(fmt.Sprintf("%-50s %6s %6s %14s\n", "Atom ID", "Impl", "Tests", "Status"))
+	sep := strings.Repeat("-", 80) + "\n"
 	sb.WriteString(sep)
 
 	for _, row := range r.Rows {
-		sb.WriteString(fmt.Sprintf("%-50s %6d %6d %9s %14s\n",
-			row.AtomID, row.ImplLinks, row.TestLinks, row.Semantic, row.Status))
+		sb.WriteString(fmt.Sprintf("%-50s %6d %6d %14s\n",
+			row.AtomID, row.ImplLinks, row.TestLinks, row.Status))
 	}
 
 	sb.WriteString(sep)
 	sb.WriteString(fmt.Sprintf("\nSummary: %d atoms | %d with impl | %d with tests",
 		r.Summary.Total, r.Summary.WithImpl, r.Summary.WithTests))
-	if r.Summary.SemanticPass+r.Summary.SemanticFail > 0 {
-		sb.WriteString(fmt.Sprintf(" | semantic: %d pass / %d fail",
-			r.Summary.SemanticPass, r.Summary.SemanticFail))
-	}
 	sb.WriteString("\n")
 	if r.Summary.NotLinkable > 0 {
 		sb.WriteString(fmt.Sprintf("N/A: %d REQUIREMENT / USER_STORY / VISION / CONTRACT atoms, which code never links (end-to-end tests may).\n", r.Summary.NotLinkable))
@@ -457,17 +351,6 @@ func formatCheckBody(r *CheckReport) string {
 			replacement = "superseded by [[" + row.SupersededBy + "]]"
 		}
 		sb.WriteString(fmt.Sprintf("[%s]: %d @spec-link, %d @test-link still point here; %s\n", row.AtomID, row.ImplLinks, row.TestLinks, replacement))
-	}
-
-	hasFailures := false
-	for _, row := range r.Rows {
-		if row.Semantic == "FAIL" && row.Resolution != "" {
-			if !hasFailures {
-				sb.WriteString("\n--- Semantic Failure Details ---\n")
-				hasFailures = true
-			}
-			sb.WriteString(fmt.Sprintf("[%s]: %s\n", row.AtomID, row.Resolution))
-		}
 	}
 
 	return sb.String()

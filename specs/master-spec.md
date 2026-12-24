@@ -52,7 +52,7 @@ an H1 title and four sections.
 | `priority` | 1 to 5, or CORE |
 | `version`, `tags` | Free |
 | `parents`, `dependents` | Lists of `[[id]]` or `[[project:id]]`. `dependents` is written by `weave` |
-| Optional | `superseded_by`, `description`, `bloating`, `heatmap`. The last two served dropped parts; they are accepted and kept, and do nothing [Not built for `bloating`] |
+| Optional | `superseded_by`, `description`, `bloating`, `heatmap`. The last two served dropped parts; they are accepted and kept, and do nothing |
 
 Sections: `## INTENT`, `## THE RULE / LOGIC` (or `## LOGIC`),
 `## TECHNICAL INTERFACE`, `## EXPECTATION`. Only an H2 starts a section.
@@ -70,6 +70,8 @@ Sections: `## INTENT`, `## THE RULE / LOGIC` (or `## LOGIC`),
 - **REQUIREMENT, USER_STORY, VISION and CONTRACT atoms are linked from
   end-to-end tests only,** never from code or unit tests. A business RULE is
   linked where it is enforced.
+- A tag written without brackets counts only when the word after it is an
+  existing atom's ID; otherwise it is prose.
 - A tag inside a string, quotes or backticks is not a tag.
 - End-to-end tests are recognised by path (`e2e`, `playwright`, `cypress`),
   by name (`.e2e.`, `.cy.ts`), by the framework they import, or by the
@@ -89,10 +91,11 @@ the workspace's, or the current directory without a workspace, and the defaults
 apply. A project's settings are its own `.atd` over the defaults, never over
 another project's [Not built]. An `.atd` that isn't valid JSON stops every
 command with status 1, naming the file and the error; `init --force` can still
-replace it [Not built: it is ignored and the defaults apply]. The old
+replace it [Not built: it is ignored and the defaults apply]. Help is printed
+whatever the file holds, by `config` and `workspace` without a word too. The old
 PascalCase keys are read too. Keys that served dropped parts (`webui`, `verify`, `bloating_factor`,
 `diff_similarity_threshold`, a provider of type `passthrough`) are still
-accepted and ignored [Not built, but for `webui`].
+accepted and ignored.
 
 `.atd.workspace` is JSON at the root of a group of projects: a name, and each
 project's name, path and, optionally, docs path.
@@ -146,11 +149,11 @@ technical debt.
 
 - Refuses when `.atd` exists. `--force` overwrites it. `--upgrade` keeps it
   and refreshes the hook and the missing atom; the hook is executable
-  afterwards [Not built: an existing file keeps its mode].
+  afterwards.
 - Without a writable `.git/hooks`, which is the case in a git worktree, it says
   the hook was skipped and still succeeds.
 - A pre-commit hook that atd didn't write is kept in a file beside the new one,
-  and the output names that file [Not built: it is replaced without a copy].
+  and the output names that file.
 
 ### `atd update`
 
@@ -160,8 +163,7 @@ creates the atom when the file doesn't exist.
 - `--set key=value` sets a field. `--intent`, `--logic`, `--interface` and
   `--expectation` replace a section, `-` reading it from standard input.
 - `--set` takes several fields separated by commas. A comma inside brackets
-  belongs to the value, so `tags=[a, b]` is kept whole [Not built: it is cut at
-  the comma].
+  belongs to the value, so `tags=[a, b]` is kept whole.
 - `--replace`/`--with` pairs or an `--edit` script replace exact passages.
   Each must be found exactly once. If one isn't, nothing is written, the
   closest text is shown, and the status is 1.
@@ -306,8 +308,7 @@ atoms. No model, no network.
 | `config list` | The configuration in force | JSON |
 
 `query` on a field it doesn't know fails with status 1 and lists the fields it
-knows [Not built: it prints `null`, as if nothing matched]. The starting atom
-`init` writes no longer recommends such a query, on `parents` [Not built].
+knows. The starting atom `init` writes recommends no such query.
 
 The same project always gives the same counts: `stats`, `check --full`,
 `lint` and `query` agree [Not built]. There is one default list of the types
@@ -396,12 +397,19 @@ text of atoms and source files, and nothing else leaves the machine.
 - **`config model`** shows which servers and models answer.
 
 When no model answers, each of the first three fails with status 1, names the
-missing model, and writes nothing [Not built for `map`, which leaves a prompt
-file in the project and reports success]. If only the embedding of a search
-fails, it falls back to a literal search and says so.
+missing model, and writes nothing. Only a model given the task `embed` in `.atd`
+makes embeddings: not one with the task `*`, nor `fallback_model`. Without one,
+`index`, `search --query` and the search of `map --file` fail with status 1 and
+name the setting to add; the `.atd` stays valid, and every other command works
+[Not built: a general model stands in without a word]. If only the embedding of a search
+fails, it falls back to a literal search and says so. When `index` can't index
+some of the files, it keeps what it had of those, indexes the others, names the
+files left and ends with status 1; the same command run again finishes. A
+passage the model refuses for its length is cut in two, as often as needed, and
+indexed in parts, so its file isn't left out for it.
 
 No core command depends on them. The code that serves them sits above the
-engine [Not built].
+engine.
 
 ## 10. The VS Code extension
 
@@ -439,11 +447,9 @@ Known bugs, fixed in the first version:
 
 **Removed in the first version:** the web UI; heatmap and roadmap; the MCP
 server; the agent skills shipped in the repository; the Python evaluation
-harness; the two broken shell scripts.
-
-**Still to go in the first version** [Not built]: `audit`, `fix`, `compare`,
-`congruence`, `reconcile`, `assemble`, `continue`, `check --semantic`,
-`trace --summary`, `config bloating-factor` (it served `audit`) and the
+harness; the two broken shell scripts; the commands `audit`, `fix`, `compare`,
+`congruence`, `reconcile`, `assemble` and `continue`; `check --semantic`,
+`trace --summary` and `config bloating-factor` (it served `audit`); the
 hand-over to an "IDE agent".
 
 ## 12. The first version
@@ -455,8 +461,7 @@ is its scope; the build plan sets the chunks.
 depending on it: OpenCode's configuration no longer starts the server, and the
 team's atd reference and its four atd skills no longer name dropped commands.
 
-**In, removals, in this order** (each frees the next; all but the fourth are
-built):
+**In, removals, in this order** (each frees the next; all are built):
 
 1. The web UI.
 2. Heatmap and roadmap.
@@ -523,8 +528,10 @@ built):
 - `index` keeps the passages of deleted files, `search --grep` reads ignored
   files, and `crawl --src` does nothing.
 - `init` writes the owner's own model server address into every new `.atd`.
-- This repository's `.atd` gives its embedding model the task `embedding`; the
-  code looks for `embed`, so semantic search here may pick the wrong model.
+- The index doesn't record which model made it. After a change of embedding
+  model, unchanged files keep the old model's vectors and search ranks them
+  wrongly without a word; deleting the index and running `atd index` again
+  corrects it.
 
 ### Definition of done
 

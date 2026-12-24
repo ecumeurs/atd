@@ -9,20 +9,11 @@
 LINT	LINK TAGS	extension/extension.js:233 @spec-link [[mechanic_vscode_rename_atom]]: no atom has this id
 LINT	LINK TAGS	extension/extension.js:288 @spec-link [[mechanic_vscode_switch_project]]: no atom has this id
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	1 tags name an atom of another project (project:id); not checked, no workspace is loaded
-LINT	WARNINGS: link placement -- `atd links --problems` lists them	30 file-wide tags: attached to no declaration
+LINT	WARNINGS: link placement -- `atd links --problems` lists them	27 file-wide tags: attached to no declaration
 LINT	WARNINGS: link placement -- `atd links --problems` lists them	4 tags link a REQUIREMENT, USER_STORY, VISION or CONTRACT atom outside an end-to-end test
 LINT	domain_atd_philosophy	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_assemble	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_assemble	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
-LINT	mechanic_atd_compare	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_continue	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_continue	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	mechanic_atd_exploration_graph	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
-LINT	mechanic_atd_fix	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_recon	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_reconcile	Missing mandatory section: ## EXPECTATION
 LINT	mechanic_atd_weave	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_test_atom	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	mechanic_vscode_atd_config	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	mechanic_vscode_atd_config	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	mechanic_vscode_atom_parser	Missing mandatory section: ## TECHNICAL INTERFACE
@@ -38,13 +29,10 @@ LINT	mechanic_vscode_sidebar_tree	Traceability Gap: Found @spec-link in implemen
 LINT	mechanic_vscode_webview_graph	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	mechanic_vscode_webview_graph	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	module_atd_cli	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_audit	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	service_atd_crawl	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_discover	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_query	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_tiered_provider	Missing mandatory section: ## EXPECTATION
 LINT	service_atd_update	Missing mandatory section: ## EXPECTATION
-LINT	service_atd_verify	Missing mandatory section: ## EXPECTATION
 LINT	service_vscode_atd_ui	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	service_vscode_linker_features	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	specification_atd_config	Missing mandatory section: ## EXPECTATION

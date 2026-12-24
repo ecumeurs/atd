@@ -15,6 +15,8 @@ var configCmd = &cobra.Command{
 	Use:   "config",
 	Short: "Manage .atd configuration",
 	Long:  `View or modify the .atd configuration file.`,
+	Args:  cobra.NoArgs,
+	RunE:  showHelp,
 }
 
 var configListCmd = &cobra.Command{
@@ -30,34 +32,11 @@ var configListCmd = &cobra.Command{
 	},
 }
 
-var bloatingFactorCmd = &cobra.Command{
-	Use:   "bloating-factor [atom-type]",
-	Short: "Get the bloating factor for a specific atom type",
-	Args:  cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		val, err := runConfigGetBloating(args[0])
-		if err != nil {
-			return err
-		}
-		fmt.Println(val)
-		return nil
-	},
-}
-
-func runConfigGetBloating(atomType string) (string, error) {
-	err := config.Load()
-	if err != nil {
-		return "", err
-	}
-
-	val := config.GetBloatingStrictness(atomType)
-	return fmt.Sprintf("%f", val), nil
-}
-
 func init() {
+	quiet(configCmd)
 	rootCmd.AddCommand(configCmd)
 	configCmd.AddCommand(configListCmd)
-	configCmd.AddCommand(bloatingFactorCmd)
+
 	configCmd.AddCommand(configModelCmd)
 	configModelCmd.Flags().BoolP("force", "f", false, "Force re-probing of all providers, bypassing health cache")
 }
@@ -81,7 +60,7 @@ and verifies that required models are available for configured tasks.`,
 type ProviderStatus struct {
 	Name   string   `json:"name"`
 	URL    string   `json:"url"`
-	Status string   `json:"status"` // "Online", "Offline", "Passthrough"
+	Status string   `json:"status"` // "Online", "Offline"
 	Models []string `json:"models,omitempty"`
 	Error  string   `json:"error,omitempty"`
 }
@@ -91,7 +70,7 @@ type TaskResolution struct {
 	Candidates []string `json:"candidates"`
 	Resolved   string   `json:"resolved_model"`
 	Provider   string   `json:"provider"`
-	Status     string   `json:"status"` // "Ready", "Missing", "IDE Fallback"
+	Status     string   `json:"status"` // "Ready", "Missing"
 }
 
 type EnvReport struct {
@@ -105,30 +84,29 @@ func runCheck(force bool) (string, error) {
 
 	// 1. Check Providers
 	for _, p := range cfg.Providers {
+		if p.Type == "passthrough" {
+			continue
+		}
 		status := ProviderStatus{
 			Name: p.Name,
 			URL:  p.BaseURL,
 		}
 
-		if p.Type == "passthrough" {
-			status.Status = "Passthrough"
+		// Bypass cache if force is true, otherwise ListModels is direct but we could check ResolveProviderEx later
+		models, err := ollama.ListModels(p.BaseURL, p.TimeoutMs)
+		if err != nil {
+			status.Status = "Offline"
+			status.Error = err.Error()
 		} else {
-			// Bypass cache if force is true, otherwise ListModels is direct but we could check ResolveProviderEx later
-			models, err := ollama.ListModels(p.BaseURL, p.TimeoutMs)
-			if err != nil {
-				status.Status = "Offline"
-				status.Error = err.Error()
-			} else {
-				status.Status = "Online"
-				status.Models = models
-			}
+			status.Status = "Online"
+			status.Models = models
 		}
 		report.Providers = append(report.Providers, status)
 	}
 
 	// 2. Resolve Tasks
 	// Simplified categories
-	tasks := []string{"code_analysis", "text_analysis", "text_generation", "embed"}
+	tasks := []string{"code_analysis", "text_analysis", "embed"}
 
 	for _, t := range tasks {
 		res := TaskResolution{
@@ -137,19 +115,12 @@ func runCheck(force bool) (string, error) {
 		}
 
 		// Use the actual resolver logic to ensure consistency and cache usage
-		resolvedRes, _ := ollama.ResolveProviderWithConfig(t, nil, force)
+		resolvedRes, err := ollama.ResolveProviderWithConfig(t, nil, force)
 
-		if resolvedRes.Provider != "" {
+		if err == nil {
 			res.Resolved = resolvedRes.Model
 			res.Provider = resolvedRes.Provider
-			if strings.Contains(resolvedRes.Model, "Fallback") || resolvedRes.IsIDE {
-				res.Status = "Ready (Fallback)"
-				if resolvedRes.IsIDE {
-					res.Status = "IDE Fallback"
-				}
-			} else {
-				res.Status = "Ready"
-			}
+			res.Status = "Ready"
 		} else {
 			res.Status = "Missing"
 		}
@@ -164,13 +135,9 @@ func runCheck(force bool) (string, error) {
 
 	sb.WriteString("Providers:\n")
 	for _, p := range report.Providers {
-		indicator := "[ ]"
-		if p.Status == "Online" {
-			indicator = "[✓]"
-		} else if p.Status == "Offline" {
+		indicator := "[✓]"
+		if p.Status == "Offline" {
 			indicator = "[✗]"
-		} else {
-			indicator = "[-]"
 		}
 		sb.WriteString(fmt.Sprintf("%s %-12s %-30s %s\n", indicator, p.Name, p.URL, p.Status))
 		if p.Error != "" {
@@ -186,8 +153,6 @@ func runCheck(force bool) (string, error) {
 		statusIcon := "[✓]"
 		if t.Status == "Missing" {
 			statusIcon = "[✗]"
-		} else if strings.Contains(t.Status, "Fallback") {
-			statusIcon = "[!]"
 		}
 
 		modelInfo := t.Resolved

@@ -2,8 +2,6 @@ package ollama
 
 import (
 	"fmt"
-	"io"
-	"os"
 	"strings"
 	"testing"
 	"atd-tools/config"
@@ -72,26 +70,32 @@ func TestResolveProvider(t *testing.T) {
 	// config has "deepseek-r1:7b". If server only had "deepseek-r1:3b", it shouldn't match.
 	// (Already covered by Case 1 where it matched remote/deepseek-r1:7b)
 
-	// Case 4: No match, fallback to IDE
+	// Case 4: no server answers. The passthrough entry changes nothing.
 	config.ActiveConfig.LLM.Providers[0].BaseURL = "http://offline"
 	config.ActiveConfig.LLM.Providers[1].BaseURL = "http://offline"
-	res, err = ResolveProvider("audit_code")
-	if err != nil {
-		t.Errorf("Unexpected error: %v", err)
+	wantNoModel(t, "audit_code", "qwen2.5", "llama3.2", "no Ollama server answered")
+
+	config.ActiveConfig.LLM.Providers = config.ActiveConfig.LLM.Providers[2:]
+	wantNoModel(t, "audit_code", "qwen2.5", "names no Ollama server")
+}
+
+// wantNoModel expects the resolution of a task to fail with each of texts.
+func wantNoModel(t *testing.T, task string, texts ...string) {
+	t.Helper()
+	res, err := ResolveProvider(task)
+	if err == nil {
+		t.Fatalf("Expected no model for %s, got %+v", task, res)
 	}
-	if !res.IsIDE || res.Provider != "ide" {
-		t.Errorf("Expected IDE fallback, got %s/%s", res.Provider, res.Model)
+	for _, text := range texts {
+		if !strings.Contains(err.Error(), text) {
+			t.Errorf("%q lacks %q", err, text)
+		}
 	}
 }
 
-// TestResolveProviderScreamsOnNonLegitModel covers the case where a provider
-// is genuinely reachable but the requested task's configured model name(s)
-// don't exist in its catalog at all -- e.g. a typo in llm.models, or a
-// model that was configured but never pulled. That's a config error, not a
-// transient outage, and is easy to mistake for one once resolution quietly
-// glides into IDE fallback -- ResolveProviderWithConfig must log a loud
-// [LLM WARNING] distinguishing the two instead of failing silently.
-func TestResolveProviderScreamsOnNonLegitModel(t *testing.T) {
+// A reachable server without the task's model is a configuration mistake, not
+// an outage, and the error says which.
+func TestResolveProviderNamesAModelNoServerHas(t *testing.T) {
 	origListModels := ListModels
 	defer func() { ListModels = origListModels }()
 
@@ -115,31 +119,33 @@ func TestResolveProviderScreamsOnNonLegitModel(t *testing.T) {
 		FallbackModel: "also-never-pulled",
 	}
 
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("failed to create pipe: %v", err)
-	}
-	origStderr := os.Stderr
-	os.Stderr = w
-	defer func() { os.Stderr = origStderr }()
+	wantNoModel(t, "text_analysis", "deepseek-r1:7b", "also-never-pulled", "every reachable server")
+}
 
-	res, resolveErr := ResolveProvider("text_analysis")
+// A model the server lists and then fails to run is still named.
+func TestQueryNamesTheModelThatDidNotAnswer(t *testing.T) {
+	origListModels, origGenerate, origEmbed := ListModels, Generate, Embed
+	defer func() { ListModels, Generate, Embed = origListModels, origGenerate, origEmbed }()
 
-	w.Close()
-	os.Stderr = origStderr
-	captured, _ := io.ReadAll(r)
+	savedConfig := config.Snapshot()
+	defer config.Restore(savedConfig)
 
-	if resolveErr != nil {
-		t.Errorf("Unexpected error: %v", resolveErr)
+	ListModels = func(string, int) ([]string, error) { return []string{"zz-model:1"}, nil }
+	Generate = func(string, string, string, interface{}, *Options, int) (*GenerateResponse, error) {
+		return nil, fmt.Errorf("gone")
 	}
-	if !res.IsIDE {
-		t.Errorf("Expected IDE fallback when no reachable provider has the model, got %+v", res)
+	Embed = func(string, string, string, int) ([]float32, error) { return nil, fmt.Errorf("gone") }
+	config.ActiveConfig.LLM = config.LLMConfig{
+		Providers: []config.LLMProvider{{Name: "one", BaseURL: "http://listed-only"}},
+		Models:    map[string]config.ModelConfig{"zz-model": {Tasks: []string{"*"}}},
 	}
-	if !strings.Contains(string(captured), "[LLM WARNING]") {
-		t.Errorf("Expected a loud [LLM WARNING] about the missing model, got stderr: %s", captured)
-	}
-	if !strings.Contains(string(captured), "deepseek-r1:7b") || !strings.Contains(string(captured), "also-never-pulled") {
-		t.Errorf("Expected the warning to name the missing candidate and fallback models, got stderr: %s", captured)
+
+	_, generated := Query("code_analysis", "p", nil)
+	_, embedded := QueryEmbed("p")
+	for _, err := range []error{generated, embedded} {
+		if err == nil || !strings.Contains(err.Error(), "zz-model:1") {
+			t.Errorf("want a failure naming zz-model:1, got %v", err)
+		}
 	}
 }
 
@@ -162,6 +168,29 @@ func TestQueryEmbed(t *testing.T) {
 
 	_, err := QueryEmbed("hello")
 	if err == nil {
-		t.Error("Expected error for QueryEmbed with IDE fallback, got nil")
+		t.Error("Expected error for QueryEmbed with no model, got nil")
+	}
+}
+
+// @test-link [[service_atd_tiered_provider]]
+func TestQueryEmbedRefusesAnEmptyVector(t *testing.T) {
+	origListModels, origEmbed := ListModels, Embed
+	defer func() { ListModels, Embed = origListModels, origEmbed }()
+
+	savedConfig := config.Snapshot()
+	defer config.Restore(savedConfig)
+
+	ListModels = func(string, int) ([]string, error) { return []string{"zz-hollow:1"}, nil }
+	config.ActiveConfig.LLM = config.LLMConfig{
+		Providers: []config.LLMProvider{{Name: "one", BaseURL: "http://empty-vectors"}},
+		Models:    map[string]config.ModelConfig{"zz-hollow": {Tasks: []string{"embed"}}},
+	}
+
+	for _, empty := range [][]float32{nil, {}} {
+		Embed = func(string, string, string, int) ([]float32, error) { return empty, nil }
+		vector, err := QueryEmbed("p")
+		if err == nil || !strings.Contains(err.Error(), "zz-hollow:1") {
+			t.Errorf("want a failure naming zz-hollow:1, got %v with %v", err, vector)
+		}
 	}
 }

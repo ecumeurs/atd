@@ -4,22 +4,3 @@
 #
 #   <importer> <imported> chunk <n>
 
-cmd/atd/cmd pkg/audit chunk 10
-cmd/atd/cmd pkg/pipeline chunk 10
-cmd/atd/cmd pkg/store chunk 10
-pkg/audit config chunk 10
-pkg/audit pkg/atom chunk 10
-pkg/audit pkg/cosine chunk 10
-pkg/audit pkg/ollama chunk 10
-pkg/audit pkg/pipeline chunk 10
-pkg/audit pkg/prompt chunk 10
-pkg/audit pkg/store chunk 10
-pkg/coverage pkg/ollama chunk 10
-pkg/coverage pkg/pipeline chunk 10
-pkg/coverage pkg/prompt chunk 10
-pkg/exploration pkg/cosine chunk 10
-pkg/exploration pkg/ollama chunk 10
-pkg/exploration pkg/pipeline chunk 10
-pkg/exploration pkg/prompt chunk 10
-pkg/exploration pkg/store chunk 10
-pkg/pipeline config chunk 10

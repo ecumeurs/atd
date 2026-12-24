@@ -8,6 +8,7 @@ import (
 
 	"atd-tools/config"
 	"atd-tools/pkg/exploration"
+	"atd-tools/pkg/indexer"
 	"atd-tools/pkg/ollama"
 	"github.com/spf13/cobra"
 )
@@ -24,14 +25,10 @@ Grep mode performs a direct search on the filesystem.`,
 		query, _ := cmd.Flags().GetString("query")
 		keyword, _ := cmd.Flags().GetString("grep")
 
-		// Pre-check: Ensure embedding model is available if using semantic search (no IDE fallback)
+		// Without this the search would fall back to a literal one.
 		if query != "" && keyword == "" {
-			res, err := ollama.ResolveProvider("embed")
-			if err != nil {
-				return fmt.Errorf("error resolving embedding provider: %v", err)
-			}
-			if res.IsIDE {
-				return fmt.Errorf("semantic search requires a local or remote Ollama provider with the embedding model (e.g. nomic-embed-text) installed. No embedding model was found")
+			if _, err := ollama.ResolveProvider("embed"); err != nil {
+				return fmt.Errorf("semantic search needs an embedding model (e.g. nomic-embed-text): %w", err)
 			}
 		}
 
@@ -68,31 +65,25 @@ Grep mode performs a direct search on the filesystem.`,
 
 func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly bool) (string, error) {
 	var output strings.Builder
-	opts := exploration.SearchOptions{
-		Query:  query,
-		DBPath: dbPath,
-		Limit:  limit,
-		Scope:  scope,
+	literal := false
+	opts := indexer.SearchOptions{
+		Query:      query,
+		DBPath:     dbPath,
+		Limit:      limit,
+		Scope:      scope,
+		Root:       config.ProjectRoot(),
+		OnFallback: func() { literal = true },
 	}
-	results, err := exploration.Search(opts)
+	results, err := indexer.Search(opts)
 	if err != nil {
 		return "", err
 	}
 
 	if pathsOnly {
-		uniquePaths := make(map[string]bool)
-		for _, res := range results {
-			abs := res.FilePath
-			if !filepath.IsAbs(abs) {
-				abs = filepath.Join(config.ProjectRoot(), abs)
-			}
-			uniquePaths[abs] = true
-		}
-		for path := range uniquePaths {
-			output.WriteString(path)
-			output.WriteString("\n")
-		}
-		return output.String(), nil
+		return pathList(results), nil
+	}
+	if literal {
+		return grepReport(query, results), nil
 	}
 
 	output.WriteString(fmt.Sprintf("--- Top %d Semantic Matches ---\n\n", limit))
@@ -107,40 +98,46 @@ func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly 
 }
 
 func runGrepSearch(keyword string, pathsOnly bool) (string, error) {
-	var output strings.Builder
-	opts := exploration.SearchOptions{
-		Grep: keyword,
-		Root: config.ProjectRoot(),
-	}
-	results, err := exploration.Search(opts)
+	results, err := exploration.GrepSearch(keyword, config.ProjectRoot(), "")
 	if err != nil {
 		return "", err
 	}
-
 	if pathsOnly {
-		uniquePaths := make(map[string]bool)
-		for _, res := range results {
-			abs := res.FilePath
-			if !filepath.IsAbs(abs) {
-				abs = filepath.Join(config.ProjectRoot(), abs)
-			}
-			uniquePaths[abs] = true
-		}
-		for path := range uniquePaths {
-			output.WriteString(path)
-			output.WriteString("\n")
-		}
-		return output.String(), nil
+		return pathList(results), nil
 	}
+	return grepReport(keyword, results), nil
+}
 
+// pathList names each file of the results once, by its absolute path.
+func pathList(results []exploration.SearchResult) string {
+	var output strings.Builder
+	uniquePaths := make(map[string]bool)
+	for _, res := range results {
+		abs := res.FilePath
+		if !filepath.IsAbs(abs) {
+			abs = filepath.Join(config.ProjectRoot(), abs)
+		}
+		uniquePaths[abs] = true
+	}
+	for path := range uniquePaths {
+		output.WriteString(path)
+		output.WriteString("\n")
+	}
+	return output.String()
+}
+
+// grepReport is the answer of a literal search.
+func grepReport(keyword string, results []exploration.SearchResult) string {
+	var output strings.Builder
 	for _, res := range results {
 		output.WriteString(fmt.Sprintf("Grep: Found match in %s\n", res.FilePath))
 	}
 	output.WriteString(fmt.Sprintf("Sweeping complete. Found %d matches for '%s'.\n", len(results), keyword))
-	return output.String(), nil
+	return output.String()
 }
 
 func init() {
+	quiet(searchCmd)
 	rootCmd.AddCommand(searchCmd)
 	searchCmd.Flags().StringP("query", "q", "", "Semantic search query")
 	searchCmd.Flags().String("db", "", "Path to SQLite database")

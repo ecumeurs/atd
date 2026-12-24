@@ -156,3 +156,53 @@ func TestUpdateFilterChangesEveryMatch(t *testing.T) {
 	wantLine(t, atdOK(t, sb.Root, "update", "--filter", "status=REVIEW", "--set", "priority=1"), "No atoms matched")
 	wantExit(t, atdCmd(t, sb.Root, "update", "--filter", "status", "--set", "priority=1"), 1, "key=value")
 }
+
+// @test-link [[service_atd_update]]
+func TestUpdateSetKeepsACommaInsideBrackets(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		set  []string
+		want []string
+	}{
+		"list":          {[]string{"tags=[a, b]"}, []string{"tags: [a, b]", "priority: 5"}},
+		"then_a_field":  {[]string{"tags=[a, b],priority=1"}, []string{"tags: [a, b]", "priority: 1"}},
+		"two_flags":     {[]string{"tags=[a,b]", "priority=2,version=3.0"}, []string{"tags: [a,b]", "priority: 2", "version: 3.0"}},
+		"quoted_items":  {[]string{`tags=["a", "b"]`}, []string{`tags: ["a", "b"]`}},
+		"quoted_field":  {[]string{`"human_name=A, ""B""",priority=4`}, []string{`human_name: A, "B"`, "priority: 4"}},
+		"open_bracket":  {[]string{"human_name=a [,priority=3"}, []string{"human_name: a [", "priority: 3"}},
+		"close_bracket": {[]string{"human_name=a],priority=3"}, []string{"human_name: a]", "priority: 3"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := t.TempDir()
+			writeTestFile(t, root, ".atd", `{"docs_path":"docs/"}`)
+			writeTestFile(t, root, "docs/rule_x.atom.md", "---\nid: rule_x\ntype: RULE\nstatus: DRAFT\npriority: 5\ntags: []\n---\n")
+
+			args := []string{"update", "--file", "docs/rule_x.atom.md"}
+			for _, s := range c.set {
+				args = append(args, "--set", s)
+			}
+			atdOK(t, root, args...)
+
+			got := strings.Split(readTestFile(t, filepath.Join(root, "docs/rule_x.atom.md")), "\n")
+			for _, line := range c.want {
+				if !slices.Contains(got, line) {
+					t.Errorf("no line %q in:\n%s", line, strings.Join(got, "\n"))
+				}
+			}
+		})
+	}
+}
+
+func TestUpdateSetRefusesAnUnendedQuote(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	const before = "---\nid: rule_x\ntype: RULE\nstatus: DRAFT\n---\n"
+	writeTestFile(t, root, "docs/rule_x.atom.md", before)
+	for _, bad := range []string{`"priority=1`, `"priority=1"x`} {
+		wantExit(t, atdCmd(t, root, "update", "--file", "docs/rule_x.atom.md", "--set", bad), 1, "quote")
+	}
+	if got := readTestFile(t, filepath.Join(root, "docs/rule_x.atom.md")); got != before {
+		t.Errorf("a refused update changed the file:\n%s", got)
+	}
+}

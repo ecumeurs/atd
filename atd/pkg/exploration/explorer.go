@@ -4,6 +4,7 @@ import (
 	"atd-tools/config"
 	"atd-tools/pkg/atom"
 	"atd-tools/pkg/workspace"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -184,13 +185,43 @@ func (e *Explorer) scanFiles(rels []string) []*links.FileScan {
 }
 
 // ScanOne reads a single project-relative file on demand, whether or not
-// it holds tags (used to list a file's declarations).
+// it holds tags (used to list a file's declarations). The graph must be
+// loaded: it tells a tag from prose.
 func (e *Explorer) ScanOne(rel string) (*links.FileScan, error) {
 	content, err := os.ReadFile(filepath.Join(e.ProjectRoot, rel))
 	if err != nil {
 		return nil, err
 	}
-	return links.ScanFile(rel, content, links.Options{E2EPatterns: e.Config.E2EPaths}), nil
+	fs := links.ScanFile(rel, content, links.Options{E2EPatterns: e.Config.E2EPaths})
+	e.dropProse(fs)
+	return fs, nil
+}
+
+// dropProse removes from a scan the tags written without brackets whose word
+// is no atom's id: they are sentences about the syntax, not links.
+//
+// @spec-link [[specification_atd_link_placement]]
+func (e *Explorer) dropProse(fs *links.FileScan) {
+	var tags []links.Tag
+	for _, t := range fs.Tags {
+		if !t.Bare || e.namesAtom(t.ID) {
+			tags = append(tags, t)
+		}
+	}
+	fs.Tags = tags
+}
+
+// namesAtom reports whether an id written in a tag is that of an atom, or of
+// atoms in several projects of the workspace.
+func (e *Explorer) namesAtom(id string) bool {
+	if _, found := e.resolveTagID(id); found {
+		return true
+	}
+	if e.Resolver == nil {
+		return false
+	}
+	_, err := e.Resolver.Resolve(id)
+	return errors.Is(err, workspace.ErrAmbiguousAtom)
 }
 
 func (e *Explorer) LoadWorkspace(force bool) error {
@@ -313,6 +344,10 @@ func (e *Explorer) resolveTagID(atomID string) (string, bool) {
 // spec or test links carrying the declaration they sit on, the others are
 // kept as unresolved so they can be reported instead of vanishing.
 func (e *Explorer) addScan(fs *links.FileScan) {
+	e.dropProse(fs)
+	if len(fs.Tags) == 0 {
+		return
+	}
 	e.Scans[fs.File] = fs
 	for _, t := range fs.Tags {
 		targetID, found := e.resolveTagID(t.ID)
@@ -323,8 +358,8 @@ func (e *Explorer) addScan(fs *links.FileScan) {
 			}
 		}
 		if node == nil {
-			// "@spec-link word" without brackets that names no atom is
-			// prose about the syntax, not a broken link.
+			// A tag without brackets still here names an atom that can't
+			// be read: it is not reported as broken.
 			switch {
 			case t.Bare:
 			case e.Resolver == nil && strings.Contains(t.ID, ":"):

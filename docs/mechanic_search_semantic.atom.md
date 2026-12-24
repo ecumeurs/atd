@@ -18,23 +18,23 @@ dependents: []
 To describe how `atd search` performs semantic similarity search against the vector index.
 
 ## THE RULE / LOGIC
-1. **Query Embedding:** The user's query string is embedded via `ollama.QueryEmbed()` using the `embed` task model (nomic-embed-text). No IDE Agent fallback — Ollama must be available.
-2. **Database Load:** All rows from `atom_index` are loaded from the SQLite database.
-3. **Deprecation Filtering:** Rows from an `.atom.md` file whose current `status` is `DEPRECATED` are dropped.
-   **Scope Filtering:** Rows are filtered by `scope` parameter:
-   - `code`: Exclude rows where `file_path` ends with `.atom.md`.
-   - `docs`: Include only rows where `file_path` ends with `.atom.md`.
-   - `all`: No filtering.
-4. **Cosine Similarity:** Each chunk's stored embedding is compared to the query embedding using `cosine.Similarity()`. This produces a score between 0.0 (no similarity) and 1.0 (identical).
-5. **Ranking:** Results are sorted by descending similarity score.
-6. **Top-N:** Only the top `limit` results are kept (default: 5).
+1. **Index Load:** all rows of `atom_index` are read. A missing or empty index is an error that says to run `atd index`, and an unreadable one is an error.
+2. **Query Embedding:** the query is embedded with `ollama.QueryEmbed()`, using the model resolved for the `embed` task. A failure is returned as such; `atd search` then searches the literal text instead, and `atd map` fails.
+3. **Deprecation Filtering:** rows from an `.atom.md` file whose current `status` is `DEPRECATED` are dropped.
+   **Scope Filtering:** rows are filtered by `scope`:
+   - `code`: exclude rows of `.atom.md` files.
+   - `docs`: keep only rows of `.atom.md` files.
+   - `all`: no filtering.
+4. **Cosine Similarity:** each passage's stored embedding is compared to the query embedding with `cosine.Similarity()`.
+5. **Ranking:** results are sorted by descending similarity.
+6. **Top-N:** only the top `limit` results are kept (default: 5).
 7. **Result Formatting:**
-   - Default: Returns chunks with metadata and similarity scores.
-   - Paths Only: Returns unique absolute file paths of the matching files, one per line.
+   - Default: passages with their file and similarity.
+   - Paths Only: the unique absolute paths of the matching files, one per line.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[mechanic_search_semantic]]`
-- **Implementation:** `search.go:runSemanticSearch()`
+- **Implementation:** `SemanticSearch` and `semanticSearch`, with `indexEntries` and `rank`, in `atd/pkg/indexer/search.go`
 - **Depends on:** `cosine.Similarity()`, `ollama.QueryEmbed()`, `atom_index` table
 
 ## EXPECTATION (For Testing)

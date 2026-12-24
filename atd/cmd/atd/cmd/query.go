@@ -35,6 +35,9 @@ func runQuery(field, search string, pathsOnly bool) (string, error) {
 	if search == "" {
 		return "", fmt.Errorf("--search parameter is required")
 	}
+	if err := exploration.CheckQueryField(field); err != nil {
+		return "", err
+	}
 
 	explorer := exploration.NewExplorer(config.ProjectRoot(), config.DocsDir())
 	if err := explorer.Load(false); err != nil {

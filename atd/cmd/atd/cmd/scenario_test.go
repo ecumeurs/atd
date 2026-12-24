@@ -33,8 +33,7 @@ type checkRow struct {
 	Status string
 }
 
-// parseCheckReport reads the ID, the two counts and the status of each row,
-// and nothing between them, so that the Semantic column can go.
+// parseCheckReport reads the ID, the two counts and the status of each row.
 func parseCheckReport(t *testing.T, text string) []checkRow {
 	t.Helper()
 	var rows []checkRow

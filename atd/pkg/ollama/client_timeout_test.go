@@ -9,6 +9,7 @@ package ollama
 // distinguishable timeout error, never hang.
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -73,5 +74,34 @@ func TestGenerateHTTP_NonTimeoutErrorIsNotMislabeled(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "timed out") {
 		t.Errorf("connection-refused error should not be mislabeled as a timeout: %v", err)
+	}
+}
+
+// Only the refusal of a text for its length is ErrTooLong: the caller cuts
+// such a text, and no other.
+//
+// @test-link [[service_atd_tiered_provider]]
+func TestEmbedHTTP_TellsARefusalForLengthApart(t *testing.T) {
+	for _, c := range []struct {
+		status  int
+		body    string
+		tooLong bool
+	}{
+		{http.StatusInternalServerError, `{"error":"the input length exceeds the context length"}`, true},
+		{http.StatusInternalServerError, `{"error":"model requires more system memory"}`, false},
+		{http.StatusOK, `{"embedding":[]}`, false},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(c.status)
+			w.Write([]byte(c.body))
+		}))
+		_, err := embedHTTP(srv.URL, "fake-embed", "text", 5000)
+		srv.Close()
+		if got := errors.Is(err, ErrTooLong); got != c.tooLong {
+			t.Errorf("%d %s: ErrTooLong = %v, error %v", c.status, c.body, got, err)
+		}
+		if c.tooLong && !strings.Contains(err.Error(), "exceeds the context length") {
+			t.Errorf("the server's words are lost: %v", err)
+		}
 	}
 }

@@ -2,7 +2,9 @@ package cmd
 // @spec-link [[service_atd_index]]
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"atd-tools/config"
 	"atd-tools/pkg/indexer"
 	"github.com/spf13/cobra"
@@ -32,11 +34,26 @@ Files unchanged since last indexing are automatically skipped.`,
 			return err
 		}
 		fmt.Println(report.Text)
-		return nil
+		return leftOut(report.Left)
 	},
 }
 
+// leftOut is the failure of an index that left files as they were, naming them.
+func leftOut(left []indexer.FileFailure) error {
+	if len(left) == 0 {
+		return nil
+	}
+	var message strings.Builder
+	fmt.Fprintf(&message, "%d file(s) not indexed, what the index held of them is kept:", len(left))
+	for _, f := range left {
+		fmt.Fprintf(&message, "\n  %s: %v", f.Path, f.Err)
+	}
+	message.WriteString("\nrun 'atd index' again to finish")
+	return errors.New(message.String())
+}
+
 func init() {
+	quiet(indexCmd)
 	rootCmd.AddCommand(indexCmd)
 	indexCmd.Flags().StringP("dir", "d", ".", "Directory to crawl and index")
 	indexCmd.Flags().String("db", "", "Path to SQLite database")

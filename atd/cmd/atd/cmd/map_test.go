@@ -49,14 +49,7 @@ func TestMapBadAtomID(t *testing.T) {
 	}
 }
 
-func TestMapNewFlagProducesSkeleton(t *testing.T) {
-	// This path (propose/--new) delegates to the pipeline package, which
-	// writes pipeline_output/task_list.md under config.ProjectRoot(). Anchor
-	// config to this test's own tmp dir (rather than relying on whatever
-	// ActiveConfig happens to be ambient) so that write — like every write a
-	// test triggers — lands under t.TempDir(), never under the package
-	// source dir. This is the map_test.go path referenced in
-	// test_atd_07_26.md §2.1 (incident I-1) as arming the self-rewrite bug.
+func TestMapNewWithoutAModelFails(t *testing.T) {
 	savedConfig := config.Snapshot()
 	defer config.Restore(savedConfig)
 	tmp := t.TempDir()
@@ -68,19 +61,14 @@ func TestMapNewFlagProducesSkeleton(t *testing.T) {
 	}
 
 	f := filepath.Join(tmp, "design.md")
-	os.WriteFile(f, []byte("# Feature Design\n\nThis feature handles user login."), 0644)
-
-	// With no Ollama available, runMapPropose will fail at ollama.Query.
-	// We just confirm routing doesn't panic and returns something or an error.
-	out, err := runMap(f, "", "", true)
-	// Either IDE fallback (pipeline task delegated) or ollama error — both acceptable.
-	if err != nil {
-		// An ollama error is fine in test environment
-		return
+	if err := os.WriteFile(f, []byte("# Feature Design\n\nThis feature handles user login."), 0644); err != nil {
+		t.Fatal(err)
 	}
-	// If no error, output should mention atom skeleton or delegation
-	if out == "" {
-		t.Error("expected non-empty output from propose path")
+
+	// The defaults name no server.
+	out, err := runMap(f, "", "", true)
+	if err == nil || !strings.Contains(err.Error(), "no model") {
+		t.Errorf("want a failure for the missing model, got %v and %q", err, out)
 	}
 }
 

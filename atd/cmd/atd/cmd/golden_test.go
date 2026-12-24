@@ -55,6 +55,17 @@ func TestGolden_CheckFull(t *testing.T) {
 	sb.Golden(t, "check_full.txt", out.String())
 }
 
+// TestGolden_CheckFullText pins the text `check --full` prints, which the
+// parsed rows of check_full.txt don't.
+//
+// @test-link [[service_atd_check]]
+func TestGolden_CheckFullText(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	sb.Golden(t, "check_full_text.txt", atdOK(t, sb.Root, "check", "--full"))
+}
+
 // TestGolden_Lint goldens `lint` against fixture_project, which is
 // deliberately lint-clean (S7's rename-propagation scenario depends on
 // that baseline). runLint returns ("", nil) on success -- the CLI's
@@ -109,7 +120,7 @@ func TestGolden_Stats(t *testing.T) {
 
 // TestGolden_TraceJSON is the stored example of what `trace` prints, on an
 // atom with both a parent and a dependent. The VS Code extension's tests read
-// it. `summary` is absent: it belongs to --summary, which is being removed.
+// it.
 //
 // @test-link [[service_atd_trace]]
 func TestGolden_TraceJSON(t *testing.T) {

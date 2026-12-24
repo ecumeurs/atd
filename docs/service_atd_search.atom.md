@@ -17,13 +17,19 @@ layer: IMPLEMENTATION
 # ATD Search
 
 ## INTENT
-To find relevant code or documentation by semantic meaning (Nomic embedding + cosine similarity) or by keyword (grep mode), returning ranked results from the vector index.
+To find relevant code or documentation by semantic meaning (embedding + cosine similarity) or by keyword (grep mode).
 
 ## THE RULE / LOGIC
-In semantic mode: embeds the query via Nomic, loads all stored embeddings from the SQLite index, computes cosine similarity for each chunk, and returns the top N results sorted by score. In grep mode: walks the project directory doing string matching, returning file matches. Both modes leave out every atom file whose `status` is `DEPRECATED`; no option includes them. Supports `--scope code|docs|all` to filter results by type within the single index database. If `--paths-only` or `-p` is provided, the command returns only unique absolute file paths of the matching files, one per line.
+- **Semantic mode** (`--query`): embeds the query, compares it with every passage of the project's index, and returns the `--limit` nearest (default 5), sorted by similarity.
+- **Grep mode** (`--grep`): matches the text in the files of the project and returns the matching files. It uses no model.
+- **Failures of the semantic mode:** with no embedding model on any server that answers, or no index, or an index that cannot be read, the command exits 1 and searches nothing.
+- **Literal fallback:** when a model is there but the embedding of the query fails, the query is searched as literal text in the files of the current project, also in a workspace. The fallback obeys `--scope` and `--limit`, gives no similarity, and says on stderr that it stands in for the semantic search.
+- Both modes leave out every atom file whose `status` is `DEPRECATED`; no option includes them.
+- `--scope code|docs|all` keeps code, atoms or both.
+- `--paths-only` (`-P`) returns only the unique absolute paths of the matching files, one per line.
 
 ## TECHNICAL INTERFACE (The Bridge)
-- **CLI Command:** `atd search --query <text> [--limit N] [--grep <keyword>] [--scope code|docs|all] [--paths-only]`
+- **CLI Command:** `atd search --query <text> | --grep <keyword> [--limit N] [--scope code|docs|all] [--paths-only|-P] [--db <path>]`
 - **LLM Task:** `embed` (semantic mode only)
 - **Code Tag:** `@spec-link [[service_atd_search]]`
 
@@ -31,4 +37,6 @@ In semantic mode: embeds the query via Nomic, loads all stored embeddings from t
 - Semantic search should return results ranked by cosine similarity, or unique absolute paths if `--paths-only` is provided.
 - Grep search should find literal string matches across project files, or unique absolute paths if `--paths-only` is provided.
 - Scope filtering should correctly exclude/include results by file type.
+- When the embedding of a query fails, a text that is in the project gives its file, with status 0 and the notice on stderr.
+- With no embedding model or no index, `--query` exits 1.
 - Neither mode returns a `DEPRECATED` atom.

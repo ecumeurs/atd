@@ -17,7 +17,7 @@ var rootCmd = &cobra.Command{
 	Short:   "Atomic Traceable Documentation toolkit",
 	Version: GetVersion(),
 	Long: fmt.Sprintf(`atd is the unified CLI for managing Atomic Traceable Documentation.
-It provides subcommands for auditing atoms,
+It provides subcommands for checking atoms and their links,
 indexing codebases, searching semantically, and more.
 
 Configuration is loaded from the .atd file found at the project root.
@@ -81,6 +81,10 @@ func Execute() {
 		os.Exit(1)
 	}
 }
+
+// showHelp is what a command that only groups others runs. Running something
+// is what makes cobra apply Args, which refuses a word that is no subcommand.
+func showHelp(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 
 // quiet makes a command report an error once, without cobra's own "Error:"
 // line and usage dump in front of it: the message is the whole answer.

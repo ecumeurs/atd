@@ -22,7 +22,8 @@ Offer a model's help to suggest and find atoms, apart from everything else the t
 - They call an Ollama server configured in `.atd` and send it the text of atoms and source files. Nothing else leaves the machine.
 - A suggestion changes nothing: `map` only prints, checks the ids it suggests against real atoms, and places no tag.
 - When the embedding of a search fails, the search falls back to a literal one and says so.
-- When no model answers, each command fails with status 1, names the missing model and writes nothing. (Not built for `map`, which today leaves a prompt file in the project and reports success.)
+- When no model answers, each command fails with status 1, names the missing model and writes nothing.
+- When only some files of an `index` run cannot be indexed, the complete ones are kept, the others are named and the status is 1.
 
 ## TECHNICAL INTERFACE
 `atd map`, `atd index`, `atd search --query`, `atd config model`.

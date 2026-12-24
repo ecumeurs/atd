@@ -30,8 +30,8 @@ import (
 )
 
 // seedOneAtomIndex writes a single real atom into docsDir and builds a
-// semantic index over it, so runMapDiscover's exploration.Search step (which
-// errors loudly on a missing/empty index — see exploration.ErrIndexMissing)
+// semantic index over it, so runMapDiscover's indexer.Search step (which
+// errors loudly on a missing/empty index — see indexer.ErrIndexMissing)
 // succeeds and the discover flow reaches the link-recommendation LLM call.
 // The atom it writes (rule_seed) doubles as the one genuinely valid
 // recommendation candidate available in these sandboxes.

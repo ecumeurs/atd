@@ -5,15 +5,14 @@ import (
 	"atd-tools/pkg/atom"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
-func TestWorkspaceSearchAndAssemble(t *testing.T) {
+func TestCrawlWorkspaceDocsTagsProjects(t *testing.T) {
 	saved := config.Snapshot()
 	defer config.Restore(saved)
 
-	tmpDir, err := os.MkdirTemp("", "atd-search-test")
+	tmpDir, err := os.MkdirTemp("", "atd-crawl-test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,28 +49,6 @@ parents:
 		},
 	}
 
-	// 1. Test WorkspaceSearch
-	opts := SearchOptions{
-		Query:     "Unique",
-		Workspace: true,
-	}
-	results, err := WorkspaceSearch(opts)
-	if err != nil {
-		t.Fatalf("WorkspaceSearch failed: %v", err)
-	}
-
-	found := false
-	for _, r := range results {
-		if r.Project == "project-a" && strings.Contains(r.FilePath, "atom-a.atom.md") {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Errorf("expected to find atom-a in project-a results")
-	}
-
-	// 2. Test Workspace Assemble
 	// This tests if CrawlWorkspaceDocs correctly tags atoms for GetProject()
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
 	err = CrawlWorkspaceDocs(graph)

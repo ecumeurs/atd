@@ -15,16 +15,41 @@ type IndexEntry struct {
 	AtomPath  string
 }
 
-func (s *Store) PutEmbedding(entry IndexEntry) error {
+// ReplaceFile makes entries the rows of one file, all of them or none.
+//
+// @spec-link [[mechanic_index_schema]]
+func (s *Store) ReplaceFile(atomPath string, entries []IndexEntry) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	tx, err := s.db.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to replace the entries of %s: %w", atomPath, err)
+	}
+	// After a commit this does nothing.
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.Exec("DELETE FROM atom_index WHERE atom_path = ?", atomPath); err != nil {
+		return fmt.Errorf("failed to delete entries for atom path: %w", err)
+	}
+	for _, entry := range entries {
+		if err := putEmbedding(tx, entry); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to replace the entries of %s: %w", atomPath, err)
+	}
+	return nil
+}
+
+func putEmbedding(tx *sql.Tx, entry IndexEntry) error {
 	embBytes, err := json.Marshal(entry.Embedding)
 	if err != nil {
 		return fmt.Errorf("failed to marshal embedding: %w", err)
 	}
 
-	_, err = s.db.Exec(`
+	_, err = tx.Exec(`
 		INSERT INTO atom_index (chunk_id, mtime, content, embedding, atom_id, atom_path) 
 		VALUES (?, ?, ?, ?, ?, ?)
 		ON CONFLICT(chunk_id) DO UPDATE SET 
@@ -101,18 +126,6 @@ func (s *Store) DeleteAll() error {
 	_, err := s.db.Exec("DELETE FROM atom_index")
 	if err != nil {
 		return fmt.Errorf("failed to delete all entries: %w", err)
-	}
-
-	return nil
-}
-
-func (s *Store) DeleteByAtomPath(atomPath string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	_, err := s.db.Exec("DELETE FROM atom_index WHERE atom_path = ?", atomPath)
-	if err != nil {
-		return fmt.Errorf("failed to delete entries for atom path: %w", err)
 	}
 
 	return nil

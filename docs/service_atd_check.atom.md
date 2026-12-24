@@ -23,12 +23,12 @@ To report, for the atoms a piece of work touches, which have code that implement
 - The report begins with what was looked at (the scope in words, the base, the number of changed source, test, atom and other files) and ends with a summary of counts.
 - After the table it explains why each atom is in scope (which changed declaration carries its tag) and lists the link problems the change adds.
 - `--untagged` lists the changed declarations that no tag covers. `--whole-files` widens the scope from changed declarations to every tag of the changed files.
-- `--strict` makes missing implementation or tests a failure. `--semantic` additionally asks the configured model whether each implementation complies with its atom (decided, not built: this option is removed, and no check uses a model). `--out <file>` writes the report to a file.
+- `--strict` makes missing implementation or tests a failure. `--out <file>` writes the report to a file.
 - Exit status: 0 checked and nothing fails; 1 the command could not run; 2 the check fails; 3 nothing was checked.
-- Without `--semantic` the command is deterministic and uses no model and no network.
+- The command is deterministic and uses no model and no network.
 
 ## TECHNICAL INTERFACE (The Bridge)
-- **Command:** `atd check [--since <base> | --staged | --diff <args> | --file <path> | --atom <id> | --full] [--strict] [--whole-files] [--untagged] [--semantic] [--out <file>] [--docs <dir>]`
+- **Command:** `atd check [--since <base> | --staged | --diff <args> | --file <path> | --atom <id> | --full] [--strict] [--whole-files] [--untagged] [--out <file>] [--docs <dir>]`
 - **Package:** `pkg/coverage` — `Run(Options) Result`.
 - **Code Tag:** `@spec-link [[service_atd_check]]`
 

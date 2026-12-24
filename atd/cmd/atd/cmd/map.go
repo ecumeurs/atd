@@ -2,9 +2,8 @@ package cmd
 
 import (
 	"atd-tools/config"
-	"atd-tools/pkg/exploration"
+	"atd-tools/pkg/indexer"
 	"atd-tools/pkg/ollama"
-	"atd-tools/pkg/pipeline"
 	"atd-tools/pkg/prompt"
 	"atd-tools/pkg/workspace"
 	"encoding/json"
@@ -103,23 +102,7 @@ func runMapConfirm(filePath, fileContent, atomID string) (string, error) {
 
 	resp, err := ollama.Query("code_analysis", requestPrompt, prompt.ReconFormat())
 	if err != nil {
-		if errors.Is(err, ollama.ErrIDEFallback) {
-			pipeline.WritePromptFile("map_confirm", requestPrompt)
-			tasks := []pipeline.PendingTask{
-				{
-					PromptFile:   "map_confirm.prompt",
-					ResultFile:   "map_confirm.result",
-					Instruction:  "validate if code implements the atom",
-					OutputSchema: `{"Confidence": int, "Mismatches": [{"aspect": string, "expected": string, "found": string}]}`,
-				},
-			}
-			msg, delegateErr := handleIDEFallback(err, "map --file "+filePath+" --atom "+atomID, tasks)
-			if delegateErr != nil {
-				return "", delegateErr
-			}
-			return msg, nil
-		}
-		return "", fmt.Errorf("ollama query failed: %v", err)
+		return "", fmt.Errorf("ollama query failed: %w", err)
 	}
 
 	var result ReconResult
@@ -147,23 +130,7 @@ func runMapPropose(filePath, fileContent string) (string, error) {
 
 	resp, err := ollama.Query("text_analysis", intentPrompt, prompt.IntentExtractFormat())
 	if err != nil {
-		if errors.Is(err, ollama.ErrIDEFallback) {
-			pipeline.WritePromptFile("map_propose_intent", intentPrompt)
-			tasks := []pipeline.PendingTask{
-				{
-					PromptFile:   "map_propose_intent.prompt",
-					ResultFile:   "map_propose_intent.result",
-					Instruction:  "extract architectural intent from code to propose a new atom",
-					OutputSchema: `{"intent": "string"}`,
-				},
-			}
-			msg, delegateErr := handleIDEFallback(err, "map --file "+filePath+" --new", tasks)
-			if delegateErr != nil {
-				return "", delegateErr
-			}
-			return msg, nil
-		}
-		return "", fmt.Errorf("intent extraction failed: %v", err)
+		return "", fmt.Errorf("intent extraction failed: %w", err)
 	}
 
 	var intentResult struct {
@@ -210,100 +177,58 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 	fmt.Println("Extracting architectural intent from source code...")
 	intentPrompt := prompt.IntentExtractBuild(fileContent)
 
-	var codeIntent string
 	resp, err := ollama.Query("text_analysis", intentPrompt, prompt.IntentExtractFormat())
-	if err == ollama.ErrIDEFallback {
-		codeIntent = "IDE_FALLBACK_PENDING"
-	} else if err != nil {
-		return "", fmt.Errorf("failed to extract intent: %v", err)
-	} else {
-		var res struct {
-			Intent string `json:"intent"`
-		}
-		if err := json.Unmarshal([]byte(resp.Response), &res); err != nil {
-			// Surgical fix (WP-6/S12, test_atd_07_26.md §3.5): as in
-			// runMapPropose above, a discarded Unmarshal error here used to
-			// let a malformed response silently become an empty codeIntent,
-			// which then drove a semantic search on "" — a zero-value
-			// success masquerading as a completed discover step.
-			return "", fmt.Errorf("intent extraction returned malformed JSON: %v (raw response: %.200s)", err, resp.Response)
-		}
-		codeIntent = res.Intent
+	if err != nil {
+		return "", fmt.Errorf("failed to extract intent: %w", err)
 	}
+	var res struct {
+		Intent string `json:"intent"`
+	}
+	if err := json.Unmarshal([]byte(resp.Response), &res); err != nil {
+		// Surgical fix (WP-6/S12, test_atd_07_26.md §3.5): as in
+		// runMapPropose above, a discarded Unmarshal error here used to
+		// let a malformed response silently become an empty intent,
+		// which then drove a semantic search on "" — a zero-value
+		// success masquerading as a completed discover step.
+		return "", fmt.Errorf("intent extraction returned malformed JSON: %v (raw response: %.200s)", err, resp.Response)
+	}
+
+	fmt.Println("Embedding code intent for semantic search...")
 
 	// Semantic search — workspace-wide if a workspace is active, local otherwise.
 	var registryBuilder strings.Builder
 	var searchHits []string
-
-	if codeIntent != "IDE_FALLBACK_PENDING" {
-		fmt.Println("Embedding code intent for semantic search...")
-		dbPath := config.IndexDBPath(docsDir)
-		results, err := exploration.Search(exploration.SearchOptions{
-			Query:     codeIntent,
-			DBPath:    dbPath,
-			Limit:     3,
-			Scope:     "docs",
-			Workspace: config.ActiveConfig.Workspace != nil,
-		})
-		if err != nil {
-			return "", fmt.Errorf("semantic search failed: %v (Did you run 'atd index'?)", err)
+	results, err := indexer.Search(indexer.SearchOptions{
+		Query:     res.Intent,
+		DBPath:    config.IndexDBPath(docsDir),
+		Limit:     3,
+		Scope:     "docs",
+		Workspace: config.ActiveConfig.Workspace != nil,
+		// A literal search for a whole sentence finds nothing.
+		RequireEmbedding: true,
+	})
+	var unembedded *indexer.EmbeddingError
+	if errors.As(err, &unembedded) {
+		return "", fmt.Errorf("discover needs an embedding model: %w", unembedded.Err)
+	}
+	if err != nil {
+		return "", fmt.Errorf("semantic search failed: %v (Did you run 'atd index'?)", err)
+	}
+	for _, r := range results {
+		atomID := strings.TrimSuffix(filepath.Base(r.FilePath), ".atom.md")
+		if r.Project != "" {
+			atomID = r.Project + ":" + atomID
 		}
-		for _, r := range results {
-			atomID := strings.TrimSuffix(filepath.Base(r.FilePath), ".atom.md")
-			if r.Project != "" {
-				atomID = r.Project + ":" + atomID
-			}
-			searchHits = append(searchHits, atomID)
-			registryBuilder.WriteString(fmt.Sprintf("- [[%s]]: %s\n", atomID, r.ChunkText))
-		}
+		searchHits = append(searchHits, atomID)
+		registryBuilder.WriteString(fmt.Sprintf("- [[%s]]: %s\n", atomID, r.ChunkText))
 	}
 
 	requestPrompt := prompt.DiscoverLinksBuild(registryBuilder.String(), fileContent)
 
-	if codeIntent == "IDE_FALLBACK_PENDING" {
-		pipeline.WritePromptFile("map_discover_intent", intentPrompt)
-		pipeline.WritePromptFile("map_discover_recommend", requestPrompt)
-		tasks := []pipeline.PendingTask{
-			{
-				PromptFile:   "map_discover_intent.prompt",
-				ResultFile:   "map_discover_intent.result",
-				Instruction:  "extract architectural intent from code",
-				OutputSchema: `{"intent": "string"}`,
-			},
-			{
-				PromptFile:   "map_discover_recommend.prompt",
-				ResultFile:   "map_discover_recommend.result",
-				Instruction:  "recommend atom links once intent is known",
-				OutputSchema: `{"recommendations": ["atom_id"], "rationale": "string"}`,
-			},
-		}
-		msg, delegateErr := handleIDEFallback(ollama.ErrIDEFallback, "map --file "+filePath, tasks)
-		if delegateErr != nil {
-			return "", delegateErr
-		}
-		return msg, nil
-	}
-
 	fmt.Println("Prompting LLM for final recommendation...")
 	respRec, err := ollama.Query("text_analysis", requestPrompt, prompt.DiscoverLinksFormat())
 	if err != nil {
-		if errors.Is(err, ollama.ErrIDEFallback) {
-			pipeline.WritePromptFile("map_discover_recommend", requestPrompt)
-			tasks := []pipeline.PendingTask{
-				{
-					PromptFile:   "map_discover_recommend.prompt",
-					ResultFile:   "map_discover_recommend.result",
-					Instruction:  "recommend atom links based on semantic matches",
-					OutputSchema: `{"recommendations": ["atom_id"], "rationale": "string"}`,
-				},
-			}
-			msg, delegateErr := handleIDEFallback(err, "map --file "+filePath, tasks)
-			if delegateErr != nil {
-				return "", delegateErr
-			}
-			return msg, nil
-		}
-		return "", fmt.Errorf("recommendation query failed: %v", err)
+		return "", fmt.Errorf("recommendation query failed: %w", err)
 	}
 
 	var rec struct {
@@ -394,6 +319,7 @@ Usecases:
 }
 
 func init() {
+	quiet(mapCmd)
 	rootCmd.AddCommand(mapCmd)
 	mapCmd.Flags().String("file", "", "Source file, test file, or .md doc to map (required)")
 	mapCmd.Flags().String("atom", "", "Atom ID to confirm against (triggers confirm path)")

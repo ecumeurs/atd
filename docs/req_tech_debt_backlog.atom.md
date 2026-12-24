@@ -24,7 +24,7 @@ Any ARCHITECTURE or IMPLEMENTATION atom that cannot yet be traced to a real busi
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[req_tech_debt_backlog]]` — do not use in source code; this is documentation-only.
-- **Query:** `atd trace req_tech_debt_backlog` lists all tech debt atoms among its dependents.
+- **Query:** `atd weave`, then `atd trace req_tech_debt_backlog` lists the tech debt atoms among its dependents.
 
 ## EXPECTATION (For Testing)
 - No atom at ARCHITECTURE or IMPLEMENTATION layer is committed with an empty `parents` list.

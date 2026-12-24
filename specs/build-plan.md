@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v8 (2026-12-23): corrections of wave 2's gate review, in chunks 9, 10 and
-14 and the wave-gate commands. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v15 (2026-12-24): the owner's rulings on wave 3's report, in chunks 14 and
+18. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -27,9 +27,9 @@ states only what differs from it. "Items" are those of the spec's
 | G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | done (2026-12-23): STRUCTURE OK, then the owner's approval, the 96 atoms and the two usage atoms to retire included |
 | G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | done (2026-12-23): entry removed; a running OpenCode service drops it at its next restart |
 | G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open: the owner said yes (2026-12-23); done just before I1 |
-| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | open |
+| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | cleared for 12 (2026-12-24, versions in the wave log); open for 9 |
 | G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
-| M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | open |
+| M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | done (2026-12-24): same answers |
 | M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a rename, a project switch | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
 | I1 | Install the binary of wave 3 (the drops, one module, the small faults) | top-level session, on the owner's yes | release | open |
 | I2 | Install the binary and the extension of wave 5 (files, references, `weave`) | top-level session, on the owner's yes | release | open |
@@ -57,14 +57,14 @@ so nothing is installed from it. Stopping after wave 3 would take:
 |---|---|---|---|
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | merged into `main` (2026-12-24) |
-| 3. Models above the engine | 10 (a, b), 11, 12 | wave 2; G3 for 12 | planned |
+| 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | merged into `main` (2026-12-24) |
 | 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
 | 5. Across projects | 16, 17, 19 | wave 4 | planned |
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
 
 ```
 1 -> 3 -> 5
-1 -> 4         6 -> 7a -> 7b -> 10a -> 10b -> 12
+1 -> 4         6 -> 7a -> 7b -> 10a -> 10b -> 12 -> 20
 1, 2, 4 -> 6                            |
                               10b -> 14 -> 15 -> 16 -> G4 -> 18
 5, 8, 11: no chunk waits on them         |     -> 17         -> 13
@@ -72,7 +72,8 @@ so nothing is installed from it. Stopping after wave 3 would take:
 ```
 
 **Chains inside a wave.** 1 before 3 and 4, 6 before 7, 10 before 12: the second needs
-only that something is gone, so there is no interface to record. 1, 3, 5 is three
+only that something is gone, so there is no interface to record. 20 comes after 12
+because it was found at the wave's gate, and uses nothing 12 made. 1, 3, 5 is three
 long where the model allows two: it is safe because chunk 5 only names commands
 this plan already fixes. 14 before 15,
 and 18 before 13: the interface is in atoms already written
@@ -468,7 +469,7 @@ Architecture doc: section 3 ("The VS Code extension")
 
 ### Chunk 10 — Drop the other model commands, and lift the rest above the engine
 
-Status: planned
+Status: merged (w3, 10a 1712ef0, 10b db9f5fa)
 Wave: 3
 Owner: builder
 Depends on: 7
@@ -483,13 +484,24 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   and accepts the missing column only when the base has it, the new binary
   doesn't, and every base cell is `-`. The `bloating`, `verify`,
   `diff_similarity_threshold` and `passthrough` settings are accepted and
-  ignored. The `verify` field leaves `Config`. `DiffSimilarityThreshold` and
+  ignored. `init` goes on writing a `passthrough` provider until chunk 11, so the
+  provider's `Type` field stays. The `verify` field leaves `Config`. `DiffSimilarityThreshold` and
   `BloatingFactor` stay until chunk 14, since `init` fills them until chunk 11,
   but are tagged `omitzero`: `init` writes the whole `Config`, and `omitempty`
-  doesn't drop an empty struct. The tests of `weave` and `trace` that sit in
-  `congruence_workspace_test.go` are kept in a file of their own.
+  doesn't drop an empty struct. The test of `trace` in
+  `congruence_workspace_test.go`, `TestTraceCmd_HasWorkspaceFlag`, is kept in a
+  file of its own. In 10b, the moved search and its deprecated-atom test keep
+  their `@spec-link` and `@test-link [[specification_atd_atom_retirement]]`; the
+  `WorkspaceSearch` half of `workspace_search_test.go` moves to `indexer`, its
+  `CrawlWorkspaceDocs` half stays. `map --file` embeds the intent once per run,
+  in a workspace too: the search in `indexer` returns the embedding's error to
+  `map` instead of falling back, and the extra `QueryEmbed` call in `map.go` goes.
+  How `map` asks for that is the builder's choice; a project without an index is
+  treated as today, and `search --query` answers as today, its fallback to a
+  literal search included. `config model` no longer lists the `text_generation`
+  task, which nothing uses; an `.atd` that names it stays valid.
 - Creates: `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
-  `atd/cmd/atd/cmd/weave_workspace_test.go`,
+  `atd/cmd/atd/cmd/trace_workspace_test.go`,
   `atd/cmd/atd/cmd/no_model_test.go`,
   `atd/testdata/golden/check_full_text.txt`
 - Changes: `atd/scripts/compare.py`, `atd/scripts/test_compare.py`,
@@ -500,11 +512,14 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `atd/cmd/atd/cmd/map_llm_test.go`, `atd/cmd/atd/cmd/live_llm_test.go` (10b: it
   calls `exploration.SemanticSearch`),
   `atd/cmd/atd/cmd/map_link_recommendation_known_defects_test.go`,
-  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
+  `atd/cmd/atd/cmd/config.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go` (10b: the tasks `config model` lists),
+  `atd/cmd/atd/cmd/search.go`,
   `atd/cmd/atd/cmd/index.go`, `atd/config/config.go`,
   `atd/config/dropped_keys_test.go` (the test that the four settings above are
   still accepted),
-  `atd/pkg/exploration/search.go`, `atd/pkg/indexer/index.go`,
+  `atd/pkg/exploration/search.go`,
+  `atd/pkg/exploration/workspace_search_test.go` (10b), `atd/pkg/indexer/index.go`,
   `atd/pkg/ollama/provider.go`, `atd/pkg/ollama/provider_test.go`,
   `atd/pkg/store/migrations.go`, `atd/pkg/store/store_test.go`,
   `atd/pkg/prompt/golden_test.go`, `atd/pkg/prompt/prompt_test.go`,
@@ -520,7 +535,8 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   10b: `atd/pkg/exploration/semantic_search_test.go`,
   `atd/pkg/exploration/search_deprecated_test.go` and
   `atd/pkg/exploration/semantic_search_staleness_known_defect_test.go`, their
-  cases moved to `indexer`.
+  cases moved to `indexer`; `atd/testdata/golden/prompts/chat_manifesto.txt`,
+  which nothing reads.
 - Shared: `atd/testdata/dogfood_baseline.txt`,
   `atd/internal/guards/size-list.txt`, `atd/internal/guards/imports-allowed.txt`
 - Interfaces: `LinkProblems`, `ListFiles` — `atd/pkg/exploration/explorer.go`
@@ -541,12 +557,15 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   the web UI. Bring up to date
   `module_atd_cli`, `service_atd_search`, `service_atd_index`,
   `service_atd_check`, `service_atd_tiered_provider`, `specification_atd_config`,
-  `rule_atd_atom_overrides`, `mechanic_index_chunking`, `mechanic_index_schema`,
+  `rule_atd_atom_overrides`, `mechanic_search_semantic`,
+  `mechanic_index_chunking`, `mechanic_index_schema`,
   `domain_atd_philosophy`, `domain_atd_type_interface`,
   `domain_atd_type_ops_req`, `domain_atd_usage_protocol`; among these,
   `service_atd_search` gets `-P` for paths only, not `-p`, and
   `service_atd_index` and `mechanic_index_schema` the index's place under
-  `~/.cache/atd/`, not `.atd_index.db` in docs; the two `mechanic_index_*` name
+  `~/.cache/atd/`, not `.atd_index.db` in docs; `mechanic_search_semantic` names
+  `SemanticSearch` where 10b puts it, in `atd/pkg/indexer/search.go`, not
+  `search.go:runSemanticSearch()`, the command's wrapper; the two `mechanic_index_*` name
   the functions that do the work after 10b, today `Index` in
   `atd/pkg/indexer/index.go` and the table's definition in
   `atd/pkg/store/migrations.go`, not `runIndex()`, and `mechanic_index_schema`
@@ -556,12 +575,15 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   included, and `audit.go` and `heatmap.go` from its files. "(Not built)" comes off
   the first four of the **Atoms** line, `rule_atd_atom_overrides` and
   `rule_atd_formats_stay_valid`.
-- Done when: 10a: none of the dropped commands, options or prompts is left, nor
-  the hand-over to an IDE agent; `map` in its three forms, `index` and
+- Done when: 10a: none of the dropped commands or prompts is left, nor the
+  options `check --semantic` and `trace --summary`, nor `config bloating-factor`,
+  nor the hand-over to an IDE agent; `map` in its three forms, `index` and
   `search --query` with no model give status 1, name the missing model and leave
   no file. 10b: `store` and `cosine` are imported by `indexer` alone, no package
   below `indexer` imports a model package, and the list of allowed exceptions is
-  empty of them. The exact text `check --full` prints is pinned by a test
+  empty of them; a test counts one embedding for a `map --file` run, alone and in a
+  workspace, and `TestMapDiscoverWithoutAnEmbeddingModelFails` still passes
+  unchanged. The exact text `check --full` prints is pinned by a test
   (`check_full.txt` holds only the parsed rows). The comparison is identical but
   for the Semantic column, and its own tests show it still reports a changed
   count, status or summary and a base cell that isn't `-`.
@@ -570,12 +592,15 @@ Architecture doc: sections 2, 3 ("The model side") and 8
 - Split rule: always split. 10a: the removals. 10b: the search moved to
   `indexer`.
 
-### Chunk 11 — Six small faults
+Record: 10b adds `atd/pkg/exploration/search_test.go`, not in Creates: the literal search
+stays in `exploration`, and so does its half of the deprecated-atom test.
 
-Status: planned
+### Chunk 11 — Eight small faults
+
+Status: merged (w3, 9d4b51d)
 Wave: 3
 Owner: builder
-Depends on: 4
+Depends on: 4, 10
 Architecture capture: none
 Architecture doc: none
 
@@ -591,9 +616,23 @@ Architecture doc: none
   `links` neither lists nor counts it, in any of its forms. The filter sits in the
   explorer, in `addScan` and `ScanOne`: `pkg/links` imports nothing and can't know
   which atoms exist, so it goes on marking such a tag `Bare`.
+  `config` and `workspace` refuse a word that is none of their subcommands, with
+  status 1 and the word named, as `atd` itself does; today they print their help
+  with status 0. Without a word, both still print it with status 0.
+  When the embedding of `search --query` fails, the literal search that replaces
+  it looks in the current project, from `config.ProjectRoot()` like `search --grep`,
+  in a workspace too; today it gets no `Root` and finds nothing. It obeys `--scope`
+  and `--limit`, its results aren't headed "Semantic Matches" nor given a
+  similarity, and the notice goes to stderr, so that `-P` prints paths only.
+  Unchanged: with no embedding model on any server that answers, or no index, the
+  command fails with status 1 and searches nothing.
   One more fault, an invalid `.atd`, is in chunk 14.
 - Changes: `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/query.go`, `atd/cmd/atd/cmd/links.go`,
+  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/workspace.go`,
+  `atd/cmd/atd/cmd/workspace_integration_test.go`,
+  `atd/cmd/atd/cmd/search.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
   `atd/pkg/exploration/query.go`, `atd/pkg/exploration/explorer.go`,
   `atd/pkg/exploration/query_test.go`, `atd/cmd/atd/cmd/update_test.go`,
   `atd/cmd/atd/cmd/listing_commands_test.go`,
@@ -602,14 +641,16 @@ Architecture doc: none
   `atd/cmd/atd/cmd/init_generate_timeout_backfill_test.go`
 - Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
   [checking](master-spec.md#7-checking-and-reading),
-  [looking things up](master-spec.md#looking-things-up), items 17
+  [looking things up](master-spec.md#looking-things-up),
+  [commands that use a model](master-spec.md#9-commands-that-use-a-model), items 17
 - Atoms: `service_atd_init`, `service_atd_update`, `service_atd_query`,
-  `service_atd_links`, `specification_atd_link_placement`,
+  `service_atd_links`, `service_atd_search`, `specification_atd_link_placement`,
   `req_tech_debt_backlog`
 - Revisions: `service_atd_init`, `service_atd_update`, `service_atd_query`: the
   new behaviour, marks off; `service_atd_init` also says that the hook is
   executable after `--upgrade`, and its binary is `atd/cmd/atd/cmd/init.go`.
-  `req_tech_debt_backlog`: the query it recommends.
+  `req_tech_debt_backlog`: the query it recommends. `service_atd_search`: the
+  literal search when the embedding fails, and the two cases that fail instead.
 - Done when: each case of item 17 but the broken `.atd` has a test; a second
   `init --upgrade` doesn't save atd's own hook as if it were foreign; a hook saved
   earlier is never overwritten; hooks written by earlier versions of atd are
@@ -621,14 +662,24 @@ Architecture doc: none
   brackets that names an existing atom; the comparison may show the counts of
   `links` lower by such prose, each case named in the report; a test shows that a
   new `.atd` has none of the
-  keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`.
-- Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
-  keys passes only once 10 and 11 are both merged: it is the one failure allowed
-  in this chunk, and must pass at the wave gate.
+  keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`, and
+  no provider of type `passthrough` (`init.go` writes one, `ide_agent`, which this
+  chunk removes), and that no model in it has the task `text_generation`; a test
+  shows that `config bloating-factor` and `workspace` with an unknown word give
+  status 1, and both without a word status 0; the comparison may show that status
+  change; a test of the command, seen to fail before the fix, has an index and a
+  server that lists the embedding model but fails to embed: a text that is in the
+  project gives its file, a text that isn't gives 0 results, both with status 0
+  and the notice; `--scope`, `--limit` and `-P` are each tested on that search; the
+  comparison shows nothing of it, since it never runs `search --query`.
+- Verification: chunk checks, plus the comparison.
+
+Record: also changes `atd/cmd/atd/cmd/root.go`. `init --upgrade` writes two other lines
+in the starting atom, which Done when doesn't name (accepted in the wave log).
 
 ### Chunk 12 — Go 1.27.5 and the dependencies that are left
 
-Status: planned
+Status: merged (w3, ee16c15)
 Wave: 3
 Owner: builder
 Depends on: 10, G3
@@ -645,6 +696,75 @@ Architecture doc: none
   by the old binary is still read; the comparison is identical;
   security-advisor's second check is clean and `.tech` is up to date (its file).
 - Verification: chunk checks, plus the comparison.
+
+### Chunk 20 — An index that failed says so
+
+Status: merged (w3, 34a7669)
+Wave: 3
+Owner: builder
+Depends on: 10, 12
+Architecture capture: none
+Architecture doc: none
+
+- Goal: `atd index` never reports a success it didn't have, and never loses what
+  the index held.
+- Scope: today a passage that fails to embed is only a warning: its file is stored
+  as up to date without it, and a changed file loses its old rows before anything
+  is embedded. Instead:
+  - The mode is checked and the servers are asked for the model first, as today, so
+    no reachable model is status 1 even when every file is up to date (item 19).
+  - The files to index are worked out next, with the rows of an existing database;
+    a missing one isn't created for that. No file to index: status 0, nothing
+    embedded, nothing written.
+  - Otherwise one short fixed text is embedded before any write. If that fails, the
+    command fails, names the model and writes nothing.
+  - The file is the unit: all its passages are embedded, then its rows are replaced
+    in one transaction, by a new method of `store`. Two identical passages of a file
+    share an ID, so the insert keeps its `ON CONFLICT`.
+  - When a passage, the reading of the file or the write fails, the file keeps its
+    old rows and their date. The others go on. The command keeps the complete files,
+    names those left and ends with status 1; run again, it finishes. `Index` returns
+    the files left and the command prints them. A listed file that is no longer on
+    disk is passed over, as today.
+  - A passage the model refuses for its length isn't a failure: it is cut in two, down
+    to 200 bytes, and stored in parts. `ollama.ErrTooLong` marks that refusal, known
+    by Ollama's words; any other refusal leaves the file.
+  - An empty vector is a failed embedding, in `ollama.QueryEmbed`, so for `search`
+    and `map` too.
+
+  `Index` is 163 lines long: it is split, not added to. A method of `store` that
+  nothing calls any more goes. In this repository's `.atd`, the embedding model's task
+  `embedding` becomes `embed`. Out: recording which model made the index, and which
+  model may embed (chunk 14).
+- Creates: `atd/pkg/indexer/index_test.go`
+- Changes: `atd/pkg/indexer/index.go`, `atd/pkg/store/index.go`,
+  `atd/pkg/store/store_test.go`, `atd/pkg/ollama/provider.go`,
+  `atd/pkg/ollama/provider_test.go`, `atd/pkg/ollama/client.go`,
+  `atd/pkg/ollama/client_timeout_test.go`, `atd/cmd/atd/cmd/index.go`,
+  `atd/cmd/atd/cmd/index_command_test.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/pkg/indexer/search_test.go`, `.atd`
+- Spec sections: [commands that use a model](master-spec.md#9-commands-that-use-a-model),
+  items 19
+- Atoms: `service_atd_index`, `mechanic_index_chunking`, `mechanic_index_schema`,
+  `requirement_atd_model_commands`, `rule_atd_model_code_above_engine`
+- Revisions: `service_atd_index`: a file is indexed whole or keeps what the index
+  held; with no embedding, status 1, the model named, nothing written; with some
+  files left, they are named, status 1, and the same command finishes. What it says
+  of Nomic is chunk 14's. `mechanic_index_chunking`: the file is embedded whole
+  before it is stored, its workers no longer insert, and a passage too long for the
+  model is stored in parts. `mechanic_index_schema`: a
+  file's rows are replaced in one transaction.
+- Done when: tests, each seen to fail first, show that: every embedding failing with
+  no database gives status 1, the model named and no database file; the same with a
+  changed file leaves the old rows as they were; one failed passage gives status 1
+  and names its file, the other files are indexed, and a healthy run then completes
+  it; a passage refused for its length is stored in parts that make up the whole
+  text; an empty vector is an error of `QueryEmbed` that names the model; a write that
+  fails halfway leaves the file's old rows. `TestIndexSkipsUnchangedFiles` passes
+  unchanged. No new line in the size or import lists. The comparison shows nothing of
+  it, since it never runs `index`.
+- Verification: chunk checks, plus the comparison. The wave gate is run again after
+  it, before M1.
 
 ### Chunk 13 — README and ATD.md
 
@@ -697,7 +817,20 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   listed from its docs path alone. The atom list keeps two files with one ID as
   two entries, or chunk 17 couldn't see them. The explorer's `LoadWorkspace`
   stays until chunk 16, but takes its files from `workspace`. An invalid `.atd`
-  stops every command with status 1, except `init --force`. The two unused
+  stops every command with status 1, except `init --force`. Help isn't a command
+  in that sense: `config` and `workspace` without a word print theirs with status 0
+  whatever the `.atd` holds, as `--help` does; their subcommands fail. Two small
+  faults, in the search this chunk changes anyway: a negative `--limit` makes
+  `search --query` panic, and is refused before any model is asked; the notice that
+  a project of the workspace has no usable index, which `map` prints on stdout,
+  goes to stderr. `indexer.Search` no longer prints nor calls its caller back
+  (growth rule 2): it returns its results, whether they are those of the literal
+  search, and its notices, which `search` and `map` print on stderr;
+  `SearchOptions.OnFallback` goes. Only a model whose tasks name `embed` serves that
+  task: neither `*`, `fallback_model`, the old `model` key nor the built-in default
+  does. Without one, `index`, `search --query` and the search of `map --file` fail
+  with status 1 before any server is asked, and name the setting to add; loading the
+  `.atd` never fails for it, and the other tasks keep their fallbacks. The two unused
   settings chunk 10 left in `Config` go. The test sandbox loads the current
   project through `workspace`, as the commands do; `workspace` imports only
   `config`, and its own tests that use the sandbox are in package
@@ -722,28 +855,40 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `atd/pkg/exploration/workspace_search_test.go`,
   `atd/pkg/exploration/workspace_ref_test.go`, `atd/pkg/coverage/coverage.go`,
   `atd/pkg/coverage/coverage_test.go`, `atd/pkg/indexer/index.go`,
-  `atd/pkg/indexer/search.go`, `atd/cmd/atd/cmd/map.go`, `atd/Makefile`,
+  `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
+  `atd/cmd/atd/cmd/map.go`, `atd/Makefile`,
   `atd/cmd/atd/cmd/root.go`, `atd/cmd/atd/cmd/lint.go`,
   `atd/cmd/atd/cmd/lint_test.go`, `atd/cmd/atd/cmd/lint_deprecation_test.go`,
   `atd/cmd/atd/cmd/stats.go`, `atd/cmd/atd/cmd/query.go`,
   `atd/cmd/atd/cmd/crawl.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/workspace.go`,
-  `atd/cmd/atd/cmd/config.go`, `atd/pkg/testutil/testutil.go`,
+  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/pkg/ollama/provider.go`, `atd/pkg/ollama/provider_test.go`,
+  `atd/pkg/testutil/testutil.go`,
   `atd/internal/guards/imports_test.go` (one row: pkg/testutil may import config
   and pkg/workspace)
 - Deletes: `atd/pkg/exploration/gitignore.go`
 - Shared: `atd/internal/guards/size-list.txt`
-- Interfaces: `ScanFile` — `atd/pkg/links/links.go`
+- Interfaces: `ScanFile` — `atd/pkg/links/links.go`; `ReplaceFile`, the only way
+  to write in the index, a whole file at a time — `atd/pkg/store/index.go`
 - Spec sections: [configuration](master-spec.md#configuration),
   [which atoms and files count](master-spec.md#4-which-atoms-and-files-count),
+  [commands that use a model](master-spec.md#9-commands-that-use-a-model),
   items 4, 9, 13, 17
 - Design docs: [design.md, section 2](design.md#2-projects-and-atoms);
   [section 7](design.md#7-tried)
 - Atoms: `module_atd_projects`, `rule_atd_atoms_are_those_under_docs_path`,
   `rule_atd_file_has_one_project`, `rule_atd_project_own_settings`,
-  `specification_atd_config`, `module_atd_exploration`
+  `specification_atd_config`, `module_atd_exploration`, `service_atd_search`,
+  `service_atd_map`, `service_atd_index`, `service_atd_tiered_provider`
 - Revisions: "(Not built)" off the first four and `specification_atd_config`, and
   off `specification_atd_link_placement` for the files scanned.
+  `specification_atd_config` also says that help is printed whatever the `.atd`
+  holds; `service_atd_search`, that a negative `--limit` is refused.
+  `service_atd_index` and `service_atd_tiered_provider`: any model given the task
+  `embed` makes the embeddings, Nomic being only the one `init` writes; nothing
+  stands in for it, and without one the command fails and names the setting.
 - Done when: `workspace` holds the only walk of a project's files, apart from the
   two in `atom.UpdateLinks`, which chunk 18 removes, and the only choice of the
   current project; `config` knows no workspace; `exploration` walks nothing; two
@@ -752,7 +897,17 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   repository's atoms as one number, with no filter of their own; every
   difference the comparison shows, `search --grep` included, is a file the git
   rule adds or drops, listed one by one in the wave log; the untried cases of design section 8 (`-p`, a
-  listed project without an `.atd`, settings per project) each have a test;
+  listed project without an `.atd`, settings per project) each have a test; with a
+  broken `.atd`, `config` and `workspace` alone print their help with status 0, and
+  `config list` and `workspace list` give status 1 and name the file; `search
+  --query x --limit -1` gives status 1 and names the option, with no model
+  reachable; `indexer.Search` writes nothing on stdout or stderr itself, and its
+  notices, that of a project without an index included, come out on stderr from the
+  command; with an `.atd` that has a `*` model and a `fallback_model`, both on a
+  server that answers, but no `embed` model, `index`, `search --query` and
+  `map --file` give status 1, name the task `embed` and `llm.models` and write
+  nothing, `map --atom` and `map --new` answer, `config model` shows `embed` as
+  missing, and `stats` and `lint` work;
   `config.go` is off the size list.
 - Verification: chunk checks, plus the comparison, and a commit through the hook
   in a git worktree.
@@ -780,6 +935,10 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `crawl --workspace`, which only move off the resolver, and `weave`. Between the
   two, `weave`, with or without `--workspace`, writes its own project's atoms
   only and keeps every dependent that belongs to another project.
+  The explorer's `namesAtom` loses the resolver it asks. A tag without brackets is
+  kept when its word names an atom under the new rule, so a plain ID that only
+  other projects have is prose, as it is when the project is alone: registering a
+  project changes no result of another.
 - Creates: `atd/pkg/workspace/reference.go`,
   `atd/pkg/workspace/reference_test.go`,
   `atd/cmd/atd/cmd/identity_test.go`
@@ -800,7 +959,7 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `atd/cmd/atd/cmd/trace.go`, `atd/cmd/atd/cmd/trace_test.go`,
   `atd/cmd/atd/cmd/check_coverage.go`,
   `atd/cmd/atd/cmd/map_link_validation.go`,
-  `atd/cmd/atd/cmd/weave_workspace_test.go`
+  `atd/cmd/atd/cmd/trace_workspace_test.go`
 - Deletes: `atd/pkg/workspace/resolver.go`,
   `atd/pkg/workspace/resolver_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
@@ -811,7 +970,7 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
 - Atoms: `specification_atd_atom_reference`,
   `rule_atd_unknown_atom_tags_are_reported`, `module_atd_exploration`,
   `mechanic_atd_exploration_graph`, `service_atd_links_add`,
-  `requirement_atd_workspaces`
+  `requirement_atd_workspaces`, `specification_atd_link_placement`
 - Revisions: "(Not built)" off the first four; `service_atd_links_add`: a
   redundant prefix is accepted and the right ID written. `contract_atd`,
   invariant 2: "(Not built for the absent project...)" comes off. The atom is
@@ -819,7 +978,7 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   removes a mark (Workflow deltas).
 - Done when: the identity test gives the same answers for two projects sharing an
   ID, each alone, registered first, registered last, unregistered and at the
-  root; outside the four paths left to chunk 16, no graph has a key made of a
+  root, a tag without brackets included; outside the four paths left to chunk 16, no graph has a key made of a
   project name, a colon and an ID, and no code but `workspace` tests whether a
   workspace exists; a weave in a workspace leaves the other project's files and
   its dependents as they were, with a test; tests that pinned
@@ -847,8 +1006,9 @@ Architecture doc: sections 3 and 7 (items 1, 2 and 6)
 - Changes: `atd/pkg/exploration/weave.go`, `atd/pkg/exploration/weave_test.go`,
   `atd/pkg/exploration/crawl.go`, `atd/pkg/exploration/crawl_test.go`,
   `atd/pkg/exploration/explorer.go`, `atd/pkg/exploration/explorer_test.go`,
+  `atd/pkg/exploration/workspace_search_test.go`,
   `atd/pkg/exploration/types.go`, `atd/cmd/atd/cmd/weave.go`,
-  `atd/cmd/atd/cmd/weave_workspace_test.go`, `atd/cmd/atd/cmd/stats.go`,
+  `atd/cmd/atd/cmd/stats.go`,
   `atd/cmd/atd/cmd/crawl.go`,
   `atd/cmd/atd/cmd/workspace_integration_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
@@ -909,10 +1069,16 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
 - Scope: design section 3, whole, in a package of its own beside `coverage`.
   `atom` only computes and writes the file it is given, its new fields in a fixed
   order. `links` gains the rewriting of a tag's ID. `--workspace` on `update`.
+  `update` refuses a field of `--set` or a part of `--filter` that has no `=` or no
+  name before it. Today it skips the first kind in silence, so a filter matches
+  more atoms than asked, and writes `--set =5` as a nameless line. The refusal to
+  change a STABLE BUSINESS atom no longer offers "force:true (MCP)", in `update.go`
+  and `edit.go`: the MCP server is gone.
 - Creates: `atd/pkg/rename/plan.go`, `atd/pkg/rename/write.go`,
   `atd/pkg/rename/plan_test.go`, `atd/pkg/rename/write_test.go`,
   `atd/cmd/atd/cmd/rename_test.go`
-- Changes: `atd/pkg/atom/update.go`, `atd/pkg/atom/update_scope_test.go`,
+- Changes: `atd/pkg/atom/update.go`, `atd/pkg/atom/edit.go`,
+  `atd/pkg/atom/update_force_test.go`, `atd/pkg/atom/update_scope_test.go`,
   `atd/pkg/atom/update_links_substring_test.go`,
   `atd/pkg/atom/update_known_defects_test.go`, `atd/pkg/links/write.go`,
   `atd/pkg/links/links_test.go`, `atd/cmd/atd/cmd/update.go`,
@@ -924,7 +1090,8 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
   [workspaces](master-spec.md#8-workspaces), items 5, 9 and 15
 - Design docs: [design.md, section 3](design.md#3-the-rename)
 - Atoms: `module_atd_rename`, `service_atd_update`, `requirement_atd_workspaces`
-- Revisions: "(Not built)" off the three.
+- Revisions: "(Not built)" off the three; `service_atd_update` also says what
+  `--set` and `--filter` refuse.
 - Done when:
   - `atom` writes no file but the one it is given, and `UpdateLinks` and its two
     walks are gone: `workspace` holds the only walk;
@@ -939,6 +1106,10 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
     check;
   - ignored directories and other projects are untouched, the references other
     projects hold are listed, and `--workspace` updates them;
+  - `--set status`, `--set status,priority=4`, `--set =5` and
+    `--filter status=DRAFT,foo` each give status 1, name the faulty part and write
+    nothing; `--set priority=` is accepted as today;
+  - no message of atd names MCP, and the refusal still names `--force`;
   - the same command gives the same bytes ten times;
   - `rename` has a coverage floor; `atom/update.go` is off the size list.
 - Verification: chunk checks, plus the comparison, `npm test` in `extension/`

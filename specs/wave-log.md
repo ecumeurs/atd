@@ -6,7 +6,13 @@ What each wave found, ran and cost. The plan is [build-plan.md](build-plan.md).
 
 What the comparison with fe265ae may show at a wave gate.
 
-- None.
+- `check`: no Semantic column (chunk 10a).
+- `links --problems --json`: status 2 when it lists a problem (chunk 11).
+- `links`: fewer tags, those without brackets whose word is no atom's ID: 3 in
+  infinite_flow, 2 in slime_train, 15 in this repository at 9d4b51d (chunk 11).
+- `init --upgrade`: two lines of the starting atom it writes, the query and the cycle
+  responsibility, in library-project and writer (chunk 11).
+- `config` and `workspace` with an unknown word: status 1 (chunk 11).
 
 ## Wave 1: guards
 
@@ -181,3 +187,175 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   `bash tests/install_test.sh` by hand. G2 (dev_team's `atd` reference and skills), then
   I1, follow it. The chunk branches `v1-c6-*` to `v1-c8-*` go with the wave's worktree
   after the merge.
+
+## Wave 3: models above the engine
+
+Started 2026-12-24, branch `v1-w3` in `~/work/atd-wt/v1-w3`, cut from `main` at
+a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
+
+- **Preflight** (documentalist, nothing to commit): 10a, 10b, 11 and 12 PROCEED, no
+  capture needed. The retire list is right. Four plan corrections went to spec-writer.
+- **For the sync:**
+  - `mechanic_search_semantic`, `mechanic_index_chunking` and `mechanic_index_schema` have
+    no link tag anywhere: add them on the moved functions and the table's definition.
+  - Nothing found in `domain_atd_type_interface`, `domain_atd_type_ops_req` and
+    `domain_atd_philosophy` names a removed part: expect no edit. `req_tech_debt_backlog`
+    already recommends `atd trace`; the faulty query is in `init.go`'s starting atom.
+- **For G2:** dev_team's `atd` reference still relies on `config bloating-factor`, the
+  IDE passthrough, `audit`, `congruence` and `fix`.
+- **G3 for chunk 12** (security-advisor, read-only): CLEAR. Set `go` 1.27.5, no `toolchain`
+  line, `mattn/go-sqlite3` 1.14.55 (SQLite 3.55.0), `spf13/cobra` 1.10.2, `spf13/pflag`
+  1.0.10 (not 1.1.0, which `go get -u` would take: its notes warn of breakage);
+  `mousetrap` stays at 1.1.0. This clears the 41 findings in Go and the 12 in SQLite.
+  - No other file changes: CI reads the version from `atd/go.mod`, and Go 1.24.4 fetches
+    1.27.5 by itself.
+  - A trial on a copy from before chunk 10 built and passed its 542 tests. One index row
+    was read across both SQLite versions; a real index is still to check in the chunk.
+  - Go 1.27 may word JSON parse errors differently: look there first if the comparison
+    differs.
+  - G3 stays open for chunk 9, the extension's packages.
+- **Plan v9** (spec-writer, e188515): the preflight's corrections. No scope change.
+  - The repository's own `.atd` still has a `passthrough` provider, in no chunk: harmless,
+    the setting is ignored. `ATD.md`'s IDE agent fallback (two places) is for chunk 13.
+- **Chunk 10a** merged (1712ef0). The comparison shows no difference beyond the Semantic
+  column; the four planted changes are reported. 91 files, 5,190 lines out, 524 in.
+  1 agent, 46 tool calls, 5.4M tokens in, 53k out, largest context 235k, $1.64.
+  - `imports-allowed.txt` lost 16 lines: only `exploration` to `cosine`, `ollama` and
+    `store` are left, for 10b. The size list lost 3 lines.
+  - **Fault found:** `atd config <unknown word>`, so `config bloating-factor` too, prints
+    the help with status 0. Sent to spec-writer to place.
+  - `map` without `--atom` embeds the intent once before the search, so that a server
+    without an embedding model is an error and not an empty answer.
+  - Left over: the `text_generation` task, which nothing uses, in `config model` and
+    `init`; `testdata/golden/prompts/chat_manifesto.txt`. Sent to spec-writer too.
+  - For the sync: `service_atd_tiered_provider` still has the passthrough steps and the
+    `audit_*` tasks. `requirement_atd_model_commands` gets no test link, as the rules say.
+- **Plan v10** (spec-writer, 3804a7a): 10a's leftovers. Chunk 11 gets a seventh fault,
+  the unknown word after `config` or `workspace`; `text_generation` goes in 10b and 11,
+  the unused golden file in 10b; the search embeds a query once, in a workspace too.
+  10b and 11 both change `config.go`: in that order, never side by side.
+- **Chunk 10b** merged (db9f5fa). The comparison shows no difference. The list of import
+  exceptions is empty: no package below `indexer` imports model code.
+  1 agents, 24 tool calls, 1.6M tokens in / 27k out, max context 109k, $0.68 at API prices
+  - **Fault found,** older than this chunk: when the embedding fails, `search --query`
+    announces a literal search that looks in no directory, so it finds nothing. The spec
+    (section 9) promises that search. Sent to spec-writer for chunk 11.
+  - For the sync: `mechanic_search_semantic` has its link tags now; the steps are in
+    `semanticSearch`, `indexEntries` and `rank`, in `atd/pkg/indexer/search.go`.
+  - For the architect at the gate: new dependency, `indexer` to `cosine`; `cmd` calls
+    `indexer` for the search. No cycle.
+- **Plan v11** (spec-writer, 42a744c): the literal fallback of `search --query` is chunk
+  11's eighth fault, with `--scope`, `--limit`, its heading and its notice on stderr. An
+  index that can't be read falls back too, which the spec doesn't mention: left as it is.
+- **Chunk 11** merged (9d4b51d). 5 differences in the comparison: three counts of `links`
+  and the starting atom of two projects. The driver read the 20 tags that left `links`:
+  all prose. The starting atom isn't in the chunk's Done when but is its Scope: accepted.
+  1 agents, 39 tool calls, 4.1M tokens in / 52k out, max context 204k, $1.41 at API prices
+  - An index that can't be read is now an error (status 1), no longer a search of nothing.
+  - For chunk 14: `config` and `workspace` now load the `.atd` even without a word, so a
+    broken one would make bare `atd config` fail.
+  - **Faults found,** older: a `--set` field without `=` is ignored in silence; a negative
+    `--limit` panics in the search by meaning; in a workspace, `map`'s notice of a literal
+    search goes to stdout. All sent to spec-writer to place after this wave.
+  - For the architect at the gate: at run time `indexer` calls back into the `search`
+    command (`SearchOptions.OnFallback`). No new import, no cycle.
+  - For the sync: `req_tech_debt_backlog` says `atd trace` lists the atoms; it does only
+    after `atd weave`.
+- **Plan v12** (spec-writer, 321799f): chunk 11's leftovers, in chunks 14, 15 and 18; the
+  three older faults are real. Bare `config` and `workspace` go on printing their help
+  with a broken `.atd` (chunk 14): settled where the spec is silent, to tell the owner.
+  - For the sync, master spec section 3, "Tags": a tag without brackets counts only when
+    its word is an existing atom's ID. `service_atd_init` can name `pre-commit.saved`.
+- **Chunk 12** merged (ee16c15). Go 1.27.5 and the three modules at G3's versions; only
+  `go.mod` and `go.sum` changed. The comparison shows no difference. A real index of this
+  repository written by the old binary (3,054 chunks) gives the new one the same answers
+  to 18 searches.
+  1 agents, 18 tool calls, 549k tokens in / 8k out, max context 44k, $0.23 at API prices
+  - **Fault found,** older: `atd index` ends with status 0 and "Indexed 0 chunks" when
+    every embedding fails. This repository's `.atd` gets there: it gives its embedding
+    model the task `embedding`, where the code looks for `embed`.
+- **Gate** (2026-12-24, 12 cores, one after another), all pass: `verify-race` 51 s,
+  `coverage-floors` (exploration 81.7, coverage 85.1, atom 88.1), `dogfood`,
+  `dogfood-quick`, `tests/install_test.sh`, the comparison script's own tests, and the
+  comparison with fe265ae: 5 differences, all in the accepted list, 8 projects, 264
+  commands, 31 s.
+- **Structural review** (architect): ON COURSE. The imports match the design, no cycle, and
+  nothing merged breaks what chunks 14 to 19 assume.
+  - The `index` fault is wider: a passage that fails never comes back, and a run where all
+    fail erases the old rows of a changed file. Fixed in this wave, by chunk 20.
+  - `SearchOptions.OnFallback` breaks growth rule 2: chunk 14.
+  - `specs/architecture.md` isn't due: only if work stops after this wave, before I1.
+  - `growth.md`, rule 3, still says "with exceptions until chunk 10b": a status note in a
+    signed file, to tell the owner.
+- **Plan v13** (spec-writer, 15a1498): chunk 20 inserted (D29); O10 opened; the index
+  doesn't record its model, left out of v1 as a known weakness.
+  - After I1, delete the indexes in `~/.cache/atd/` and index again: the fix doesn't repair
+    the holes of an index already written.
+- **Peek for chunk 20** (documentalist): PROCEED, no capture needed. For the sync, beyond
+  the chunk's Revisions: `requirement_atd_model_commands` gets a sentence on the partial
+  case (D29); `service_atd_tiered_provider`, an empty vector is a failure;
+  `mechanic_index_schema` and `service_atd_index` still put the database in the docs
+  directory.
+- **Chunk 20** merged (34a7669). The comparison shows no difference; the race detector
+  passes on the three packages. `store` is written through `ReplaceFile` only (chunk 14).
+  1 agents, 20 tool calls, 1.2M tokens in / 31k out, max context 105k, $0.68 at API prices
+  - A passage the model always refuses keeps its whole file out of the index, with status 1
+    each time. Files are embedded one after another, so small files index more slowly.
+  - For the sync: `mechanic_index_chunking` says files are found with `git ls-files`; the
+    code walks the tree.
+- **Found before M1:** the embedding model refuses passages dense in tokens, from about
+  4,100 characters, where atd cuts at 8,000: 13 of 38 sampled passages over 3,000
+  characters, in seven projects. The old atd dropped the passage; chunk 20 left the whole
+  file out. Its builder corrects it: such a passage is cut in two and tried again.
+- **Dependencies** (security-advisor, dcff0dd): CLEAR. 53 findings gone (Go 41, SQLite 12);
+  the 20 left are the extension's packages, for chunk 9. `.tech` is up to date.
+  - The installed atd keeps the 53 until I1. The daily sweep reads `~/work/atd`, on another
+    branch and without `.tech`, so it doesn't watch atd's platforms: to tell the owner.
+- **Chunk 20, correction** merged (ee2de0c): a passage refused for its length is cut in two,
+  down to 200 bytes, and stored in parts; the cut at 8,000 no longer splits a character. The
+  refusal is known by Ollama's words (`exceeds the context length`): if a version changes
+  them, the file is left and named.
+  - For the sync: `mechanic_index_chunking` says so too.
+- **Gate, run again** at 008e9ad after chunk 20 (2026-12-24, four parts side by side, each in
+  its own clone), all pass: `verify-race` 40 s, `coverage-floors` (81.7, 85.1, 88.1),
+  `dogfood`, `dogfood-quick`, `tests/install_test.sh`, the script's own tests, and the
+  comparison with fe265ae: the same 5 accepted differences.
+- **Plan v14 and the spec's sync** (spec-writer, d8dd3a5): the marks of what this wave built
+  are off; those left belong to chunks 14 to 19. Section 9 says a passage too long for the
+  model is indexed in parts.
+  - For the next plan revision, chunk 18: the refusal to change a STABLE BUSINESS atom still
+    says "or force:true (MCP)" (`atd/pkg/atom/update.go`, `edit.go`).
+  - For the milestone's close: `coding-rules.md`'s heading "Size limits [Not built]" and
+    `architecture.md`'s link to it.
+- **Documentation sync** (documentalist, 62fa071, 41522d8): 13 atoms retired, 82 left; 19
+  brought up to date; 4 link tags added; the baseline lost 9 lines. No `--force`.
+  - `specification_atd_config` has no code tag: one on `Config` would take `config.go` over
+    its size line. Chunk 14 can add it.
+  - O10: `service_atd_index` says Nomic must be there, `service_atd_tiered_provider` says
+    any `*` model may serve, as the code does. The answer changes one or the other.
+  - Older drift: `module_atd_exploration` still points under `scripts/` (chunk 14).
+- **M1** (Ollama 0.40.21, `nomic-embed-text` and `llama3.2`, a clone of this repository, the
+  atd of a51b4a3 and that of this wave): `index` stores as many passages (688, then 3,482)
+  and three searches answer the same, to the character. The three forms of `map` give the
+  same shape of answer with status 0; their wording is the model's. `index` in full takes
+  387 s, against 369.
+  - Two files dense in tokens, a C source and a literal: the old atd stored 476 of 13,898
+    characters of the first and said nothing in its status; the new one stores both whole.
+- **Gate, a last time** at fa0d702, after the sync: all pass, the same 5 accepted
+  differences. `doc-ids compare` finds no collision with `main`.
+- **Figures:** 13 agents, 382 tool calls, 35.2M tokens in / 366k out, max context 242k, $18.12 at API prices. spec-writer 31 %, chunk builders 27 %,
+  driver 21 %, documentalist 12 %, architect 6 %, security-advisor 3 %.
+- **The owner decided** (2026-12-24): the merge and the push; O9, corrected (cbc85e0); the
+  Contract stays at 2.0; O10, only a model given the task `embed` makes embeddings, built
+  in chunk 14. Recorded as D31 to D34, plan v15 (adf4982).
+- **Waiting for the owner:**
+  1. G2 then I1: dev_team's reference and skills, then the install. After it, delete the
+     indexes in `~/.cache/atd/` and index again.
+  2. `atd_health_snapshot_schema` (STABLE): it says `ancestry_complete` is true when all
+     parents lead to a BUSINESS origin; the code asks that every ancestor be STABLE. Which
+     is right? Smaller, same atom: no `context` field, `code_links` and `test_links` are
+     lists of strings, and its source is `atd/pkg/exploration`.
+  3. `~/work/atd`, on `feat/atd-place` and without `.tech`, is what the daily sweep reads.
+- **For the next driver:** wave 4 is chunks 14, 15, 9; G3 is open for 9. 14 and 15 change
+  the same files and go to one owner session if its context allows. `agent-stats` finds a
+  chunk only when its branch is named in the first 700 characters of its brief.

@@ -57,7 +57,11 @@ declaration (same as 'atd links add').`,
 		logicArg, _ := cmd.Flags().GetString("logic")
 		interfaceArg, _ := cmd.Flags().GetString("interface")
 		expectationArg, _ := cmd.Flags().GetString("expectation")
-		setArgs, _ := cmd.Flags().GetStringSlice("set")
+		setFlags, _ := cmd.Flags().GetStringArray("set")
+		setArgs, err := splitSetArgs(setFlags)
+		if err != nil {
+			return err
+		}
 		specLinkArgs, _ := cmd.Flags().GetStringSlice("spec-link")
 		force, _ := cmd.Flags().GetBool("force")
 
@@ -127,6 +131,75 @@ declaration (same as 'atd links add').`,
 		fmt.Println(text)
 		return nil
 	},
+}
+
+// splitSetArgs cuts each --set value into its fields at the commas that are
+// not inside a pair of square brackets. A field that starts with a double
+// quote is read as in CSV: it ends at the closing quote, and "" is a quote.
+// @spec-link [[service_atd_update]]
+func splitSetArgs(values []string) ([]string, error) {
+	var fields []string
+	for _, value := range values {
+		for value != "" {
+			var field string
+			var err error
+			if strings.HasPrefix(value, `"`) {
+				field, value, err = cutQuoted(value)
+			} else {
+				field, value = cutOutsideBrackets(value)
+			}
+			if err != nil {
+				return nil, err
+			}
+			fields = append(fields, field)
+		}
+	}
+	return fields, nil
+}
+
+func cutQuoted(value string) (field, rest string, err error) {
+	var b strings.Builder
+	for i := 1; i < len(value); i++ {
+		switch {
+		case value[i] != '"':
+			b.WriteByte(value[i])
+		case i+1 < len(value) && value[i+1] == '"':
+			b.WriteByte('"')
+			i++
+		case i+1 == len(value):
+			return b.String(), "", nil
+		case value[i+1] == ',':
+			return b.String(), value[i+2:], nil
+		default:
+			return "", "", fmt.Errorf("--set %s: only a comma may follow the closing quote; nothing written", value)
+		}
+	}
+	return "", "", fmt.Errorf("--set %s: the quote that opens the field is not closed; nothing written", value)
+}
+
+// cutOutsideBrackets cuts at the first comma that no "[" and "]" enclose. A
+// bracket without its pair encloses nothing, so it can't swallow the fields
+// after it.
+func cutOutsideBrackets(value string) (field, rest string) {
+	var open []int
+	pairs := map[int]int{}
+	for i := 0; i < len(value); i++ {
+		switch {
+		case value[i] == '[':
+			open = append(open, i)
+		case value[i] == ']' && len(open) > 0:
+			pairs[open[len(open)-1]] = i
+			open = open[:len(open)-1]
+		}
+	}
+	for i := 0; i < len(value); i++ {
+		if end, paired := pairs[i]; paired {
+			i = end
+		} else if value[i] == ',' {
+			return value[:i], value[i+1:]
+		}
+	}
+	return value, ""
 }
 
 // collectEdits gathers the passages to replace from --replace/--with pairs
@@ -305,7 +378,7 @@ func init() {
 	updateCmd.Flags().String("logic", "", "New content for ## THE RULE / LOGIC section (use '-' for stdin)")
 	updateCmd.Flags().String("interface", "", "New content for ## TECHNICAL INTERFACE section (use '-' for stdin)")
 	updateCmd.Flags().String("expectation", "", "New content for ## EXPECTATION section (use '-' for stdin)")
-	updateCmd.Flags().StringSlice("set", []string{}, "Set frontmatter key=value (can be used multiple times)")
+	updateCmd.Flags().StringArray("set", nil, "Set frontmatter key=value; several separated by commas, a comma inside [ ] belonging to the value (repeatable)")
 	updateCmd.Flags().StringSlice("spec-link", []string{}, "Tag a declaration with an atom: --spec-link <id> <file>[:<declaration|line>] (same as 'atd links add')")
 	updateCmd.Flags().StringArray("replace", nil, "Exact passage to replace in the atom's body; pair each with a --with (repeatable)")
 	updateCmd.Flags().StringArray("with", nil, "Replacement for the --replace before it (repeatable)")

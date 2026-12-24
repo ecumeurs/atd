@@ -20,10 +20,10 @@ Define the formal JSON structure of the health snapshot produced by the `atd tra
 ## THE RULE / LOGIC
 The output must be a JSON object with the following structure:
 - `target_id`: String (ID of the traced atom)
-- `layer`: Enum (CUSTOMER, ARCHITECTURE, IMPLEMENTATION, etc.)
+- `layer`: Enum (BUSINESS, ARCHITECTURE, IMPLEMENTATION, etc.)
 - `health_summary`:
-  - `ancestry_complete`: Boolean (True if all parents lead to a CUSTOMER origin)
-  - `has_customer_origin`: Boolean
+  - `ancestry_complete`: Boolean (True if all parents lead to a BUSINESS origin)
+  - `has_business_origin`: Boolean
   - `implementation_rate`: Number (0.0 to 1.0)
   - `test_coverage_rate`: Number (0.0 to 1.0)
 - `metrics`:
