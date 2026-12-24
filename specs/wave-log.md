@@ -401,7 +401,7 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
   hover and graph page. Proposed: fixed in chunk 19.
 - **Chunk 9** merged (b769933). The whole output is read, a rename waits for `update`, 19
   tests pass, and `cve-watch` finds nothing in the extension.
-  
+  1 agents, 31 tool calls, 1.9M tokens in / 40k out, max context 108k, $0.85 at API prices
   - For the gate: the baseline loses its two extension lines, for the two captures.
   - `specification_vscode_atd_linker`'s tag in `extension.js` stays file-wide: moving it
     changes the baseline's count of such tags.
