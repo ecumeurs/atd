@@ -470,3 +470,17 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
   extension's lint and tests. The comparison with fe265ae, 42 s: 88 differences in 264
   commands, 70 of `ancestry_complete`, 4 accepted before, 14 in this repository from its
   nested projects.
+- **Dependencies** (security-advisor, 06881d6): CLEAR, 0 findings, from 20. No Go dependency
+  changed. ESLint 8 is no longer maintained; the CI actions could move to newer releases.
+- **Structural review** (architect, at 6c52fbf): ON COURSE. `workspace` is the only owner of
+  projects, files, settings and references; no cycle, no import exception. Conditions 4a and
+  4b of the design are met. Its findings are for wave 5's plan:
+  - O15 is wider: a listed project whose files git can't list, a broken `.atd` at an unlisted
+    root, and `map` stop the others too. It proposes a chunk of its own, before 16, with O14.
+  - Two older faults for that chunk: `check` takes an `.atom.md` outside the docs path for an
+    atom, and deleting one can hide a lost link; `map` in an unlisted project never searches
+    its own index. A project may also be named `shared` or `parent`, which nothing can cite.
+  - 16 is near the size limit and gets a split rule and a fresh owner; its text has four
+    gaps, one of them an atom that can't be parsed, whose references `weave` drops in silence.
+  - 17 is smaller, its two errors being built; `lint` hides why an atom can't be parsed. 19
+    must compare `target_id`, not `id`.
