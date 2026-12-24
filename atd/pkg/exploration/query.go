@@ -2,8 +2,30 @@ package exploration
 
 import (
 	"atd-tools/pkg/atom"
+	"fmt"
 	"strings"
 )
+
+// queryFields reads each field a query can search in.
+var queryFields = map[string]func(*atom.AtomData) string{
+	"id":         func(a *atom.AtomData) string { return a.ID },
+	"name":       func(a *atom.AtomData) string { return a.HumanName },
+	"human_name": func(a *atom.AtomData) string { return a.HumanName },
+	"status":     func(a *atom.AtomData) string { return a.Status },
+	"layer":      func(a *atom.AtomData) string { return a.Layer },
+	"type":       func(a *atom.AtomData) string { return a.Type },
+	"tags":       func(a *atom.AtomData) string { return strings.Join(a.Tags, ",") },
+}
+
+// CheckQueryField refuses a field Query can't search in. No field at all is
+// accepted: the query then looks in the id, the name and the tags.
+// @spec-link [[service_atd_query]]
+func CheckQueryField(field string) error {
+	if field == "" || queryFields[strings.ToLower(field)] != nil {
+		return nil
+	}
+	return fmt.Errorf("unknown field %q: the fields query knows are id, name (or human_name), status, layer, type, tags", field)
+}
 
 func (e *Explorer) Query(field, search string) []*atom.AtomData {
 	var matches []*atom.AtomData
@@ -32,25 +54,8 @@ func (e *Explorer) Query(field, search string) []*atom.AtomData {
 					}
 				}
 			}
-		} else {
-			var val string
-			switch strings.ToLower(field) {
-			case "id":
-				val = a.ID
-			case "human_name", "name":
-				val = a.HumanName
-			case "status":
-				val = a.Status
-			case "layer":
-				val = a.Layer
-			case "type":
-				val = a.Type
-			case "tags":
-				val = strings.Join(a.Tags, ",")
-			}
-			if strings.Contains(strings.ToLower(val), search) {
-				match = true
-			}
+		} else if value := queryFields[f]; value != nil {
+			match = strings.Contains(strings.ToLower(value(a)), search)
 		}
 
 		if match {

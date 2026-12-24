@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,8 +14,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// hookHeader is the second line of every pre-commit hook atd has written.
+const hookHeader = "# ATD Structural Integrity Check"
+
 const preCommitHookContent = `#!/bin/bash
-# ATD Structural Integrity Check
+` + hookHeader + `
 # Zero-latency, LLM-free structural bouncer.
 # Ensures every ARCHITECTURE or IMPLEMENTATION atom staged for commit
 # declares at least one parent, preventing orphaned lower-layer atoms.
@@ -138,12 +142,12 @@ Acts as a temporary anchor for implementation atoms created without formal busin
 Any ARCHITECTURE or IMPLEMENTATION atom that cannot yet be traced to a real business requirement must declare ` + "`[[req_tech_debt_backlog]]`" + ` as its parent rather than being committed without traceability. These atoms must be groomed and re-parented to proper business atoms during scheduled tech-debt cycles.
 
 - **This is not a free pass.** Using this anchor must be intentional and visible to reviewers.
-- **Cycle responsibility:** The team must periodically query ` + "`parents: [[req_tech_debt_backlog]]`" + ` and groom those atoms toward real requirements.
+- **Cycle responsibility:** The team must periodically list the atoms whose parent is this one and groom them toward real requirements.
 - **Acceptable scenarios:** rapid prototyping, emergency fixes, infrastructure atoms with no direct user story.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** ` + "`@spec-link [[req_tech_debt_backlog]]`" + ` — do not use in source code; this is documentation-only.
-- **Query:** ` + "`atd query --field parents --search req_tech_debt_backlog`" + ` to list all tech debt atoms.
+- **Query:** ` + "`atd weave`" + `, then ` + "`atd trace req_tech_debt_backlog`" + ` lists the tech debt atoms among its dependents.
 
 ## EXPECTATION (For Testing)
 - No atom at ARCHITECTURE or IMPLEMENTATION layer is committed with an empty ` + "`parents`" + ` list.
@@ -157,7 +161,8 @@ var initCmd = &cobra.Command{
 
 atd init must be run once per project before any other atd command.
 It writes a complete default configuration including docs path, LLM provider
-chain, and model assignments, and installs the ATD pre-commit hook.
+chain, and model assignments, and installs the ATD pre-commit hook. A
+pre-commit hook atd did not write is kept in a file beside it.
 
 Use --upgrade on an existing project to install or refresh the pre-commit hook
 and ensure the tech-debt escape-hatch atom exists without touching .atd.
@@ -245,20 +250,8 @@ func runInit(dir, docsPath, model string, force, upgrade bool) (string, error) {
 		}
 
 		cfg := config.Config{
-			DocsPath:                docsPath,
-			DiffSimilarityThreshold: 0.85,
-			BloatingFactor: config.BloatingFactorConfig{
-				Default: 0.8,
-				TypeOverrides: map[string]float64{
-					"REQUIREMENT":   0.3,
-					"SPECIFICATION": 0.3,
-					"MODULE":        0.3,
-					"USECASE":       0.1,
-					"USER_STORY":    0.1,
-					"API":           0.1,
-				},
-			},
-			Model: model,
+			DocsPath: docsPath,
+			Model:    model,
 			Logging: config.LoggingConfig{
 				LogPath: ".agent/logs/atd_trace.log",
 			},
@@ -266,11 +259,10 @@ func runInit(dir, docsPath, model string, force, upgrade bool) (string, error) {
 				Providers: []config.LLMProvider{
 					{Name: "remote", BaseURL: "http://192.168.1.10:11434", TimeoutMs: 2000},
 					{Name: "local", BaseURL: "http://localhost:11434", TimeoutMs: 500},
-					{Name: "ide_agent", Type: "passthrough"},
 				},
 				Models: map[string]config.ModelConfig{
 					"qwen2.5-coder:14b": {Tasks: []string{"code_analysis"}, Priority: 50},
-					"deepseek-r1:7b":    {Tasks: []string{"code_analysis", "text_analysis", "text_generation"}, Priority: 40},
+					"deepseek-r1:7b":    {Tasks: []string{"code_analysis", "text_analysis"}, Priority: 40},
 					"llama3.1:8b":       {Tasks: []string{"*"}, Priority: 20},
 					"llama3.2":          {Tasks: []string{"*"}, Priority: 10},
 					"nomic-embed-text":  {Tasks: []string{"embed"}, Priority: 100},
@@ -303,11 +295,14 @@ func runInit(dir, docsPath, model string, force, upgrade bool) (string, error) {
 	}
 
 	// Install pre-commit hook.
-	hookPath, hookErr := installPreCommitHook(absDir)
+	hookPath, savedPath, hookErr := installPreCommitHook(absDir)
 	if hookErr != nil {
 		msgs = append(msgs, fmt.Sprintf("Hook:    SKIPPED (%s)", hookErr))
 	} else {
 		msgs = append(msgs, fmt.Sprintf("Hook:    %s", hookPath))
+		if savedPath != "" {
+			msgs = append(msgs, fmt.Sprintf("Saved:   %s (the hook that was there; it no longer runs)", savedPath))
+		}
 	}
 
 	// Ensure tech-debt escape-hatch atom.
@@ -324,18 +319,76 @@ func runInit(dir, docsPath, model string, force, upgrade bool) (string, error) {
 	return "Initialized ATD project.\n  " + strings.Join(msgs, "\n  "), nil
 }
 
-// installPreCommitHook writes the ATD structural check hook to .git/hooks/pre-commit.
-// Returns the hook path on success, or an error if the directory is not a git repo.
-func installPreCommitHook(projectDir string) (string, error) {
+// installPreCommitHook writes the ATD structural check hook to
+// .git/hooks/pre-commit. It returns the hook's path and, when a hook atd did
+// not write was there, the path it is now kept at. It fails when the directory
+// is not a git repo.
+// @spec-link [[service_atd_init]]
+func installPreCommitHook(projectDir string) (hookPath, savedPath string, err error) {
 	gitHooksDir := filepath.Join(projectDir, ".git", "hooks")
 	if _, err := os.Stat(gitHooksDir); os.IsNotExist(err) {
-		return "", fmt.Errorf("no .git/hooks/ found — not a git repository")
+		return "", "", fmt.Errorf("no .git/hooks/ found — not a git repository")
 	}
-	hookPath := filepath.Join(gitHooksDir, "pre-commit")
-	if err := os.WriteFile(hookPath, []byte(preCommitHookContent), 0755); err != nil {
-		return "", fmt.Errorf("failed to write hook: %w", err)
+	hookPath = filepath.Join(gitHooksDir, "pre-commit")
+	if savedPath, err = setAsideForeignHook(hookPath); err != nil {
+		return "", "", err
 	}
-	return hookPath, nil
+	if err := writeHook(hookPath); err != nil {
+		if savedPath != "" {
+			err = errors.Join(err, os.Rename(savedPath, hookPath))
+		}
+		return "", "", fmt.Errorf("failed to write hook: %w", err)
+	}
+	return hookPath, savedPath, nil
+}
+
+// writeHook writes atd's hook and leaves it executable. An existing file keeps
+// its mode when written to, so the mode is set first: it may be read-only too.
+func writeHook(path string) error {
+	if info, err := os.Stat(path); err == nil {
+		if err := os.Chmod(path, info.Mode().Perm()|0755); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(path, []byte(preCommitHookContent), 0755)
+}
+
+// setAsideForeignHook moves a hook atd did not write to a free name beside it
+// and returns that name, or "" when there was nothing to keep. Moving, not
+// copying, leaves what a linked hook points to untouched.
+// @spec-link [[service_atd_init]]
+func setAsideForeignHook(hookPath string) (string, error) {
+	if _, err := os.Lstat(hookPath); os.IsNotExist(err) {
+		return "", nil
+	}
+	content, err := os.ReadFile(hookPath)
+	switch {
+	case err == nil && isATDHook(content):
+		return "", nil
+	// A link to nothing, or a file that can't be read, can't be known to be
+	// atd's: it is kept too.
+	case err != nil && !os.IsNotExist(err) && !os.IsPermission(err):
+		return "", fmt.Errorf("cannot read the hook already there: %w", err)
+	}
+
+	saved := hookPath + ".saved"
+	for n := 1; ; n++ {
+		if _, err := os.Lstat(saved); os.IsNotExist(err) {
+			break
+		} else if err != nil {
+			return "", fmt.Errorf("cannot keep the hook already there: %w", err)
+		}
+		saved = fmt.Sprintf("%s.saved.%d", hookPath, n)
+	}
+	if err := os.Rename(hookPath, saved); err != nil {
+		return "", fmt.Errorf("cannot keep the hook already there: %w", err)
+	}
+	return saved, nil
+}
+
+func isATDHook(content []byte) bool {
+	lines := strings.SplitN(string(content), "\n", 3)
+	return len(lines) > 1 && strings.TrimRight(lines[1], "\r") == hookHeader
 }
 
 // ensureTechDebtAtom creates docs/req_tech_debt_backlog.atom.md if it does not

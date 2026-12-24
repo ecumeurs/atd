@@ -3,11 +3,15 @@ package cmd
 // The commands that use a model, when none answers.
 
 import (
+	"fmt"
 	"io/fs"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"atd-tools/pkg/ollama"
@@ -88,5 +92,101 @@ func TestMapDiscoverWithoutAnEmbeddingModelFails(t *testing.T) {
 	}
 	if after := filesUnder(t, sb.Root, os.Getenv("HOME")); !slices.Equal(before, after) {
 		t.Errorf("files changed:\nbefore %q\nafter  %q", before, after)
+	}
+}
+
+// embeddingServer lists an embedding model and, once told to, fails to embed.
+func embeddingServer(t *testing.T) (url string, fail *atomic.Bool) {
+	t.Helper()
+	fail = &atomic.Bool{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/tags":
+			fmt.Fprint(w, `{"models":[{"name":"zz-embed"}]}`)
+		case r.URL.Path == "/api/embeddings" && !fail.Load():
+			fmt.Fprint(w, `{"embedding":[1,0,0]}`)
+		default:
+			http.Error(w, "zz out of memory", http.StatusInternalServerError)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL, fail
+}
+
+// When only the embedding of the query fails, the project is searched for the
+// text itself.
+//
+// @test-link [[service_atd_search]]
+func TestSearchQueryFallsBackToALiteralSearch(t *testing.T) {
+	t.Parallel()
+	const word = "Quokka"
+	url, fail := embeddingServer(t)
+	sb := testutil.Sandbox(t, "fixture_project")
+	writeTestFile(t, sb.Root, ".atd", `{"docs_path":"docs/","llm":{"providers":[{"name":"local","base_url":"`+url+
+		`","timeout_ms":5000}],"models":{"zz-embed":{"tasks":["embed"]}}}}`)
+	writeTestFile(t, sb.Root, "src/found.go", "package src\n\n// "+word+"\n")
+	writeTestFile(t, sb.Root, "src/other.go", "package src\n\n// "+word+"\n")
+	writeTestFile(t, sb.Root, "docs/rule_zzfix_quokka.atom.md", "---\nid: rule_zzfix_quokka\nstatus: DRAFT\n---\n"+word+"\n")
+	home := t.TempDir()
+	search := func(args ...string) cliResult {
+		return atdHome(t, sb.Root, home, "", append([]string{"search", "--query"}, args...)...)
+	}
+	paths := func(r cliResult) []string {
+		got := strings.Fields(r.Out)
+		slices.Sort(got)
+		return got
+	}
+	abs := func(rels ...string) []string {
+		var out []string
+		for _, rel := range rels {
+			out = append(out, filepath.Join(sb.Root, rel))
+		}
+		return out
+	}
+
+	// Without an index nothing is searched, whether the server embeds or not.
+	for _, failing := range []bool{false, true} {
+		fail.Store(failing)
+		r := search(word)
+		wantExit(t, r, 1, "atd index")
+		if r.Out != "" {
+			t.Errorf("failing=%v: a search without an index printed:\n%s", failing, r.Out)
+		}
+	}
+	fail.Store(false)
+	wantExit(t, atdHome(t, sb.Root, home, "", "index", "--mode", "all"), 0)
+	fail.Store(true)
+
+	r := search(word)
+	wantExit(t, r, 0, "src/found.go", "src/other.go", "docs/rule_zzfix_quokka.atom.md", "Found 3 matches")
+	if !strings.Contains(r.Err, "falling back to keyword search") || !strings.Contains(r.Err, "zz out of memory") {
+		t.Errorf("no notice on stderr:\n%s", r.Err)
+	}
+	for _, wrong := range []string{"Semantic", "Similarity", "falling back"} {
+		if strings.Contains(r.Out, wrong) {
+			t.Errorf("stdout of the literal search says %q:\n%s", wrong, r.Out)
+		}
+	}
+
+	r = search("zz_no_such_text")
+	wantExit(t, r, 0, "Found 0 matches", "falling back to keyword search")
+
+	r = search(word, "-P")
+	wantExit(t, r, 0)
+	if got, want := paths(r), abs("docs/rule_zzfix_quokka.atom.md", "src/found.go", "src/other.go"); !slices.Equal(got, want) {
+		t.Errorf("-P = %q, want %q", got, want)
+	}
+	if got, want := paths(search(word, "-P", "--scope", "code")), abs("src/found.go", "src/other.go"); !slices.Equal(got, want) {
+		t.Errorf("--scope code = %q, want %q", got, want)
+	}
+	if got, want := paths(search(word, "-P", "--scope", "docs")), abs("docs/rule_zzfix_quokka.atom.md"); !slices.Equal(got, want) {
+		t.Errorf("--scope docs = %q, want %q", got, want)
+	}
+	if got := paths(search(word, "-P", "--limit", "2")); len(got) != 2 {
+		t.Errorf("--limit 2 = %q", got)
+	}
+	// The limit counts what the scope admits.
+	if got, want := paths(search(word, "-P", "--scope", "code", "--limit", "2")), abs("src/found.go", "src/other.go"); !slices.Equal(got, want) {
+		t.Errorf("--scope code --limit 2 = %q, want %q", got, want)
 	}
 }

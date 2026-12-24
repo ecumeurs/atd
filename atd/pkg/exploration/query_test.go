@@ -113,3 +113,16 @@ func TestQuerySkipsDeprecatedByDefault(t *testing.T) {
 		}
 	}
 }
+
+// @test-link [[service_atd_query]]
+func TestCheckQueryField(t *testing.T) {
+	for _, field := range []string{"", "id", "name", "human_name", "status", "layer", "type", "Tags"} {
+		if err := CheckQueryField(field); err != nil {
+			t.Errorf("%q: %v", field, err)
+		}
+	}
+	err := CheckQueryField("priority")
+	if err == nil || !strings.Contains(err.Error(), "priority") || !strings.Contains(err.Error(), "layer") {
+		t.Errorf("priority: %v", err)
+	}
+}

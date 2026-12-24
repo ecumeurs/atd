@@ -362,3 +362,55 @@ func TestSearchRequiringAnEmbeddingReturnsItsError(t *testing.T) {
 		}
 	}
 }
+
+// @test-link [[service_atd_search]]
+func TestSearchStandsInALiteralSearchForAFailedEmbedding(t *testing.T) {
+	fake := fakeprovider.InstallOllama(t)
+	fake.SetEmbedTable(map[string][]float32{})
+	config.ActiveConfig.SupportedExtensions = map[string]bool{".go": true}
+	root := t.TempDir()
+	for _, name := range []string{"a.go", "b.go"} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte("// zzdepkw\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeStatusAtom(t, root, "rule_live", "STABLE")
+	dbPath := filepath.Join(t.TempDir(), "index.db")
+	seedIndex(t, dbPath, []store.IndexEntry{{ChunkID: "c", Content: "c", Embedding: []float32{1}, AtomPath: "a.go"}})
+
+	for _, c := range []struct {
+		scope string
+		limit int
+		want  []string
+	}{
+		{"all", 5, []string{"a.go", "b.go", "rule_live.atom.md"}},
+		{"code", 5, []string{"a.go", "b.go"}},
+		{"docs", 5, []string{"rule_live.atom.md"}},
+		{"all", 1, []string{"a.go"}},
+		{"docs", 0, nil},
+	} {
+		literal := false
+		results, err := Search(SearchOptions{
+			Query: "zzdepkw", DBPath: dbPath, Root: root, Scope: c.scope, Limit: c.limit,
+			OnFallback: func() { literal = true },
+		})
+		if err != nil || !literal {
+			t.Fatalf("scope=%s limit=%d: literal=%v, %v", c.scope, c.limit, literal, err)
+		}
+		var got []string
+		for _, r := range results {
+			got = append(got, r.FilePath)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("scope=%s limit=%d: %q, want %q", c.scope, c.limit, got, c.want)
+		}
+	}
+
+	// An index with nothing in it is no index: nothing stands in for it.
+	empty := filepath.Join(t.TempDir(), "empty.db")
+	seedIndex(t, empty, nil)
+	results, err := Search(SearchOptions{Query: "zzdepkw", DBPath: empty, Root: root, Limit: 5})
+	if !errors.Is(err, ErrIndexMissing) || results != nil {
+		t.Errorf("empty index: %+v, %v", results, err)
+	}
+}

@@ -82,6 +82,10 @@ func Execute() {
 	}
 }
 
+// showHelp is what a command that only groups others runs. Running something
+// is what makes cobra apply Args, which refuses a word that is no subcommand.
+func showHelp(cmd *cobra.Command, _ []string) error { return cmd.Help() }
+
 // quiet makes a command report an error once, without cobra's own "Error:"
 // line and usage dump in front of it: the message is the whole answer.
 func quiet(c *cobra.Command) {
