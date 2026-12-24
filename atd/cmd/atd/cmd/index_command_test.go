@@ -159,6 +159,7 @@ const (
 	embeds int32 = iota
 	embedsNothing
 	failsOnePassage
+	refusesLongTexts
 )
 
 // flakyProject is a project of two source files on a server that embeds as
@@ -174,6 +175,10 @@ func flakyProject(t *testing.T) (root, home string, state *atomic.Int32) {
 		body, _ := io.ReadAll(r.Body)
 		if now := state.Load(); now == embedsNothing || now == failsOnePassage && strings.Contains(string(body), "zzfail") {
 			http.Error(w, "zz out of memory", http.StatusInternalServerError)
+			return
+		}
+		if state.Load() == refusesLongTexts && len(body) > 400 {
+			http.Error(w, `{"error":"the input length exceeds the context length"}`, http.StatusInternalServerError)
 			return
 		}
 		fmt.Fprint(w, `{"embedding":[1,0,0]}`)
@@ -276,5 +281,20 @@ func TestIndexNamesTheFilesItLeftAndASecondRunFinishes(t *testing.T) {
 	wantLine(t, r.Out, "Indexed 5 chunks across 1 files (1 skipped unchanged)")
 	if rows := storedRows(t, home); len(rowsOf(rows, "split.go")) != 5 {
 		t.Errorf("split.go is not complete: %q", rows)
+	}
+}
+
+// @test-link [[mechanic_index_chunking]]
+func TestIndexCutsWhatTheServerRefusesForItsLength(t *testing.T) {
+	t.Parallel()
+	root, home, state := flakyProject(t)
+	writeTestFile(t, root, "src/long.go", "package src\n\n"+strings.Repeat("// a line of a dense table\n", 40))
+	state.Store(refusesLongTexts)
+
+	r := atdHome(t, root, home, "", "index")
+
+	wantExit(t, r, 0)
+	if got := len(rowsOf(storedRows(t, home), "long.go")); got < 2 {
+		t.Errorf("long.go is stored in %d rows", got)
 	}
 }

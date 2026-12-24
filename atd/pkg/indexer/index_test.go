@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"atd-tools/config"
 	"atd-tools/pkg/ollama"
@@ -252,5 +253,142 @@ func TestIndexRefusesAnUnknownMode(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), "invalid mode: zz") {
 		t.Errorf("want the mode refused, got %v", err)
+	}
+}
+
+// refuseLonger makes the model refuse, for its length, every text of more than
+// limit bytes.
+func (p *indexed) refuseLonger(limit int) {
+	ollama.Embed = func(_, _, text string, _ int) ([]float32, error) {
+		p.texts.Add(1)
+		if len(text) > limit {
+			return nil, fmt.Errorf("zz refused: %w", ollama.ErrTooLong)
+		}
+		return []float32{1, 0, 0}, nil
+	}
+}
+
+// contents are the stored passages of the index, in the order stored.
+func (p *indexed) contents() []string {
+	p.t.Helper()
+	st, err := store.NewStore(p.db)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	defer st.Close()
+	entries, err := st.ListAll()
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	var found []string
+	for _, e := range entries {
+		found = append(found, e.Content)
+	}
+	return found
+}
+
+// @test-link [[mechanic_index_chunking]]
+func TestIndexCutsAPassageTooLongForTheModel(t *testing.T) {
+	var lines []string
+	for i := range 60 {
+		lines = append(lines, fmt.Sprintf("| row %02d | a cell of the table |", i))
+	}
+	for name, content := range map[string]string{
+		"lines":     strings.Join(lines, "\n"),
+		"multibyte": strings.Repeat("é€𝄞x", 200),
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newIndexed(t)
+			if err := os.WriteFile(filepath.Join(p.root, "big.go"), []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			p.refuseLonger(300)
+
+			if report := p.index(); len(report.Left) != 0 {
+				t.Fatalf("left %+v", report.Left)
+			}
+			parts := p.contents()
+			if got, want := strings.Join(parts, ""), "File: big.go\n"+content; got != want {
+				t.Errorf("the parts give back\n%q\nwant\n%q", got, want)
+			}
+			for i, part := range parts {
+				if len(part) > 300 || !utf8.ValidString(part) {
+					t.Errorf("part %d: %d bytes, %q", i, len(part), part)
+				}
+				if name == "lines" && i < len(parts)-1 && !strings.HasSuffix(part, "\n") {
+					t.Errorf("part %d is not cut at a line break: %q", i, part)
+				}
+			}
+		})
+	}
+}
+
+// @test-link [[mechanic_index_chunking]]
+func TestIndexLeavesAFileRefusedAtTheFloor(t *testing.T) {
+	p := newIndexed(t)
+	if err := os.WriteFile(filepath.Join(p.root, "big.go"), []byte(strings.Repeat("dense ", 1000)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The probe passes, and nothing of the file does.
+	p.refuseLonger(len(probeText))
+
+	report := p.index()
+
+	if got := leftNames(report); !slices.Equal(got, []string{"big.go"}) {
+		t.Fatalf("left %q, want big.go", got)
+	}
+	if err := report.Left[0].Err; !errors.Is(err, ollama.ErrTooLong) || !strings.Contains(err.Error(), "fake-embed") {
+		t.Errorf("reason: %v", err)
+	}
+	// The probe, then one branch of halves down to the floor.
+	if n := p.texts.Load(); n < 3 || n > 8 {
+		t.Errorf("%d texts embedded", n)
+	}
+	if rows := p.contents(); len(rows) != 0 {
+		t.Errorf("stored %q", rows)
+	}
+}
+
+// @test-link [[mechanic_index_chunking]]
+func TestIndexCutsNothingForAnotherFailure(t *testing.T) {
+	for name, answer := range map[string]func() ([]float32, error){
+		"error":        func() ([]float32, error) { return nil, errors.New("zz server gone") },
+		"empty vector": func() ([]float32, error) { return nil, nil },
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := newIndexed(t)
+			if err := os.WriteFile(filepath.Join(p.root, "big.go"), []byte(strings.Repeat("dense ", 1000)), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			ollama.Embed = func(_, _, text string, _ int) ([]float32, error) {
+				p.texts.Add(1)
+				if text == probeText {
+					return []float32{1}, nil
+				}
+				return answer()
+			}
+
+			if got := leftNames(p.index()); !slices.Equal(got, []string{"big.go"}) {
+				t.Errorf("left %q, want big.go", got)
+			}
+			if n := p.texts.Load(); n != 2 {
+				t.Errorf("%d texts embedded, want the probe and the passage", n)
+			}
+		})
+	}
+}
+
+func TestHardSplitSplitsNoCharacter(t *testing.T) {
+	text := strings.Repeat("é€𝄞x", 50)
+	for limit := 4; limit < 20; limit++ {
+		parts := hardSplit(text, limit)
+		if got := strings.Join(parts, ""); got != text {
+			t.Fatalf("limit %d: the parts give back %q", limit, got)
+		}
+		for _, part := range parts {
+			if len(part) > limit || !utf8.ValidString(part) {
+				t.Fatalf("limit %d: part %q", limit, part)
+			}
+		}
 	}
 }

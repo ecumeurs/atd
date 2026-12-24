@@ -12,9 +12,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
+	"unicode/utf8"
 )
 
 type IndexReport struct {
@@ -36,6 +38,17 @@ const embedWorkers = 10
 // probeText is embedded before anything is written: a model that cannot embed
 // it embeds nothing.
 const probeText = "atd index"
+
+// minCutLength is the floor of the cuts: a text of no more bytes that the
+// model still refuses for its length is a failure. It is short enough for a
+// model that reads very little.
+const minCutLength = 200
+
+// embedded is a text as it is stored, with its vector.
+type embedded struct {
+	text   string
+	vector []float32
+}
 
 // sourceFile is a file to index, with the date it had when it was looked at.
 type sourceFile struct {
@@ -195,18 +208,17 @@ func indexFile(store *atdstore.Store, file sourceFile) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	passages := splitPassages(file.relPath, string(content))
-	vectors, err := embedPassages(passages)
+	passages, err := embedPassages(splitPassages(file.relPath, string(content)))
 	if err != nil {
 		return 0, err
 	}
 	entries := make([]atdstore.IndexEntry, len(passages))
-	for i, text := range passages {
+	for i, p := range passages {
 		entries[i] = atdstore.IndexEntry{
-			ChunkID:   generateChunkID(file.path, text),
-			Embedding: vectors[i],
+			ChunkID:   generateChunkID(file.path, p.text),
+			Embedding: p.vector,
 			Mtime:     file.modTime,
-			Content:   text,
+			Content:   p.text,
 			AtomPath:  file.path,
 		}
 	}
@@ -232,10 +244,10 @@ func splitPassages(relPath, content string) []string {
 	return passages
 }
 
-// embedPassages returns one vector per passage, or how many could not be
-// embedded and why the first of them could not.
-func embedPassages(passages []string) ([][]float32, error) {
-	vectors := make([][]float32, len(passages))
+// embedPassages embeds every passage, in as many parts as the model needs, or
+// tells how many could not be embedded and why the first of them could not.
+func embedPassages(passages []string) ([]embedded, error) {
+	parts := make([][]embedded, len(passages))
 	failures := make([]error, len(passages))
 	slots := make(chan struct{}, embedWorkers)
 	var wg sync.WaitGroup
@@ -244,7 +256,7 @@ func embedPassages(passages []string) ([][]float32, error) {
 		wg.Add(1)
 		go func(i int, text string) {
 			defer wg.Done()
-			vectors[i], failures[i] = ollama.QueryEmbed(text)
+			parts[i], failures[i] = embedInParts(text)
 			<-slots
 		}(i, text)
 	}
@@ -264,7 +276,61 @@ func embedPassages(passages []string) ([][]float32, error) {
 	if first != nil {
 		return nil, fmt.Errorf("%d of %d passages not embedded: %w", failed, len(passages), first)
 	}
-	return vectors, nil
+	return slices.Concat(parts...), nil
+}
+
+// embedInParts embeds a text, cut in two for as long as the model refuses it
+// for its length. The parts put end to end are the text.
+//
+// @spec-link [[mechanic_index_chunking]]
+func embedInParts(text string) ([]embedded, error) {
+	vector, err := ollama.QueryEmbed(text)
+	if err == nil {
+		return []embedded{{text, vector}}, nil
+	}
+	if !errors.Is(err, ollama.ErrTooLong) || len(text) <= minCutLength {
+		return nil, err
+	}
+	head, tail := halve(text)
+	first, err := embedInParts(head)
+	if err != nil {
+		return nil, err
+	}
+	second, err := embedInParts(tail)
+	if err != nil {
+		return nil, err
+	}
+	return append(first, second...), nil
+}
+
+// halve cuts a text after the line break nearest its middle, of those in its
+// middle half, and at its middle when there is none.
+func halve(text string) (string, string) {
+	middle, quarter := len(text)/2, len(text)/4
+	cut := -1
+	if i := strings.LastIndexByte(text[quarter:middle], '\n'); i >= 0 {
+		cut = quarter + i + 1
+	}
+	if i := strings.IndexByte(text[middle:len(text)-quarter], '\n'); i >= 0 {
+		if after := middle + i + 1; cut < 0 || after-middle < middle-cut {
+			cut = after
+		}
+	}
+	if cut < 0 {
+		cut = runeStart(text, middle)
+	}
+	return text[:cut], text[cut:]
+}
+
+// runeStart is the start of the character the byte at i belongs to, and i
+// itself where the text is not UTF-8.
+func runeStart(text string, i int) int {
+	for at := i; at > 0 && at > i-utf8.UTFMax; at-- {
+		if utf8.RuneStart(text[at]) {
+			return at
+		}
+	}
+	return i
 }
 
 func splitChunkRecursive(text string, maxLength int) []string {
@@ -307,12 +373,16 @@ func splitChunkRecursive(text string, maxLength int) []string {
 
 func hardSplit(text string, maxLength int) []string {
 	var chunks []string
-	for i := 0; i < len(text); i += maxLength {
-		end := i + maxLength
-		if end > len(text) {
-			end = len(text)
+	for i := 0; i < len(text); {
+		end := len(text)
+		if i+maxLength < len(text) {
+			end = runeStart(text, i+maxLength)
+			if end <= i {
+				end = i + maxLength
+			}
 		}
 		chunks = append(chunks, text[i:end])
+		i = end
 	}
 	return chunks
 }

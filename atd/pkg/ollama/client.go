@@ -3,12 +3,17 @@ package ollama
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 )
+
+// ErrTooLong is the refusal of a text that does not fit the model's context.
+var ErrTooLong = errors.New("the text is too long for the model")
 
 // GenerateRequest is the Ollama /api/generate request body.
 type GenerateRequest struct {
@@ -125,7 +130,11 @@ func embedHTTP(baseURL, model, text string, timeoutMs int) ([]float32, error) {
 
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("ollama error (status %d): %s", resp.StatusCode, string(raw))
+		refused := fmt.Errorf("ollama error (status %d): %s", resp.StatusCode, string(raw))
+		if strings.Contains(string(raw), "exceeds the context length") {
+			return nil, fmt.Errorf("%w: %w", ErrTooLong, refused)
+		}
+		return nil, refused
 	}
 
 	raw, err := io.ReadAll(resp.Body)
