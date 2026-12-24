@@ -103,7 +103,7 @@ func runCheck(force bool) (string, error) {
 
 	// 2. Resolve Tasks
 	// Simplified categories
-	tasks := []string{"code_analysis", "text_analysis", "text_generation", "embed"}
+	tasks := []string{"code_analysis", "text_analysis", "embed"}
 
 	for _, t := range tasks {
 		res := TaskResolution{

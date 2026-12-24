@@ -26,7 +26,6 @@ import (
 	"testing"
 
 	"atd-tools/config"
-	"atd-tools/pkg/exploration"
 	"atd-tools/pkg/indexer"
 	"atd-tools/pkg/testutil"
 )
@@ -100,7 +99,7 @@ func TestLiveIndexAndSemanticSearch(t *testing.T) {
 		t.Fatalf("live index: %v", err)
 	}
 
-	results, err := exploration.SemanticSearch("password login authentication", dbPath, 2, "docs", "")
+	results, err := indexer.SemanticSearch("password login authentication", dbPath, 2, "docs", "")
 	if err != nil {
 		t.Fatalf("live semantic search: %v", err)
 	}

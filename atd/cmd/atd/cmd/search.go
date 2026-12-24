@@ -8,6 +8,7 @@ import (
 
 	"atd-tools/config"
 	"atd-tools/pkg/exploration"
+	"atd-tools/pkg/indexer"
 	"atd-tools/pkg/ollama"
 	"github.com/spf13/cobra"
 )
@@ -64,13 +65,13 @@ Grep mode performs a direct search on the filesystem.`,
 
 func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly bool) (string, error) {
 	var output strings.Builder
-	opts := exploration.SearchOptions{
+	opts := indexer.SearchOptions{
 		Query:  query,
 		DBPath: dbPath,
 		Limit:  limit,
 		Scope:  scope,
 	}
-	results, err := exploration.Search(opts)
+	results, err := indexer.Search(opts)
 	if err != nil {
 		return "", err
 	}
@@ -104,11 +105,7 @@ func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly 
 
 func runGrepSearch(keyword string, pathsOnly bool) (string, error) {
 	var output strings.Builder
-	opts := exploration.SearchOptions{
-		Grep: keyword,
-		Root: config.ProjectRoot(),
-	}
-	results, err := exploration.Search(opts)
+	results, err := exploration.GrepSearch(keyword, config.ProjectRoot(), "")
 	if err != nil {
 		return "", err
 	}

@@ -4,6 +4,3 @@
 #
 #   <importer> <imported> chunk <n>
 
-pkg/exploration pkg/cosine chunk 10
-pkg/exploration pkg/ollama chunk 10
-pkg/exploration pkg/store chunk 10

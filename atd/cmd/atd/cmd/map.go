@@ -2,11 +2,12 @@ package cmd
 
 import (
 	"atd-tools/config"
-	"atd-tools/pkg/exploration"
+	"atd-tools/pkg/indexer"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/prompt"
 	"atd-tools/pkg/workspace"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -192,23 +193,24 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 		return "", fmt.Errorf("intent extraction returned malformed JSON: %v (raw response: %.200s)", err, resp.Response)
 	}
 
-	// The search falls back to a literal one when the embedding fails, which
-	// for a whole sentence finds nothing: ask for the embedding first.
 	fmt.Println("Embedding code intent for semantic search...")
-	if _, err := ollama.QueryEmbed(res.Intent); err != nil {
-		return "", fmt.Errorf("discover needs an embedding model: %w", err)
-	}
 
 	// Semantic search — workspace-wide if a workspace is active, local otherwise.
 	var registryBuilder strings.Builder
 	var searchHits []string
-	results, err := exploration.Search(exploration.SearchOptions{
+	results, err := indexer.Search(indexer.SearchOptions{
 		Query:     res.Intent,
 		DBPath:    config.IndexDBPath(docsDir),
 		Limit:     3,
 		Scope:     "docs",
 		Workspace: config.ActiveConfig.Workspace != nil,
+		// A literal search for a whole sentence finds nothing.
+		RequireEmbedding: true,
 	})
+	var unembedded *indexer.EmbeddingError
+	if errors.As(err, &unembedded) {
+		return "", fmt.Errorf("discover needs an embedding model: %w", unembedded.Err)
+	}
 	if err != nil {
 		return "", fmt.Errorf("semantic search failed: %v (Did you run 'atd index'?)", err)
 	}
