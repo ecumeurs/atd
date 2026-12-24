@@ -261,3 +261,8 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     command (`SearchOptions.OnFallback`). No new import, no cycle.
   - For the sync: `req_tech_debt_backlog` says `atd trace` lists the atoms; it does only
     after `atd weave`.
+- **Plan v12** (spec-writer, 321799f): chunk 11's leftovers, in chunks 14, 15 and 18; the
+  three older faults are real. Bare `config` and `workspace` go on printing their help
+  with a broken `.atd` (chunk 14): settled where the spec is silent, to tell the owner.
+  - For the sync, master spec section 3, "Tags": a tag without brackets counts only when
+    its word is an existing atom's ID. `service_atd_init` can name `pre-commit.saved`.
