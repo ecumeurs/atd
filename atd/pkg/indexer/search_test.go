@@ -27,9 +27,13 @@ func seedIndex(t *testing.T, dbPath string, entries []store.IndexEntry) {
 		t.Fatalf("store.NewStore: %v", err)
 	}
 	defer st.Close()
+	byFile := map[string][]store.IndexEntry{}
 	for _, e := range entries {
-		if err := st.PutEmbedding(e); err != nil {
-			t.Fatalf("PutEmbedding(%s): %v", e.ChunkID, err)
+		byFile[e.AtomPath] = append(byFile[e.AtomPath], e)
+	}
+	for path, of := range byFile {
+		if err := st.ReplaceFile(path, of); err != nil {
+			t.Fatalf("ReplaceFile(%s): %v", path, err)
 		}
 	}
 }
@@ -154,6 +158,23 @@ func TestSemanticSearch_EmbedFailureIsLoud(t *testing.T) {
 	_, err := SemanticSearch("unseeded query", dbPath, 5, "all", "")
 	if err == nil {
 		t.Fatal("expected an error when query embedding fails, got nil")
+	}
+}
+
+// An empty vector ranks nothing: it is a failed embedding, not a query.
+func TestSemanticSearch_EmptyVectorIsAFailedEmbedding(t *testing.T) {
+	fake := fakeprovider.InstallOllama(t)
+	fake.SetEmbedVector([]float32{})
+
+	dbPath := filepath.Join(t.TempDir(), "index.db")
+	seedIndex(t, dbPath, []store.IndexEntry{
+		{ChunkID: "c1", Content: "x", Embedding: []float32{1}, AtomPath: "docs/zzfix.atom.md"},
+	})
+
+	results, err := SemanticSearch("a query", dbPath, 5, "all", "")
+	var failed *EmbeddingError
+	if !errors.As(err, &failed) {
+		t.Errorf("want an EmbeddingError, got %v with %+v", err, results)
 	}
 }
 

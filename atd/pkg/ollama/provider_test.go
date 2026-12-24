@@ -171,3 +171,26 @@ func TestQueryEmbed(t *testing.T) {
 		t.Error("Expected error for QueryEmbed with no model, got nil")
 	}
 }
+
+// @test-link [[service_atd_tiered_provider]]
+func TestQueryEmbedRefusesAnEmptyVector(t *testing.T) {
+	origListModels, origEmbed := ListModels, Embed
+	defer func() { ListModels, Embed = origListModels, origEmbed }()
+
+	savedConfig := config.Snapshot()
+	defer config.Restore(savedConfig)
+
+	ListModels = func(string, int) ([]string, error) { return []string{"zz-hollow:1"}, nil }
+	config.ActiveConfig.LLM = config.LLMConfig{
+		Providers: []config.LLMProvider{{Name: "one", BaseURL: "http://empty-vectors"}},
+		Models:    map[string]config.ModelConfig{"zz-hollow": {Tasks: []string{"embed"}}},
+	}
+
+	for _, empty := range [][]float32{nil, {}} {
+		Embed = func(string, string, string, int) ([]float32, error) { return empty, nil }
+		vector, err := QueryEmbed("p")
+		if err == nil || !strings.Contains(err.Error(), "zz-hollow:1") {
+			t.Errorf("want a failure naming zz-hollow:1, got %v with %v", err, vector)
+		}
+	}
+}

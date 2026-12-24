@@ -188,5 +188,8 @@ func QueryEmbed(text string) ([]float32, error) {
 	if err != nil {
 		return nil, fmt.Errorf("model %s did not answer: %w", res.Model, err)
 	}
+	if len(vector) == 0 {
+		return nil, fmt.Errorf("model %s answered with an empty vector", res.Model)
+	}
 	return vector, nil
 }
