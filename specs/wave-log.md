@@ -362,3 +362,12 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   chunk only when its branch is named in the first 700 characters of its brief.
 - **GitHub's checks** on the merge (bb60a13) pass. Branch `v1-w4` is cut from it, in
   `~/work/atd-wt/v1-w4`, for the ruling above: wave 4 itself hasn't started.
+- **G2 and I1** (2026-12-24, on the owner's yes): the reference and skills are updated, then
+  the binary of bb60a13 is installed by hand, by the script's steps, without the extension:
+  its files haven't changed, and the script would drop the installed copy's `node_modules`.
+  `links --staged` passes in three projects, and `lint` answers as the old binary does.
+  The old indexes are deleted (702 folders, 2.6 GB): each project runs `atd index` again.
+- **The owner's rulings after the merge** are D35 to D37, plan v17 (eeb7f65, adac31e).
+- **The owner's rule on atoms** (2026-12-24): atoms hold business facts and what follows
+  from them. Tooling (telemetry, logging, test tools, install scripts) gets none unless it
+  is asked for as a business requirement. It is in dev_team's `documentalist`.
