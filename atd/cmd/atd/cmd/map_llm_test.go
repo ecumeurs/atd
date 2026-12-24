@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"atd-tools/config"
@@ -202,7 +203,7 @@ func TestRunMapPropose_MalformedResponses(t *testing.T) {
 // ── map (discover mode) — intent-extraction leg only ─────────────────────
 //
 // Full discover-mode success also requires a semantic search index
-// (exploration.Search against a real sqlite db); that plumbing is exercised
+// (indexer.Search against a real sqlite db); that plumbing is exercised
 // by the scenario/fixture-project suite (WP-2), not here. This test isolates
 // the first LLM call (intent extraction) and its parser, matching the
 // scope of the other S12 cases in this file.
@@ -224,5 +225,50 @@ func TestRunMapDiscover_MalformedIntentResponse(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "malformed JSON") {
 		t.Errorf("expected an error naming the malformed JSON, got: %v", err)
+	}
+}
+
+// discoverEmbeddings runs one discover and returns how many texts it embedded.
+func discoverEmbeddings(t *testing.T, embedded *atomic.Int32, file string) int32 {
+	t.Helper()
+	before := embedded.Load()
+	out, err := runInProcess(t, "map", "--file", file)
+	if err != nil {
+		t.Fatalf("map: %v\n%s", err, out)
+	}
+	return embedded.Load() - before
+}
+
+func TestRunMapDiscover_EmbedsTheIntentOnce(t *testing.T) {
+	_, fake, embedded := modelProject(t)
+	fake.SetJSON(`{"intent": "x", "recommendations": []}`)
+	indexOnce(t)
+
+	if n := discoverEmbeddings(t, embedded, "src/beta.go"); n != 1 {
+		t.Errorf("want one embedding for a map run, got %d", n)
+	}
+}
+
+func TestRunMapDiscover_EmbedsTheIntentOnceInAWorkspace(t *testing.T) {
+	_, fake, embedded := modelProject(t)
+	fake.SetJSON(`{"intent": "x", "recommendations": []}`)
+	root := t.TempDir()
+	writeTestFile(t, root, ".atd.workspace", `{"workspace_name":"zz","projects":[`+
+		`{"name":"one","path":"one"},{"name":"two","path":"two"},{"name":"bare","path":"bare"}]}`)
+	for _, project := range []string{"one", "two", "bare"} {
+		writeTestFile(t, root, project+"/.atd", fakeModels)
+		writeTestFile(t, root, project+"/docs/rule_zz_"+project+".atom.md",
+			"---\nid: rule_zz_"+project+"\nstatus: STABLE\n---\n\n## INTENT\nx\n")
+		writeTestFile(t, root, project+"/a.go", "package a\n")
+	}
+	// The third project has no index, and is searched literally.
+	for _, project := range []string{"one", "two"} {
+		t.Chdir(filepath.Join(root, project))
+		indexOnce(t)
+	}
+	t.Chdir(filepath.Join(root, "one"))
+
+	if n := discoverEmbeddings(t, embedded, "a.go"); n != 1 {
+		t.Errorf("want one embedding for a map run over the workspace, got %d", n)
 	}
 }

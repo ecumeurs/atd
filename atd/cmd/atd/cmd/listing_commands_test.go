@@ -234,7 +234,11 @@ func TestConfigModelReportsEveryTask(t *testing.T) {
 
 	// The fixture configures no provider, so nothing is contacted.
 	out := atdOK(t, sb.Root, "config", "model")
-	for _, task := range []string{"code_analysis", "text_analysis", "text_generation", "embed"} {
+	for _, task := range []string{"code_analysis", "text_analysis", "embed"} {
 		wantLine(t, out, task, "->")
+	}
+	// No command asks for this one; a configuration may still name it.
+	if strings.Contains(out, "text_generation") {
+		t.Errorf("config model lists a task nothing uses:\n%s", out)
 	}
 }
