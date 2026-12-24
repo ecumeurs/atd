@@ -274,3 +274,8 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   - **Fault found,** older: `atd index` ends with status 0 and "Indexed 0 chunks" when
     every embedding fails. This repository's `.atd` gets there: it gives its embedding
     model the task `embedding`, where the code looks for `embed`.
+- **Gate** (2026-12-24, 12 cores, one after another), all pass: `verify-race` 51 s,
+  `coverage-floors` (exploration 81.7, coverage 85.1, atom 88.1), `dogfood`,
+  `dogfood-quick`, `tests/install_test.sh`, the comparison script's own tests, and the
+  comparison with fe265ae: 5 differences, all in the accepted list, 8 projects, 264
+  commands, 31 s.
