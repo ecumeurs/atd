@@ -8,6 +8,7 @@ parents:
   - [[specification_vscode_atd_linker]]
 dependents:
   - [[mechanic_vscode_sidebar_tree]]
+  - [[mechanic_vscode_switch_project]]
   - [[mechanic_vscode_webview_graph]]
 type: SERVICE
 layer: ARCHITECTURE
