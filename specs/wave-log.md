@@ -181,3 +181,8 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   `bash tests/install_test.sh` by hand. G2 (dev_team's `atd` reference and skills), then
   I1, follow it. The chunk branches `v1-c6-*` to `v1-c8-*` go with the wave's worktree
   after the merge.
+
+## Wave 3: models above the engine
+
+Started 2026-12-24, branch `v1-w3` in `~/work/atd-wt/v1-w3`, cut from `main` at
+a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
