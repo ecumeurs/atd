@@ -27,7 +27,7 @@ states only what differs from it. "Items" are those of the spec's
 | G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | done (2026-12-23): STRUCTURE OK, then the owner's approval, the 96 atoms and the two usage atoms to retire included |
 | G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | done (2026-12-23): entry removed; a running OpenCode service drops it at its next restart |
 | G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open: the owner said yes (2026-12-23); done just before I1 |
-| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | open |
+| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | cleared for 12 (2026-12-24, versions in the wave log); open for 9 |
 | G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
 | M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | open |
 | M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a rename, a project switch | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
@@ -468,7 +468,7 @@ Architecture doc: section 3 ("The VS Code extension")
 
 ### Chunk 10 — Drop the other model commands, and lift the rest above the engine
 
-Status: planned
+Status: in progress (10a)
 Wave: 3
 Owner: builder
 Depends on: 7

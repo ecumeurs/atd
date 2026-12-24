@@ -208,3 +208,6 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   - Go 1.27 may word JSON parse errors differently: look there first if the comparison
     differs.
   - G3 stays open for chunk 9, the extension's packages.
+- **Plan v9** (spec-writer, e188515): the preflight's corrections. No scope change.
+  - The repository's own `.atd` still has a `passthrough` provider, in no chunk: harmless,
+    the setting is ignored. `ATD.md`'s IDE agent fallback (two places) is for chunk 13.
