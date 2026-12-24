@@ -20,7 +20,7 @@ lockfiles = ["atd/go.mod", "extension/package-lock.json"]
 name = "Go"
 version = "1.27.5"
 cpe = "cpe:2.3:a:golang:go"
-source = "atd/go.mod 'go 1.27.5' (CI go-version-file); the stdlib is compiled into the atd binary. An installed ~/.local/bin/atd keeps its build's version until reinstalled: go1.25.0 on 2026-12-24"
+source = "atd/go.mod 'go 1.27.5' (CI go-version-file); the stdlib is compiled into the atd binary. An installed ~/.local/bin/atd keeps its build's version until reinstalled: go1.27.5 on 2026-12-24"
 host = true
 
 [[platform]]
@@ -37,9 +37,9 @@ source = "local: ~/services/ollama/compose.yaml image tag, bound to 127.0.0.1; l
 
 [[platform]]
 name = "Visual Studio Code"
-version = "1.150.0"
+version = "1.151.1"
 cpe = "cpe:2.3:a:microsoft:visual_studio_code"
-source = "host: code --version 2026-12-22; runs extension/ (engines.vscode ^1.60.0) on its bundled Node.js"
+source = "host: code --version 2026-12-24; runs extension/ (engines.vscode ^1.60.0) on its bundled Node.js"
 host = true
 
 [[platform]]
