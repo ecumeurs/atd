@@ -303,3 +303,7 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     each time. Files are embedded one after another, so small files index more slowly.
   - For the sync: `mechanic_index_chunking` says files are found with `git ls-files`; the
     code walks the tree.
+- **Found before M1:** the embedding model refuses passages dense in tokens, from about
+  4,100 characters, where atd cuts at 8,000: 13 of 38 sampled passages over 3,000
+  characters, in seven projects. The old atd dropped the passage; chunk 20 left the whole
+  file out. Its builder corrects it: such a passage is cut in two and tried again.
