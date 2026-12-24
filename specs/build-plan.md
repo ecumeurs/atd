@@ -596,7 +596,7 @@ stays in `exploration`, and so does its half of the deprecated-atom test.
 
 ### Chunk 11 — Eight small faults
 
-Status: planned
+Status: in progress
 Wave: 3
 Owner: builder
 Depends on: 4, 10

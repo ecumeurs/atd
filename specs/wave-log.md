@@ -238,3 +238,6 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     `semanticSearch`, `indexEntries` and `rank`, in `atd/pkg/indexer/search.go`.
   - For the architect at the gate: new dependency, `indexer` to `cosine`; `cmd` calls
     `indexer` for the search. No cycle.
+- **Plan v11** (spec-writer, 42a744c): the literal fallback of `search --query` is chunk
+  11's eighth fault, with `--scope`, `--limit`, its heading and its notice on stderr. An
+  index that can't be read falls back too, which the spec doesn't mention: left as it is.
