@@ -171,7 +171,7 @@ Started 2026-12-23, branch `v1-w2` in `~/work/atd-wt/v1-w2`, cut from `main` at
   (the driver), $8.35: chunk builders 22 %, driver 22 %, spec-writer 21 %, documentalist
   17 %, architect 15 %, security-advisor 4 %. 27 minutes.
 - **Waiting for the owner:**
-  1. The merge into `main`.
+  1. The merge into `main`: approved and done, 2026-12-24.
   2. O9: correct `atd_health_snapshot_schema`, or leave it.
   3. The Contract's version: `specification_atd_atom_retirement` asks for a major bump when
      a STABLE surface atom is retired. Not bumped: none of its guarantees concerns the web
