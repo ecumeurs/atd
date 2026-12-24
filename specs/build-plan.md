@@ -816,7 +816,10 @@ Architecture doc: none
 
 ### Chunk 14 — One owner of projects, files, atoms and settings
 
-Status: in progress
+Status: merged (w4, c7eca38)
+Record: 86f9717. 14a and 14b in one commit. This repository's atoms go from 126 to 84, those
+of its nested test projects being theirs; a key of the wrong type in `.atd` is still
+passed over in silence (wave log).
 Wave: 4
 Owner: senior (the same files and atoms as today on every project; only seven of
 the cases that differ are pinned)
@@ -948,7 +951,7 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
 
 ### Chunk 15 — What a reference means
 
-Status: planned
+Status: in progress
 Wave: 4
 Owner: senior (an ID found in the wrong project is a plausible answer, not an
 error)

@@ -409,3 +409,29 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
     `lib/render.js`). atd still runs from the workspace's root, so a rename in a workspace
     of several projects isn't shown to be right yet; only `atdOptions` has to change.
   - If `weave` fails after a rename, the file is renamed: the extension says so and opens it.
+- **Plan v20** (spec-writer, b3cb00a): chunk 19 runs atd, renames included, from the open
+  file's directory; O13 uses `lib/graph-page.js`.
+- **Chunk 14** merged (c7eca38). 580 tests pass. The comparison with its base: no difference
+  on the seven other projects; 14 in this repository, all from the files below.
+  1 agents, 67 tool calls, 7.8M tokens in / 115k out, max context 359k, $6.21 at API prices
+  - **This repository drops 56 files,** those of a nested project (one with its own `.atd`),
+    which are now that project's only: `atd/testdata/fixture_project` (`docs/`: 9 atoms,
+    `src/`: 5 files), `atd/testdata/fixture_workspace/zzfix_a` and `zzfix_b` (one atom and
+    2 files each), `test-fixtures/workspace-workflow` (`backend`: 1 atom, `frontend`: 2),
+    `test-workspace` (`project-a`: 1 atom, 1 file; `project-b`: 1 atom, `docs/recap.md`,
+    1 file), `tests/trace` (27 atoms, `src/logic.go`, `tests/logic_test.go`). The cause is
+    "one file, one project", not the git rule. Its atoms go from 126 to 84.
+  - **It adds 10,** files whose name or directory starts with a dot, which the git rule
+    counts: `.atd`, `.github/workflows/ci.yml` and `live.yml`, `.gitignore`, `.tech`, the
+    `.atd.workspace` of `atd/testdata/fixture_workspace`, `test-fixtures/workspace-workflow`
+    and `test-workspace`, `extension/.eslintrc.json` and `.gitignore`.
+  - The seven others drop no committed file and add 6 to 42 of the same kind, without any
+    change in what the compared commands print.
+  - Its context passed 280k, so chunk 15 goes to a fresh owner.
+  - Two tags in `atd/scripts/setup_test_workspace.sh`, a sample written by the script, now
+    name no atom: chunk 15's owner fixes them first, in a commit of their own.
+  - **The baseline has to be regenerated before the sync's first commit:** until then
+    `dogfood-quick` fails, and the hook with it on a commit that stages an atom.
+  - For the sync: `CLAUDE.md`, line 72, gives the coverage floors without `workspace` 80.
+  - For the owner: a key of the wrong type in `.atd` is passed over in silence, as before;
+    one project has one, and refusing it stopped every command there.
