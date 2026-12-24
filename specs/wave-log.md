@@ -211,3 +211,16 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
 - **Plan v9** (spec-writer, e188515): the preflight's corrections. No scope change.
   - The repository's own `.atd` still has a `passthrough` provider, in no chunk: harmless,
     the setting is ignored. `ATD.md`'s IDE agent fallback (two places) is for chunk 13.
+- **Chunk 10a** merged (1712ef0). The comparison shows no difference beyond the Semantic
+  column; the four planted changes are reported. 91 files, 5,190 lines out, 524 in.
+  figures: see the wave's
+  - `imports-allowed.txt` lost 16 lines: only `exploration` to `cosine`, `ollama` and
+    `store` are left, for 10b. The size list lost 3 lines.
+  - **Fault found:** `atd config <unknown word>`, so `config bloating-factor` too, prints
+    the help with status 0. Sent to spec-writer to place.
+  - `map` without `--atom` embeds the intent once before the search, so that a server
+    without an embedding model is an error and not an empty answer.
+  - Left over: the `text_generation` task, which nothing uses, in `config model` and
+    `init`; `testdata/golden/prompts/chat_manifesto.txt`. Sent to spec-writer too.
+  - For the sync: `service_atd_tiered_provider` still has the passthrough steps and the
+    `audit_*` tasks. `requirement_atd_model_commands` gets no test link, as the rules say.
