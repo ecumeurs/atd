@@ -58,7 +58,7 @@ so nothing is installed from it. Stopping after wave 3 would take:
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | merged into `main` (2026-12-24) |
 | 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | merged into `main` (2026-12-24) |
-| 4. Projects and references | 9, 14, 15 | wave 3; G3 for 9 | planned |
+| 4. Projects and references | 9, 14, 15 | wave 3; G3 for 9 | in progress |
 | 5. Across projects | 16, 17, 19 | wave 4 | planned |
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
 
@@ -432,7 +432,7 @@ Architecture doc: section 8
 
 ### Chunk 9 — The extension: tests, its two bugs, its packages
 
-Status: planned
+Status: in progress
 Wave: 4
 Owner: builder
 Depends on: G3
