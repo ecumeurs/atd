@@ -1,7 +1,6 @@
 # atd, first version (v1): build plan
 
-Status: v17 (2026-12-24): what `ancestry_complete` means (D35, D36) and the atom that
-describes it (D37), in chunk 15. The
+Status: v18 (2026-12-24): the corrections of wave 4's preflight, and chunk 9 built first. The
 architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -59,7 +58,7 @@ so nothing is installed from it. Stopping after wave 3 would take:
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | merged into `main` (2026-12-24) |
 | 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | merged into `main` (2026-12-24) |
-| 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
+| 4. Projects and references | 9, 14, 15 | wave 3; G3 for 9 | planned |
 | 5. Across projects | 16, 17, 19 | wave 4 | planned |
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
 
@@ -86,6 +85,9 @@ and 18 before 13: the interface is in atoms already written
 - **14, 15 and 16 go to one owner session if its context allows,** in that order:
   they change the same files. If a condition of design section 4 isn't met, work
   stops and goes to the owner.
+- **The captures of chunk 9** are written by the wave preflight and committed by the
+  chunk, on its branch, together with their tests: the commit hook refuses an atom
+  whose code is tagged and has no test.
 - **Extra line in a chunk, `Deletes:`** files it removes, tests included.
 - **Commands.** Chunk checks: `go build ./... && go vet ./...` and the tests of
   the packages touched, from `atd/`; `make -C atd dogfood-quick`; from chunk 3
@@ -435,7 +437,9 @@ Wave: 4
 Owner: builder
 Depends on: G3
 Architecture capture: `mechanic_vscode_rename_atom` and
-`mechanic_vscode_switch_project`, which its code already names
+`mechanic_vscode_switch_project`, which its code already names. This chunk commits
+them, with their entries in the two parents, in the commit that adds their tests
+(Workflow deltas)
 Architecture doc: section 3 ("The VS Code extension")
 
 - Goal: the extension reads the whole of what atd prints, renames in order, and
@@ -443,9 +447,11 @@ Architecture doc: section 3 ("The VS Code extension")
 - Scope: running atd moves to a module that needs no editor, tested with a fake
   `atd`. A warning on the error output doesn't discard the answer; a failure is
   shown. Rename waits, stops on failure, and opens the file under the id atd
-  reports. Packages at the versions of G3; unused ones go. ESLint checks the size
-  limits, with `activate` split to meet them. A CI job runs the tests. In the
-  same file, the `verify` job, which has Linux and Go, gains a step that runs
+  reports. Packages at the exact versions of G3 (wave log, "Wave 4"), those it lists
+  as removed gone, and the lockfile made again from nothing. Tests use `node:test`;
+  the scripts `compile`, `watch` and `package` go. ESLint checks the size limits, in
+  `lib/` too, with `activate` split to meet them. A CI job on Node 24 runs `npm ci`,
+  the lint and the tests. In the same file, the `verify` job, which has Linux and Go, gains a step that runs
   `bash tests/install_test.sh`. Out: which file an ID means (chunk 19).
 - Creates: `extension/lib/atd.js`, `extension/test/atd.test.js`,
   `extension/test/rename.test.js`, `extension/test/fake-atd.js`
@@ -453,6 +459,7 @@ Architecture doc: section 3 ("The VS Code extension")
   `extension/package-lock.json`, `extension/.eslintrc.json`,
   `extension/README.md`, `extension/test/extension.test.js`,
   `.github/workflows/ci.yml`
+- Deletes: `extension/test/suite.js`
 - Interfaces: what `update` prints after a rename —
   `atd/testdata/golden/update_rename.txt`, which the rename test reads
 - Spec sections: [the extension](master-spec.md#10-the-vs-code-extension), items
@@ -460,8 +467,11 @@ Architecture doc: section 3 ("The VS Code extension")
 - Atoms: `service_vscode_linker_features`, `service_vscode_atd_ui`,
   `specification_vscode_atd_linker`, `mechanic_vscode_codelens_provider`,
   `mechanic_vscode_sidebar_tree`
-- Revisions: `specification_vscode_atd_linker`: the rename's "(Not built)" part.
-- Done when: an answer of 200 KB arrives whole; `weave` never starts before
+- Revisions: "(Not built)" off `mechanic_vscode_rename_atom`, and off
+  `specification_vscode_atd_linker` for the rename and for rule 3 (the whole output
+  is read).
+- Done when: an answer of 200 KB arrives whole; nothing under `extension/` needs
+  `mocha`; `weave` never starts before
   `update` has ended with status 0; `.github/workflows/ci.yml` runs
   `bash tests/install_test.sh`; no function outside `lib/atd.js` starts a
   process; both new atoms have a test; `extension.js` has no function over 200
@@ -890,6 +900,21 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `service_atd_index` and `service_atd_tiered_provider`: any model given the task
   `embed` makes the embeddings, Nomic being only the one `init` writes; nothing
   stands in for it, and without one the command fails and names the setting.
+  `specification_atd_config` says the same where it describes `llm.models` (a `*`
+  doesn't cover `embed`) and `llm.fallback_model` (never used for `embed`).
+  Who lists the files: `module_atd_exploration` loses the paragraph that sends the
+  commands to `pkg/exploration` to walk files, and the one on `.gitignore` parsing;
+  in `mechanic_atd_exploration_graph`, `CrawlDocs` and `CrawlSrc` read the files
+  `workspace` lists and walk nothing; `mechanic_index_chunking` step 1,
+  `service_atd_index` and `service_atd_crawl` take the project's files instead of
+  walking directories; `mechanic_search_grep` steps 1 to 3 become that same list,
+  with what its interface and its expectations say of `config.ProjectRoot()` and of
+  `.atd` directories, while the extension filter of step 4 stays and applies to the
+  list. `specification_atd_link_placement`: the sentence that names directories never
+  scanned is rewritten for the git rule, those directories being left out only
+  outside git; the kinds of file never scanned stay.
+  "(Not built)" also comes off `service_atd_lint`, "One set of atoms" only, and off
+  the first rule of `user_story_atd_owner` (the same counts in every command).
 - Done when: `workspace` holds the only walk of a project's files, apart from the
   two in `atom.UpdateLinks`, which chunk 18 removes, and the only choice of the
   current project; `config` knows no workspace; `exploration` walks nothing; two
@@ -987,7 +1012,9 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   the rule for `ancestry_complete` of spec section 7, and what `trace` prints already:
   the `context` field (each atom met, by ID, with its summary), `code_links` and
   `test_links` as lists of strings, `atd/pkg/exploration` as source. The owner's
-  rulings (D35 to D37) cover `--force` for these.
+  rulings (D35 to D37) cover `--force` for these. `specification_atd_link_placement`:
+  a tag without brackets counts when its word names an atom under the new rule; a
+  plain ID that only another project has is prose.
 - Done when: the identity test gives the same answers for two projects sharing an
   ID, each alone, registered first, registered last, unregistered and at the
   root, a tag without brackets included; outside the four paths left to chunk 16, no graph has a key made of a
@@ -1109,7 +1136,9 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
 - Design docs: [design.md, section 3](design.md#3-the-rename)
 - Atoms: `module_atd_rename`, `service_atd_update`, `requirement_atd_workspaces`
 - Revisions: "(Not built)" off the three; `service_atd_update` also says what
-  `--set` and `--filter` refuse.
+  `--set` and `--filter` refuse. The marks also come off `user_story_atd_owner` (related
+  projects not confused, which chunks 15, 16 and 19 build with this one) and
+  `user_story_atd_intent_keeper` (renaming).
 - Done when:
   - `atom` writes no file but the one it is given, and `UpdateLinks` and its two
     walks are gone: `workspace` holds the only walk;
@@ -1162,10 +1191,12 @@ Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
 - Design docs: [growth.md](growth.md) rule 8
 - Atoms: `requirement_atd_editor_reading_aid`, `mechanic_vscode_link_provider`,
   `mechanic_vscode_hover_provider`, `mechanic_vscode_atd_config`,
-  `mechanic_vscode_atom_parser`
-- Revisions: "(Not built)" off `requirement_atd_editor_reading_aid`; the other
-  four, and the project switch's atom written for chunk 9, say who decides the
-  path.
+  `mechanic_vscode_atom_parser`, `mechanic_vscode_switch_project`,
+  `specification_vscode_atd_linker`
+- Revisions: "(Not built)" off `requirement_atd_editor_reading_aid`,
+  `mechanic_vscode_switch_project` and `specification_vscode_atd_linker` (rule 2,
+  path resolution, whose two steps on `docs_path` go); the other four say who
+  decides the path.
 - Done when: no code of the extension joins a docs path and an ID; the tests read
   the same stored `trace` answer as atd's own; with two projects sharing an ID, a
   plain ID opens the open file's own, whichever project is selected; a tag with a
