@@ -91,7 +91,8 @@ the workspace's, or the current directory without a workspace, and the defaults
 apply. A project's settings are its own `.atd` over the defaults, never over
 another project's [Not built]. An `.atd` that isn't valid JSON stops every
 command with status 1, naming the file and the error; `init --force` can still
-replace it [Not built: it is ignored and the defaults apply]. The old
+replace it [Not built: it is ignored and the defaults apply]. Help is printed
+whatever the file holds, by `config` and `workspace` without a word too. The old
 PascalCase keys are read too. Keys that served dropped parts (`webui`, `verify`, `bloating_factor`,
 `diff_similarity_threshold`, a provider of type `passthrough`) are still
 accepted and ignored.
@@ -396,7 +397,11 @@ text of atoms and source files, and nothing else leaves the machine.
 - **`config model`** shows which servers and models answer.
 
 When no model answers, each of the first three fails with status 1, names the
-missing model, and writes nothing. If only the embedding of a search
+missing model, and writes nothing. Only a model given the task `embed` in `.atd`
+makes embeddings: not one with the task `*`, nor `fallback_model`. Without one,
+`index`, `search --query` and the search of `map --file` fail with status 1 and
+name the setting to add; the `.atd` stays valid, and every other command works
+[Not built: a general model stands in without a word]. If only the embedding of a search
 fails, it falls back to a literal search and says so. When `index` can't index
 some of the files, it keeps what it had of those, indexes the others, names the
 files left and ends with status 1; the same command run again finishes. A

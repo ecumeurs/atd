@@ -95,3 +95,17 @@ spec, and put to the owner, who didn't object when approving it.
   when only some files fail, the others are kept, those left are named and the
   status is 1. Rejected: undoing the whole run, which loses good work. Now in:
   [section 9](master-spec.md#9-commands-that-use-a-model).
+- **D31 (2026-12-24, owner): `atd_health_snapshot_schema` says
+  `has_business_origin`,** the field `atd trace` prints; the output doesn't
+  change. Closes O9. Now in: the atom.
+- **D32 (2026-12-24, owner): the Contract stays at 2.0,** although wave 2 retired
+  STABLE surface atoms, for which `specification_atd_atom_retirement` asks for a
+  major version. None of its guarantees concerned the removed parts, and it went
+  to 2.0 for this version already.
+- **D33 (2026-12-24, owner): only a model given the task `embed` makes
+  embeddings.** A general model gives poor matches without a word. Closes O10. Now
+  in: [section 9](master-spec.md#9-commands-that-use-a-model), built by chunk 14.
+- **D34 (2026-12-24, owner): help is printed whatever the `.atd` holds,** by bare
+  `config` and `workspace` too; every command that runs still fails on a broken
+  one. The owner agreed to this and to D29 as they had been settled. Now in:
+  [section 3](master-spec.md#configuration), built by chunk 14.

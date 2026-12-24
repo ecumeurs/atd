@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v14 (2026-12-24): chunk 20 as corrected for long passages, and what it
-leaves to chunk 14. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v15 (2026-12-24): the owner's rulings on wave 3's report, in chunks 14 and
+18. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -735,7 +735,7 @@ Architecture doc: none
   `Index` is 163 lines long: it is split, not added to. A method of `store` that
   nothing calls any more goes. In this repository's `.atd`, the embedding model's task
   `embedding` becomes `embed`. Out: recording which model made the index, and which
-  model may embed (O10).
+  model may embed (chunk 14).
 - Creates: `atd/pkg/indexer/index_test.go`
 - Changes: `atd/pkg/indexer/index.go`, `atd/pkg/store/index.go`,
   `atd/pkg/store/store_test.go`, `atd/pkg/ollama/provider.go`,
@@ -750,7 +750,7 @@ Architecture doc: none
 - Revisions: `service_atd_index`: a file is indexed whole or keeps what the index
   held; with no embedding, status 1, the model named, nothing written; with some
   files left, they are named, status 1, and the same command finishes. What it says
-  of Nomic waits for O10. `mechanic_index_chunking`: the file is embedded whole
+  of Nomic is chunk 14's. `mechanic_index_chunking`: the file is embedded whole
   before it is stored, its workers no longer insert, and a passage too long for the
   model is stored in parts. `mechanic_index_schema`: a
   file's rows are replaced in one transaction.
@@ -826,7 +826,11 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   goes to stderr. `indexer.Search` no longer prints nor calls its caller back
   (growth rule 2): it returns its results, whether they are those of the literal
   search, and its notices, which `search` and `map` print on stderr;
-  `SearchOptions.OnFallback` goes. The two unused
+  `SearchOptions.OnFallback` goes. Only a model whose tasks name `embed` serves that
+  task: neither `*`, `fallback_model`, the old `model` key nor the built-in default
+  does. Without one, `index`, `search --query` and the search of `map --file` fail
+  with status 1 before any server is asked, and name the setting to add; loading the
+  `.atd` never fails for it, and the other tasks keep their fallbacks. The two unused
   settings chunk 10 left in `Config` go. The test sandbox loads the current
   project through `workspace`, as the commands do; `workspace` imports only
   `config`, and its own tests that use the sandbox are in package
@@ -859,7 +863,9 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `atd/cmd/atd/cmd/crawl.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/workspace.go`,
   `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
-  `atd/cmd/atd/cmd/listing_commands_test.go`, `atd/pkg/testutil/testutil.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/pkg/ollama/provider.go`, `atd/pkg/ollama/provider_test.go`,
+  `atd/pkg/testutil/testutil.go`,
   `atd/internal/guards/imports_test.go` (one row: pkg/testutil may import config
   and pkg/workspace)
 - Deletes: `atd/pkg/exploration/gitignore.go`
@@ -868,17 +874,21 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   to write in the index, a whole file at a time — `atd/pkg/store/index.go`
 - Spec sections: [configuration](master-spec.md#configuration),
   [which atoms and files count](master-spec.md#4-which-atoms-and-files-count),
+  [commands that use a model](master-spec.md#9-commands-that-use-a-model),
   items 4, 9, 13, 17
 - Design docs: [design.md, section 2](design.md#2-projects-and-atoms);
   [section 7](design.md#7-tried)
 - Atoms: `module_atd_projects`, `rule_atd_atoms_are_those_under_docs_path`,
   `rule_atd_file_has_one_project`, `rule_atd_project_own_settings`,
   `specification_atd_config`, `module_atd_exploration`, `service_atd_search`,
-  `service_atd_map`
+  `service_atd_map`, `service_atd_index`, `service_atd_tiered_provider`
 - Revisions: "(Not built)" off the first four and `specification_atd_config`, and
   off `specification_atd_link_placement` for the files scanned.
   `specification_atd_config` also says that help is printed whatever the `.atd`
   holds; `service_atd_search`, that a negative `--limit` is refused.
+  `service_atd_index` and `service_atd_tiered_provider`: any model given the task
+  `embed` makes the embeddings, Nomic being only the one `init` writes; nothing
+  stands in for it, and without one the command fails and names the setting.
 - Done when: `workspace` holds the only walk of a project's files, apart from the
   two in `atom.UpdateLinks`, which chunk 18 removes, and the only choice of the
   current project; `config` knows no workspace; `exploration` walks nothing; two
@@ -893,7 +903,11 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   --query x --limit -1` gives status 1 and names the option, with no model
   reachable; `indexer.Search` writes nothing on stdout or stderr itself, and its
   notices, that of a project without an index included, come out on stderr from the
-  command;
+  command; with an `.atd` that has a `*` model and a `fallback_model`, both on a
+  server that answers, but no `embed` model, `index`, `search --query` and
+  `map --file` give status 1, name the task `embed` and `llm.models` and write
+  nothing, `map --atom` and `map --new` answer, `config model` shows `embed` as
+  missing, and `stats` and `lint` work;
   `config.go` is off the size list.
 - Verification: chunk checks, plus the comparison, and a commit through the hook
   in a git worktree.
@@ -1057,11 +1071,14 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
   order. `links` gains the rewriting of a tag's ID. `--workspace` on `update`.
   `update` refuses a field of `--set` or a part of `--filter` that has no `=` or no
   name before it. Today it skips the first kind in silence, so a filter matches
-  more atoms than asked, and writes `--set =5` as a nameless line.
+  more atoms than asked, and writes `--set =5` as a nameless line. The refusal to
+  change a STABLE BUSINESS atom no longer offers "force:true (MCP)", in `update.go`
+  and `edit.go`: the MCP server is gone.
 - Creates: `atd/pkg/rename/plan.go`, `atd/pkg/rename/write.go`,
   `atd/pkg/rename/plan_test.go`, `atd/pkg/rename/write_test.go`,
   `atd/cmd/atd/cmd/rename_test.go`
-- Changes: `atd/pkg/atom/update.go`, `atd/pkg/atom/update_scope_test.go`,
+- Changes: `atd/pkg/atom/update.go`, `atd/pkg/atom/edit.go`,
+  `atd/pkg/atom/update_force_test.go`, `atd/pkg/atom/update_scope_test.go`,
   `atd/pkg/atom/update_links_substring_test.go`,
   `atd/pkg/atom/update_known_defects_test.go`, `atd/pkg/links/write.go`,
   `atd/pkg/links/links_test.go`, `atd/cmd/atd/cmd/update.go`,
@@ -1092,6 +1109,7 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
   - `--set status`, `--set status,priority=4`, `--set =5` and
     `--filter status=DRAFT,foo` each give status 1, name the faulty part and write
     nothing; `--set priority=` is accepted as today;
+  - no message of atd names MCP, and the refusal still names `--force`;
   - the same command gives the same bytes ten times;
   - `rename` has a coverage floor; `atom/update.go` is off the size list.
 - Verification: chunk checks, plus the comparison, `npm test` in `extension/`

@@ -31,11 +31,10 @@ Status: current, 2026-12-23
   VS Code extension. The formats are frozen.
 - Decided and not built: one rule for which atoms count, renames that reach
   every tag, plain IDs in a workspace, writing only in the current project, an
-  invalid `.atd` that stops every command.
+  invalid `.atd` that stops every command, embeddings from a model meant for them
+  only.
 - Added to the approved spec the same day: an unregistered project gets the
   results it gets alone and doesn't count in the one around it; a redundant type
   prefix makes an ID unknown; a reference to an absent project isn't checked;
   `lint` refuses an id that isn't its file's name; one workspace loader.
-- Open questions: two, which block nothing: O9, a STABLE atom that misnames a field
-  `trace` prints; O10, whether a general model may stand in for the embedding model.
-  The intent records are written.
+- Open questions: none. The intent records are written.
