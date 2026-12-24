@@ -307,3 +307,7 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   4,100 characters, where atd cuts at 8,000: 13 of 38 sampled passages over 3,000
   characters, in seven projects. The old atd dropped the passage; chunk 20 left the whole
   file out. Its builder corrects it: such a passage is cut in two and tried again.
+- **Dependencies** (security-advisor, dcff0dd): CLEAR. 53 findings gone (Go 41, SQLite 12);
+  the 20 left are the extension's packages, for chunk 9. `.tech` is up to date.
+  - The installed atd keeps the 53 until I1. The daily sweep reads `~/work/atd`, on another
+    branch and without `.tech`, so it doesn't watch atd's platforms: to tell the owner.
