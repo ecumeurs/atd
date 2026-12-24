@@ -21,9 +21,9 @@ To resolve which Ollama server and model serve a given task, by checking the con
 `atd config model` shows which servers and models answer.
 
 Given a task type (`code_analysis`, `text_analysis`, `embed`):
-1. The candidate models are those of `llm.models` in `.atd` whose tasks name the task or `*`, by priority; with none, the fallback model
+1. The candidate models are those of `llm.models` in `.atd` whose tasks name the task or `*`, by priority; with none, the fallback model. `embed` is the exception, because vectors of two models cannot be compared: only a model whose tasks name `embed` serves it, never `*`, `llm.fallback_model`, the old `model` key or the built-in default. With no such model, `index`, `search --query` and the search of `map --file` fail with status 1 before any server is asked, and name the setting to add; loading the `.atd` does not fail for it
 2. For each candidate in turn, the first provider of `llm.providers` that has it serves it. A provider is asked for its models on `/api/tags` at its `base_url`, within `timeout_ms`. A `passthrough` provider entry is not a server and is ignored
-3. If no candidate is available, `llm.fallback_model` is looked for the same way
+3. If no candidate is available, `llm.fallback_model` is looked for the same way, except for `embed`
 4. If none is found, resolution fails, naming the task, the models it looked for and the servers, and the command that needed the model fails with status 1
 5. Once a provider + model is resolved, the actual `Generate`/`Embed` HTTP call is bounded by `llm.generate_timeout_ms` in `.atd` (default 120000ms if unset — separate from the health-check `timeout_ms` used for the `/api/tags` probe in step 2), so a slow or stalled backend fails with a clear "timed out after Nms" error instead of hanging indefinitely. `atd init` and `atd init --upgrade` write this key into the nearest `.atd` at its default value so the bound stays visible rather than an invisible Go-side-only default.
 6. Every `Generate` call sends `options.num_ctx` set to `llm.num_ctx` in `.atd` (default 8192 tokens if unset), so the model sees the whole prompt instead of running at Ollama's 4096-token default, which truncates or refuses prompts that embed a whole atom and a whole source file.

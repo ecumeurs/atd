@@ -38,9 +38,9 @@ The `dependents:` side is weave-derived, so a governance atom holding dependents
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[rule_atd_governance_graph_isolation]]`
-- **Predicate:** `atd/pkg/atom/parse.go` — `IsGovernanceType`, `BareAtomID`
+- **Predicate:** `atd/pkg/atom/parse.go` — `IsGovernanceType`
 - **Reported by:** `atd/cmd/atd/cmd/lint.go` — `runLint`
-- **Repaired by:** `atd/pkg/exploration/weave.go` — `stripGovernanceParents`, `weaveSingleProject`, `weaveWorkspace`
+- **Repaired by:** `atd/pkg/exploration/weave.go` — `Weave`, `sortParents`
 
 ## EXPECTATION (For Testing)
 - `atd lint` on a corpus where a `CONTRACT` declares `parents:` or `dependents:` exits non-zero and names the offending references.

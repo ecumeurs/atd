@@ -19,15 +19,13 @@ dependents:
 To centralize and provide a unified, predictable method for traversing, mapping, and reading the ATD atom dependency graph and corresponding source implementations.
 
 ## THE RULE / LOGIC
-(Not built: the graph is one project's. It walks no files, resolves no references and holds no model code; which files and atoms a project has, and what a reference means, are asked of the component that owns projects and workspaces. Another project's atom is fetched by its project and id and kept apart from the graph's own.)
+The graph is one project's. It walks no files, resolves no references and holds no model code: which files and atoms a project has, and what a reference means, are asked of the component that owns projects and workspaces. Another project's atom is fetched by its project and id and kept apart from the graph's own. (Not built for the whole workspace: `stats --workspace` and `crawl --workspace` still have this module load every project into one graph, keyed by project name and id, through `LoadWorkspace`.)
 
-The CLI tools must not implement their own filepath walking or custom parsing for the graph. Instead, they must rely on the `pkg/exploration` module. This module guarantees consistent generation of the bidirectional `.atom.md` matrix, handling circular dependencies, validating formats gracefully (or creating stubs for malformed elements), and establishing implementations via `@spec-link` references. 
-
-Future upgrades (like strict `.gitignore` parsing) apply globally to the ecosystem when implemented here.
+Commands build no graph of their own. This module generates the bidirectional atom graph, handles circular dependencies, keeps a stub for an atom file that can't be read as an atom, and links implementations through `@spec-link` tags.
 
 ## TECHNICAL INTERFACE (The Bridge)
-- **Library Package:** `scripts/pkg/exploration`
-- **Exposed Types:** `DependencyGraph`, `AtomNode`
+- **Library Package:** `atd/pkg/exploration`
+- **Exposed Types:** `Explorer`, `DependencyGraph`
 - **Code Tag:** `@spec-link [[module_atd_exploration]]`
 
 ## EXPECTATION (For Testing)

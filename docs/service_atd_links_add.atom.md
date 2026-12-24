@@ -21,6 +21,7 @@ Write a link tag on the declaration it is about, in the comment syntax of the fi
 - `atd links add <atom id> <file>:<declaration>` inserts `@spec-link` followed by the bracketed id as a comment directly above the named declaration, below any existing comment of that declaration, with the declaration's indentation.
 - The target may be a declaration name (`Attack`, `(*Game).Attack`, `Game.Attack`, a test title) or a line number. Without a target the file must have exactly one declaration; otherwise the command lists the declarations and writes nothing.
 - `--test` writes `@test-link` instead.
+- An id typed with a redundant type prefix is accepted, and the tag holds the atom's own id.
 - The comment marker is the language's own: `//` for Go, C, JavaScript and TypeScript, `#` for Python, shell, YAML and Dockerfiles, `--` for SQL, an HTML comment in a Vue template. A tag is never written above an interpreter line (`#!`).
 - Refusals, each with nothing written: the atom does not exist (the closest existing id is suggested); the atom's type is never linked from code and the file is not an end-to-end test; a `@spec-link` is asked for in a test file; the target is not found or is ambiguous.
 - After inserting, the file is scanned again and the write happens only if the tag reads back as attached to the target. Asking for a tag that is already there changes nothing.

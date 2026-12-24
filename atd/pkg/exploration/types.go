@@ -64,6 +64,7 @@ type TestLink struct {
 	E2E      bool      `json:"e2e,omitempty"`
 }
 
+// @spec-link [[atd_health_snapshot_schema]]
 type TraceSnapshot struct {
 	TargetID      string               `json:"target_id"`
 	Layer         string               `json:"layer"`

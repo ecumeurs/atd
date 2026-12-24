@@ -18,7 +18,7 @@ human_name: Link Tag Placement
 Define which piece of code a `@spec-link` or `@test-link` tag belongs to, so that every command that reads tags gives the same answer and a tag attached to nothing can be told from one attached to a declaration.
 
 ## THE RULE / LOGIC
-A tag is the text `@spec-link` or `@test-link` followed by an atom id, normally in double square brackets, written in a comment. The same text inside a string literal, or directly after a quote or backtick, is a quotation and not a tag. A tag written without brackets counts only when the word after it is the id of an existing atom.
+A tag is the text `@spec-link` or `@test-link` followed by an atom id, normally in double square brackets, written in a comment. The same text inside a string literal, or directly after a quote or backtick, is a quotation and not a tag. A tag written without brackets counts only when the word after it names an atom as a reference written in that file would; a plain id that only another project has is prose.
 
 Every tag gets exactly one scope:
 
@@ -48,9 +48,7 @@ TypeScript, JavaScript, PHP and C/C++ are the languages atd is used on most, and
 
 A member can be named in either spelling when asking for it (`Grid.at` or `Grid::at`), and the bare name of a type means the type, not its constructor.
 
-Files scanned: every file that is not prose, data or binary. Declarations are recognised in Go, TypeScript, JavaScript (with JSX/TSX), Vue, C and C++ (sources and headers), PHP, Python, shell, SQL and CSS, and more loosely in other brace languages (Java, Kotlin, Rust, C#, Swift). A file is a test file by its name: `_test`, `.test.`, `.spec.`, `test_` and, for PHP, C++, Java, Kotlin, C#, Swift and Scala, a name ending in `Test` or `Tests` (`UserTest.php`). YAML, TOML, Dockerfiles, Makefiles, HTML and files of unknown type are treated as files without declarations. Markdown, plain text, JSON, lock files, images and archives, and anything under a dot-directory, `vendor`, `node_modules`, `dist` or `build` are never scanned.
-
-(Not built: the files scanned are those of the project's own file list, which is what git does not ignore, so a tracked file under `build`, `dist` or `vendor` is read.)
+Files scanned: every file of the project's own file list that is not prose, data or binary. Declarations are recognised in Go, TypeScript, JavaScript (with JSX/TSX), Vue, C and C++ (sources and headers), PHP, Python, shell, SQL and CSS, and more loosely in other brace languages (Java, Kotlin, Rust, C#, Swift). A file is a test file by its name: `_test`, `.test.`, `.spec.`, `test_` and, for PHP, C++, Java, Kotlin, C#, Swift and Scala, a name ending in `Test` or `Tests` (`UserTest.php`). YAML, TOML, Dockerfiles, Makefiles, HTML and files of unknown type are treated as files without declarations. Markdown, plain text, JSON, lock files, images and archives are never scanned. The file list is what git does not ignore, so a tracked file under a dot-directory, `vendor`, `dist` or `build` is read. Outside a git repository, dot-files, dot-directories, `vendor`, `node_modules`, `dist` and `build` are left out.
 
 ## TECHNICAL INTERFACE
 - **Package:** `pkg/links` — `ScanFile(rel, content, opts)` returns a `FileScan` with `Decls` and `Tags`; each `Tag` has `Kind`, `ID`, `Line`, `Scope`, `How` (`above`, `inside`, `trailing`, `sole-test`), `DeclName`, `Start`, `End`.

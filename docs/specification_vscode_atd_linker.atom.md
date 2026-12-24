@@ -29,7 +29,7 @@ The extension implements standard VS Code language features:
 4.  **CodeLensProvider**: In `.atom.md` files, displays a status bar at the top with ancestry completeness, implementation coverage, and test coverage metrics.
 
 ### Commands
-1.  **Rename atom**: with an atom file open, asks for a new id, refusing an empty one or one with spaces or parentheses, renames through `atd update`, then runs `atd weave` and opens the file under its new name. (Not built: it waits for the update to finish before anything else, stops and shows why if it fails, and opens the file under the id the command line reports. Today it starts `weave` without waiting.)
+1.  **Rename atom**: with an atom file open, asks for a new id, refusing an empty one or one with spaces or parentheses, renames through `atd update`, then runs `atd weave` and opens the file under its new name. It waits for the update to finish before anything else, stops and shows why if it fails, and opens the file under the id the command line reports.
 2.  **Switch project**: in a workspace of several projects, lists them with their paths, marks the active one and makes the chosen one active.
 
 ### Visualizations
@@ -42,7 +42,7 @@ The extension implements standard VS Code language features:
 2.  **Path Resolution** (not built: which file an id means is asked of the command line, run from the open file's directory, and a plain id is looked up in the open file's own project; the extension holds no rule of its own): 
     - Loads `docs_path` from `.atd` JSON.
     - Resolves `[[ID]]` to `<workspaceRoot>/<docs_path>/ID.atom.md`.
-3.  **Reading the command line** (not built: the whole output is read, however long, and is not discarded because a warning was printed; today only the first chunk is read).
+3.  **Reading the command line**: the whole output is read, however long, and is not discarded because a warning was printed. Only the exit status makes a failure.
 4.  **Health Integration**: 
     - Invokes `atd trace <ID>` as a subprocess to retrieve the `HealthSnapshot` JSON.
     - Maps the snapshot to UI elements (Hover, CodeLens, Tree Items).

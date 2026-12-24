@@ -18,10 +18,10 @@ dependents: []
 To describe the file discovery, content chunking, and embedding generation pipeline used by `atd index` to build the semantic vector index.
 
 ## THE RULE / LOGIC
-1. **File Discovery:** walks the directory tree under `--dir`, leaving out what `.gitignore` excludes, dot-files and dot-directories, and `vendor`, `node_modules`, `dist` and `build`.
+1. **File Discovery:** takes the project's files under `--dir`, as the owner of projects lists them: what git does not ignore, less other projects' and less what `gitignore_patterns` excludes; outside git, a walk with the fallback exclusions.
 2. **Extension Filtering:** by mode:
    - `code`: files whose extension is in `supported_extensions` of `.atd` (the default list holds no `.md`).
-   - `docs`: `.atom.md` files.
+   - `docs`: `.atom.md` files under the docs path.
    - `all`: both.
 3. **Mtime Caching:** each row holds its file's modification time. A file whose time is unchanged is skipped; a file no longer on disk is passed over.
 4. **Chunking Strategy:**
@@ -38,7 +38,7 @@ To describe the file discovery, content chunking, and embedding generation pipel
 - **Depends on:** `ollama.QueryEmbed()`, `config.ActiveConfig.SupportedExtensions`
 
 ## EXPECTATION (For Testing)
-- Given a directory with 3 Go files and 2 `.atom.md` files, mode `all` should index all 5.
+- Given a directory with 3 Go files and 2 `.atom.md` files under the docs path, mode `all` should index all 5.
 - Files unchanged since last indexing should be skipped (mtime check).
 - Code pieces of 20 characters or fewer do not appear in the database.
 - A passage too long for the model is stored in parts that put end to end are the passage.

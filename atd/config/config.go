@@ -35,6 +35,7 @@ const (
 	DiscoveryMethodHybrid = "hybrid"
 )
 
+// @spec-link [[specification_atd_config]]
 type Config struct {
 	DocsDir                 string          `json:"docs_dir,omitempty"`
 	CodePaths               []string        `json:"code_paths,omitempty"`
