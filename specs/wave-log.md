@@ -435,3 +435,10 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
   - For the sync: `CLAUDE.md`, line 72, gives the coverage floors without `workspace` 80.
   - For the owner: a key of the wrong type in `.atd` is passed over in silence, as before;
     one project has one, and refusing it stopped every command there.
+- **Two gaps after chunk 14** (spec-writer, ad816c6): a broken `.atd.workspace` stops the
+  commands (D38, now in the spec). O14: warn about a key of the wrong type, proposed for
+  chunk 17.
+  - **O15, a regression of chunk 14:** a broken `.atd` in one listed project stops the
+    commands of the others, commit hook included; the atd of wave 3 doesn't. Proposed: the
+    others treat it as a project that isn't on the machine, in chunk 16. To settle before
+    wave 5's preflight, and in any case before I2. Chunk 15 leaves it as it is.
