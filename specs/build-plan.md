@@ -1,6 +1,6 @@
 # atd, first version (v1): build plan
 
-Status: v18 (2026-12-24): the corrections of wave 4's preflight, and chunk 9 built first. The
+Status: v19 (2026-12-24): the corrections of wave 4's preflight, and chunk 9 built first. The
 architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -449,7 +449,9 @@ Architecture doc: section 3 ("The VS Code extension")
   shown. Rename waits, stops on failure, and opens the file under the id atd
   reports. Packages at the exact versions of G3 (wave log, "Wave 4"), those it lists
   as removed gone, and the lockfile made again from nothing. Tests use `node:test`;
-  the scripts `compile`, `watch` and `package` go. ESLint checks the size limits, in
+  the scripts `compile`, `watch` and `package` go. `tsconfig.json` stays for the
+  editor's checks (`// @ts-check`): it includes `lib/`, and `noEmit` may replace the
+  options that only served the build (`outDir`, `sourceMap`, `rootDir`). ESLint checks the size limits, in
   `lib/` too, with `activate` split to meet them. A CI job on Node 24 runs `npm ci`,
   the lint and the tests. In the same file, the `verify` job, which has Linux and Go, gains a step that runs
   `bash tests/install_test.sh`. Out: which file an ID means (chunk 19).
@@ -457,6 +459,7 @@ Architecture doc: section 3 ("The VS Code extension")
   `extension/test/rename.test.js`, `extension/test/fake-atd.js`
 - Changes: `extension/extension.js`, `extension/package.json`,
   `extension/package-lock.json`, `extension/.eslintrc.json`,
+  `extension/tsconfig.json`,
   `extension/README.md`, `extension/test/extension.test.js`,
   `.github/workflows/ci.yml`
 - Deletes: `extension/test/suite.js`
@@ -1004,8 +1007,10 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `mechanic_atd_exploration_graph`, `service_atd_links_add`,
   `requirement_atd_workspaces`, `specification_atd_link_placement`,
   `atd_health_snapshot_schema`
-- Revisions: "(Not built)" off the first four; `service_atd_links_add`: a
-  redundant prefix is accepted and the right ID written. `contract_atd`,
+- Revisions: "(Not built)" off the first two; on `module_atd_exploration` and
+  `mechanic_atd_exploration_graph` it is narrowed to what chunk 16 still has to move:
+  the explorer's `LoadWorkspace`, `stats --workspace` and `crawl --workspace`.
+  `service_atd_links_add`: a redundant prefix is accepted and the right ID written. `contract_atd`,
   invariant 2: "(Not built for the absent project...)" comes off. The atom is
   STABLE, so this needs `--force`; approving this plan covers it, since it only
   removes a mark (Workflow deltas). `atd_health_snapshot_schema`, STABLE too, takes
@@ -1062,7 +1067,8 @@ Architecture doc: sections 3 and 7 (items 1, 2 and 6)
 - Design docs: [design.md, section 2](design.md#2-projects-and-atoms)
 - Atoms: `mechanic_atd_weave`, `rule_atd_governance_graph_isolation`,
   `service_atd_stats`, `service_atd_crawl`, `requirement_atd_workspaces`
-- Revisions: "(Not built)" off `mechanic_atd_weave`, and off
+- Revisions: "(Not built)" off `mechanic_atd_weave`, off what chunk 15 left of it on
+  `module_atd_exploration` and `mechanic_atd_exploration_graph`, and off
   `requirement_atd_workspaces` except for the rename (chunk 18).
   `service_atd_crawl`: `--gaps` lists the STABLE atoms without code, less the
   types that code never links or that the settings exclude, business atoms when
