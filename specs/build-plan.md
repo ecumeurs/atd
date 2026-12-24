@@ -1,7 +1,7 @@
 # atd, first version (v1): build plan
 
-Status: v9 (2026-12-24): corrections of wave 3's intent preflight, in chunks 10,
-11, 14, 15 and 16. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v10 (2026-12-24): what chunk 10a left over, placed in chunks 10 (10b) and
+11. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -492,7 +492,13 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   file of its own. In 10b, the moved search and its deprecated-atom test keep
   their `@spec-link` and `@test-link [[specification_atd_atom_retirement]]`; the
   `WorkspaceSearch` half of `workspace_search_test.go` moves to `indexer`, its
-  `CrawlWorkspaceDocs` half stays.
+  `CrawlWorkspaceDocs` half stays. `map --file` embeds the intent once per run,
+  in a workspace too: the search in `indexer` returns the embedding's error to
+  `map` instead of falling back, and the extra `QueryEmbed` call in `map.go` goes.
+  How `map` asks for that is the builder's choice; a project without an index is
+  treated as today, and `search --query` answers as today, its fallback to a
+  literal search included. `config model` no longer lists the `text_generation`
+  task, which nothing uses; an `.atd` that names it stays valid.
 - Creates: `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
   `atd/cmd/atd/cmd/trace_workspace_test.go`,
   `atd/cmd/atd/cmd/no_model_test.go`,
@@ -505,7 +511,9 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `atd/cmd/atd/cmd/map_llm_test.go`, `atd/cmd/atd/cmd/live_llm_test.go` (10b: it
   calls `exploration.SemanticSearch`),
   `atd/cmd/atd/cmd/map_link_recommendation_known_defects_test.go`,
-  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/search.go`,
+  `atd/cmd/atd/cmd/config.go`,
+  `atd/cmd/atd/cmd/listing_commands_test.go` (10b: the tasks `config model` lists),
+  `atd/cmd/atd/cmd/search.go`,
   `atd/cmd/atd/cmd/index.go`, `atd/config/config.go`,
   `atd/config/dropped_keys_test.go` (the test that the four settings above are
   still accepted),
@@ -526,7 +534,8 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   10b: `atd/pkg/exploration/semantic_search_test.go`,
   `atd/pkg/exploration/search_deprecated_test.go` and
   `atd/pkg/exploration/semantic_search_staleness_known_defect_test.go`, their
-  cases moved to `indexer`.
+  cases moved to `indexer`; `atd/testdata/golden/prompts/chat_manifesto.txt`,
+  which nothing reads.
 - Shared: `atd/testdata/dogfood_baseline.txt`,
   `atd/internal/guards/size-list.txt`, `atd/internal/guards/imports-allowed.txt`
 - Interfaces: `LinkProblems`, `ListFiles` — `atd/pkg/exploration/explorer.go`
@@ -571,7 +580,9 @@ Architecture doc: sections 2, 3 ("The model side") and 8
   `search --query` with no model give status 1, name the missing model and leave
   no file. 10b: `store` and `cosine` are imported by `indexer` alone, no package
   below `indexer` imports a model package, and the list of allowed exceptions is
-  empty of them. The exact text `check --full` prints is pinned by a test
+  empty of them; a test counts one embedding for a `map --file` run, alone and in a
+  workspace, and `TestMapDiscoverWithoutAnEmbeddingModelFails` still passes
+  unchanged. The exact text `check --full` prints is pinned by a test
   (`check_full.txt` holds only the parsed rows). The comparison is identical but
   for the Semantic column, and its own tests show it still reports a changed
   count, status or summary and a base cell that isn't `-`.
@@ -580,7 +591,7 @@ Architecture doc: sections 2, 3 ("The model side") and 8
 - Split rule: always split. 10a: the removals. 10b: the search moved to
   `indexer`.
 
-### Chunk 11 — Six small faults
+### Chunk 11 — Seven small faults
 
 Status: planned
 Wave: 3
@@ -601,9 +612,14 @@ Architecture doc: none
   `links` neither lists nor counts it, in any of its forms. The filter sits in the
   explorer, in `addScan` and `ScanOne`: `pkg/links` imports nothing and can't know
   which atoms exist, so it goes on marking such a tag `Bare`.
+  `config` and `workspace` refuse a word that is none of their subcommands, with
+  status 1 and the word named, as `atd` itself does; today they print their help
+  with status 0. Without a word, both still print it with status 0.
   One more fault, an invalid `.atd`, is in chunk 14.
 - Changes: `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/query.go`, `atd/cmd/atd/cmd/links.go`,
+  `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/workspace.go`,
+  `atd/cmd/atd/cmd/workspace_integration_test.go`,
   `atd/pkg/exploration/query.go`, `atd/pkg/exploration/explorer.go`,
   `atd/pkg/exploration/query_test.go`, `atd/cmd/atd/cmd/update_test.go`,
   `atd/cmd/atd/cmd/listing_commands_test.go`,
@@ -633,7 +649,10 @@ Architecture doc: none
   new `.atd` has none of the
   keys `webui`, `verify`, `diff_similarity_threshold` and `bloating_factor`, and
   no provider of type `passthrough` (`init.go` writes one, `ide_agent`, which this
-  chunk removes).
+  chunk removes), and that no model in it has the task `text_generation`; a test
+  shows that `config bloating-factor` and `workspace` with an unknown word give
+  status 1, and both without a word status 0; the comparison may show that status
+  change.
 - Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
   keys passes only once 10 and 11 are both merged: it is the one failure allowed
   in this chunk, and must pass at the wave gate.
