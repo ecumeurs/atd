@@ -1,6 +1,6 @@
 # atd, first version (v1): build plan
 
-Status: v10 (2026-12-24): what chunk 10a left over, placed in chunks 10 (10b) and
+Status: v11 (2026-12-24): the literal search behind `search --query`, in chunk
 11. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -594,12 +594,12 @@ Architecture doc: sections 2, 3 ("The model side") and 8
 Record: 10b adds `atd/pkg/exploration/search_test.go`, not in Creates: the literal search
 stays in `exploration`, and so does its half of the deprecated-atom test.
 
-### Chunk 11 — Seven small faults
+### Chunk 11 — Eight small faults
 
 Status: planned
 Wave: 3
 Owner: builder
-Depends on: 4
+Depends on: 4, 10
 Architecture capture: none
 Architecture doc: none
 
@@ -618,11 +618,20 @@ Architecture doc: none
   `config` and `workspace` refuse a word that is none of their subcommands, with
   status 1 and the word named, as `atd` itself does; today they print their help
   with status 0. Without a word, both still print it with status 0.
+  When the embedding of `search --query` fails, the literal search that replaces
+  it looks in the current project, from `config.ProjectRoot()` like `search --grep`,
+  in a workspace too; today it gets no `Root` and finds nothing. It obeys `--scope`
+  and `--limit`, its results aren't headed "Semantic Matches" nor given a
+  similarity, and the notice goes to stderr, so that `-P` prints paths only.
+  Unchanged: with no embedding model on any server that answers, or no index, the
+  command fails with status 1 and searches nothing.
   One more fault, an invalid `.atd`, is in chunk 14.
 - Changes: `atd/cmd/atd/cmd/init.go`, `atd/cmd/atd/cmd/update.go`,
   `atd/cmd/atd/cmd/query.go`, `atd/cmd/atd/cmd/links.go`,
   `atd/cmd/atd/cmd/config.go`, `atd/cmd/atd/cmd/workspace.go`,
   `atd/cmd/atd/cmd/workspace_integration_test.go`,
+  `atd/cmd/atd/cmd/search.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
   `atd/pkg/exploration/query.go`, `atd/pkg/exploration/explorer.go`,
   `atd/pkg/exploration/query_test.go`, `atd/cmd/atd/cmd/update_test.go`,
   `atd/cmd/atd/cmd/listing_commands_test.go`,
@@ -631,14 +640,16 @@ Architecture doc: none
   `atd/cmd/atd/cmd/init_generate_timeout_backfill_test.go`
 - Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
   [checking](master-spec.md#7-checking-and-reading),
-  [looking things up](master-spec.md#looking-things-up), items 17
+  [looking things up](master-spec.md#looking-things-up),
+  [commands that use a model](master-spec.md#9-commands-that-use-a-model), items 17
 - Atoms: `service_atd_init`, `service_atd_update`, `service_atd_query`,
-  `service_atd_links`, `specification_atd_link_placement`,
+  `service_atd_links`, `service_atd_search`, `specification_atd_link_placement`,
   `req_tech_debt_backlog`
 - Revisions: `service_atd_init`, `service_atd_update`, `service_atd_query`: the
   new behaviour, marks off; `service_atd_init` also says that the hook is
   executable after `--upgrade`, and its binary is `atd/cmd/atd/cmd/init.go`.
-  `req_tech_debt_backlog`: the query it recommends.
+  `req_tech_debt_backlog`: the query it recommends. `service_atd_search`: the
+  literal search when the embedding fails, and the two cases that fail instead.
 - Done when: each case of item 17 but the broken `.atd` has a test; a second
   `init --upgrade` doesn't save atd's own hook as if it were foreign; a hook saved
   earlier is never overwritten; hooks written by earlier versions of atd are
@@ -655,10 +666,12 @@ Architecture doc: none
   chunk removes), and that no model in it has the task `text_generation`; a test
   shows that `config bloating-factor` and `workspace` with an unknown word give
   status 1, and both without a word status 0; the comparison may show that status
-  change.
-- Verification: chunk checks, plus the comparison. The test of a new `.atd`'s
-  keys passes only once 10 and 11 are both merged: it is the one failure allowed
-  in this chunk, and must pass at the wave gate.
+  change; a test of the command, seen to fail before the fix, has an index and a
+  server that lists the embedding model but fails to embed: a text that is in the
+  project gives its file, a text that isn't gives 0 results, both with status 0
+  and the notice; `--scope`, `--limit` and `-P` are each tested on that search; the
+  comparison shows nothing of it, since it never runs `search --query`.
+- Verification: chunk checks, plus the comparison.
 
 ### Chunk 12 — Go 1.27.5 and the dependencies that are left
 
