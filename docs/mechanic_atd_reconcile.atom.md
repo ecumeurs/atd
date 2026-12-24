@@ -3,7 +3,7 @@ id: mechanic_atd_reconcile
 human_name: "ATD Reconcile"
 type: MECHANIC
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, reconcile, diff]
 parents:

@@ -3,7 +3,7 @@ id: service_atd_verify
 human_name: "ATD Verify"
 type: SERVICE
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, verify, git, compliance]
 parents:

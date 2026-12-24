@@ -3,7 +3,7 @@ id: mechanic_atd_fix
 human_name: "ATD Fix"
 type: MECHANIC
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, audit, fix, split]
 parents:

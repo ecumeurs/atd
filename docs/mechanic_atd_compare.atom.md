@@ -3,7 +3,7 @@ id: mechanic_atd_compare
 human_name: "ATD Compare"
 type: MECHANIC
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, audit, compare, collision]
 parents:

@@ -3,7 +3,7 @@ id: mechanic_atd_assemble
 human_name: "ATD Assemble"
 type: MECHANIC
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, assemble, snapshot]
 parents:

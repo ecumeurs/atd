@@ -3,7 +3,7 @@ id: usage_atd_use_case_code_sync
 human_name: "Use Case: Syncing Code and Documentation"
 type: USAGE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags: [atd, usecase, sync, linkage]
 parents:

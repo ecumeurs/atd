@@ -3,7 +3,7 @@ id: mechanic_atd_recon
 human_name: "ATD Recon"
 type: MECHANIC
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, recon, validation, tagging]
 parents:

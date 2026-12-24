@@ -1,6 +1,6 @@
 ---
 id: mechanic_test_atom
-status: DRAFT
+status: DEPRECATED
 layer: IMPLEMENTATION
 priority: 3
 version: 1.0

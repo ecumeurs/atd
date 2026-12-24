@@ -3,7 +3,7 @@ id: service_atd_audit
 human_name: "ATD Audit"
 type: SERVICE
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, audit, integrity]
 parents:

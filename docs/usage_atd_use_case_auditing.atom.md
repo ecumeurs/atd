@@ -3,7 +3,7 @@ id: usage_atd_use_case_auditing
 human_name: "Use Case: Full System Auditing"
 type: USAGE
 version: 1.0
-status: STABLE
+status: DEPRECATED
 priority: 5
 tags: [atd, usecase, auditing, health]
 parents:

@@ -3,7 +3,7 @@ id: service_atd_discover
 human_name: "ATD Discover"
 type: SERVICE
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, discover, links, intent]
 parents:

@@ -3,7 +3,7 @@ id: mechanic_atd_continue
 human_name: "ATD Continue Protocol"
 type: MECHANIC
 version: 1.0
-status: DRAFT
+status: DEPRECATED
 priority: 5
 tags: [atd, cli, ide, fallback, pipeline]
 parents:
