@@ -510,3 +510,5 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
   `agent-stats` from dev_team's directory, with `--release v1`. The extension's CI job runs
   for the first time at the push. dev_team's `references/atd-atoms.md` still shows
   `crawl --src`, which does nothing.
+- **The owner decided** (2026-12-24): the merge and the push; chunk 21; yes to O13, O14, O15
+  and O17, as recommended. spec-writer writes them on wave 5's branch.
