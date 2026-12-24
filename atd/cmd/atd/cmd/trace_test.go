@@ -66,7 +66,7 @@ parents:
 	os.WriteFile(filepath.Join(srcDir, "logic.go"), []byte(srcContent), 0644)
 
 	// 4. Run Trace on A1
-	resultJSON, err := runTrace("a1", docsDir, tmpDir, false)
+	resultJSON, err := runTrace("a1", docsDir, tmpDir)
 	if err != nil {
 		t.Fatalf("runTrace failed: %v", err)
 	}

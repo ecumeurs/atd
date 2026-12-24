@@ -37,6 +37,7 @@ Files unchanged since last indexing are automatically skipped.`,
 }
 
 func init() {
+	quiet(indexCmd)
 	rootCmd.AddCommand(indexCmd)
 	indexCmd.Flags().StringP("dir", "d", ".", "Directory to crawl and index")
 	indexCmd.Flags().String("db", "", "Path to SQLite database")

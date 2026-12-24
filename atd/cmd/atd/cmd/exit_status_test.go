@@ -44,11 +44,16 @@ func atdCmd(t *testing.T, dir string, args ...string) cliResult {
 
 func atdStdin(t *testing.T, dir, stdin string, args ...string) cliResult {
 	t.Helper()
+	return atdHome(t, dir, t.TempDir(), stdin, args...)
+}
+
+// atdHome runs atd with a home directory the caller can look into afterwards.
+func atdHome(t *testing.T, dir, home, stdin string, args ...string) cliResult {
+	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	home := t.TempDir()
 	c := exec.Command(self, args...)
 	c.Dir = dir
 	c.Env = append(os.Environ(), runAsCLI+"=1", "HOME="+home,

@@ -20,8 +20,8 @@ import (
 )
 
 // ─────────────────────────────────────────────────────────────────────────
-// ollama.Generate/ollama.Embed fake — the seam audit/map/recon/
-//    search actually run on. InstallOllama is the one-call setup: it snapshots
+// ollama.Generate/ollama.Embed fake — the seam map, index and search run on.
+//    InstallOllama is the one-call setup: it snapshots
 //    and restores config.ActiveConfig (via testutil.SnapshotConfig — the T-1
 //    idiom from incident I-1, test_atd_07_26.md §2.1/§3.6) and restores the
 //    three swapped ollama package vars on t.Cleanup, so tests using this
@@ -52,8 +52,7 @@ type Ollama struct {
 
 // InstallOllama points config.ActiveConfig.LLM at a synthetic provider that
 // "has" a model for every task type (code_analysis, text_analysis,
-// text_generation, embed — the task strings used across cmd/atd/cmd and
-// pkg/audit, pkg/coverage, pkg/exploration), then swaps
+// text_generation, embed), then swaps
 // ollama.ListModels/Generate/Embed so ollama.Query/ollama.QueryEmbed never
 // make an HTTP call. Call one of the Set* methods before exercising product
 // code, or every call fails loudly with "no GenerateFunc configured".
@@ -158,8 +157,7 @@ func (f *Ollama) SetGenerateFunc(fn func(prompt string, format interface{}) (*ol
 }
 
 // SetError makes every subsequent Generate call fail with err — for testing
-// the ollama.ErrIDEFallback / generic-error branches product code takes when
-// the LLM call itself fails (as opposed to succeeding with malformed JSON).
+// the error branches product code takes when the LLM call itself fails (as opposed to succeeding with malformed JSON).
 func (f *Ollama) SetError(err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -170,8 +168,7 @@ func (f *Ollama) SetError(err error) {
 
 // SetEmbedVector makes every subsequent Embed call return the same fixed
 // vector regardless of input text — enough for tests that only need *an*
-// embedding to exist (e.g. driving the audit collision path's shape without
-// caring about specific similarity values).
+// embedding to exist, without caring about specific similarity values.
 func (f *Ollama) SetEmbedVector(vec []float32) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -180,8 +177,7 @@ func (f *Ollama) SetEmbedVector(vec []float32) {
 
 // SetEmbedTable configures fixed vectors keyed by exact input text, for
 // tests that need controlled cosine similarity between specific inputs
-// (e.g. S12/search embedding-mode ranking, or pkg/audit's collision-map
-// path). A lookup miss errors loudly rather than falling back to a zero
+// (e.g. S12/search embedding-mode ranking). A lookup miss errors loudly rather than falling back to a zero
 // vector, since a silent zero vector would quietly produce a similarity of
 // 0 instead of failing the test that forgot to seed it.
 func (f *Ollama) SetEmbedTable(table map[string][]float32) {

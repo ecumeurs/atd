@@ -186,3 +186,62 @@ class Comparison(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def report(semantic=None, rows=(("rule_a", 1, 1, "OK"), ("rule_b", 0, 0, "NO_IMPL")),
+           total="Summary: 2 atoms | 1 with impl | 1 with tests"):
+    """What `check` prints; semantic holds one cell per row, for the old column."""
+    head = ["Atom ID", "Impl", "Tests"] + (["Semantic"] if semantic else []) + ["Status"]
+    lines = ["# ATD Coverage Report (mode: full)", "", " ".join(head), "-" * (90 if semantic else 80)]
+    for index, (atom_id, impl, tests, status) in enumerate(rows):
+        cell = f" {semantic[index]:>9}" if semantic else ""
+        lines.append(f"{atom_id:<50} {impl:>6} {tests:>6}{cell} {status:>14}")
+    return "\n".join(lines + [lines[3], "", total, ""])
+
+
+class SemanticColumn(unittest.TestCase):
+    """The one difference accepted: a column that held only dashes is gone."""
+
+    def judge(self, old, new, stream=1):
+        project = compare.Project("p")
+        sides = []
+        for text in (old, new):
+            result = [0, "", ""]
+            result[stream] = text
+            sides.append(tuple(result))
+        project.judge("check --full", ["check", "--full"], *sides)
+        return project.differences
+
+    def test_the_column_of_dashes_may_go(self):
+        for stream in (1, 2):
+            self.assertEqual(self.judge(report(semantic="--"), report(), stream), 0)
+
+    def test_a_changed_count_is_reported(self):
+        new = report(rows=(("rule_a", 2, 1, "OK"), ("rule_b", 0, 0, "NO_IMPL")))
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)
+        new = report(rows=(("rule_a", 1, 0, "OK"), ("rule_b", 0, 0, "NO_IMPL")))
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)
+
+    def test_a_changed_status_is_reported(self):
+        new = report(rows=(("rule_a", 1, 1, "OK"), ("rule_b", 0, 0, "N/A")))
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)
+
+    def test_a_changed_summary_is_reported(self):
+        new = report(total="Summary: 2 atoms | 2 with impl | 1 with tests")
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)
+
+    def test_a_changed_or_missing_row_is_reported(self):
+        new = report(rows=(("rule_c", 1, 1, "OK"), ("rule_b", 0, 0, "NO_IMPL")))
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)
+        new = report(rows=(("rule_a", 1, 1, "OK"),))
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)
+
+    def test_a_base_cell_that_is_not_a_dash_is_reported(self):
+        self.assertEqual(self.judge(report(semantic=["-", "PASS"]), report()), 1)
+
+    def test_the_column_may_not_appear(self):
+        self.assertEqual(self.judge(report(), report(semantic="--")), 1)
+
+    def test_a_cell_left_behind_in_the_new_report_is_reported(self):
+        new = report().replace("             OK", "         - OK")
+        self.assertEqual(self.judge(report(semantic="--"), new), 1)

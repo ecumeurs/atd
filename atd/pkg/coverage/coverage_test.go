@@ -46,8 +46,8 @@ func TestFormatCheckReport(t *testing.T) {
 	r := &CheckReport{
 		Mode: "atom",
 		Rows: []CheckAtomRow{
-			{AtomID: "rule_foo", ImplLinks: 2, TestLinks: 1, Semantic: "-", Status: "OK"},
-			{AtomID: "rule_bar", ImplLinks: 0, TestLinks: 0, Semantic: "-", Status: "NO_IMPL"},
+			{AtomID: "rule_foo", ImplLinks: 2, TestLinks: 1, Status: "OK"},
+			{AtomID: "rule_bar", ImplLinks: 0, TestLinks: 0, Status: "NO_IMPL"},
 		},
 		Summary: CheckSummary{Total: 2, WithImpl: 1, WithTests: 1},
 	}
@@ -192,13 +192,13 @@ func parseReportRows(t *testing.T, text string) []reportRow {
 			continue
 		}
 		fields := strings.Fields(line)
-		if len(fields) < 5 {
+		if len(fields) < 4 {
 			continue
 		}
-		impl, _ := strconv.Atoi(fields[len(fields)-4])
-		tests, _ := strconv.Atoi(fields[len(fields)-3])
+		impl, _ := strconv.Atoi(fields[len(fields)-3])
+		tests, _ := strconv.Atoi(fields[len(fields)-2])
 		status := fields[len(fields)-1]
-		atomID := strings.Join(fields[:len(fields)-4], " ")
+		atomID := strings.Join(fields[:len(fields)-3], " ")
 		rows = append(rows, reportRow{AtomID: atomID, Impl: impl, Tests: tests, Status: status})
 	}
 	return rows
@@ -620,10 +620,7 @@ func TestCheckFlagsLinksToDeprecatedAtoms(t *testing.T) {
 		SpecLinks: []exploration.SpecLink{{AtomID: "rule_old", FilePath: "a.go", Line: 3}, {AtomID: "rule_new", FilePath: "b.go", Line: 3}},
 		TestLinks: []exploration.TestLink{{AtomID: "rule_new", TestFile: "b_test.go", Line: 3}},
 	}
-	report, err := buildCoverageReport("full", []string{"rule_old", "rule_retired", "rule_new"}, e, false)
-	if err != nil {
-		t.Fatal(err)
-	}
+	report := buildCoverageReport("full", []string{"rule_old", "rule_retired", "rule_new"}, e)
 	want := map[string]string{"rule_old": "DEPRECATED", "rule_retired": "DEPRECATED", "rule_new": "OK"}
 	for _, row := range report.Rows {
 		if row.Status != want[row.AtomID] {
