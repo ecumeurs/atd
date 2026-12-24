@@ -1,6 +1,6 @@
 # atd, first version (v1): build plan
 
-Status: v19 (2026-12-24): the corrections of wave 4's preflight, and chunk 9 built first. The
+Status: v20 (2026-12-24): chunk 19 written against the extension as chunk 9 left it. The
 architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
@@ -30,7 +30,7 @@ states only what differs from it. "Items" are those of the spec's
 | G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | done (2026-12-24): versions for 12 and 9 in the wave log |
 | G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
 | M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | done (2026-12-24): same answers |
-| M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a rename, a project switch | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
+| M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a project switch, and a rename in a project of a workspace whose root has no `.atd` | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
 | I1 | Install the binary of wave 3 (the drops, one module, the small faults) | top-level session, on the owner's yes | release | done (2026-12-24): bb60a13; the one before is `atd.previous` |
 | I2 | Install the binary and the extension of wave 5 (files, references, `weave`) | top-level session, on the owner's yes | release | open |
 | I3 | Install the released binary and extension | top-level session, on the owner's yes | release | open |
@@ -1182,18 +1182,27 @@ Architecture capture: none
 Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
 
 - Goal: a tag opens the atom that atd would find.
-- Scope: atd runs from the open file's directory, and `trace`'s answer gives the
-  atom's file: the `file_path` of the entry `context[target_id]`, and no other,
+- Scope: every call to atd runs from the open file's directory: `trace`, and also
+  `update` and `weave` in a rename. Today `atdOptions`, in `extension.js`, gives them
+  all the workspace folder. When that folder has no `.atd`, a rename leaves the tags
+  as they were, with a warning and status 0, and looks for the atoms that name the
+  old ID in the wrong docs path. With no file open, atd runs from the selected
+  project's directory. `trace`'s answer gives the atom's file: the `file_path` of the entry `context[target_id]`, and no other,
   since `context` also holds parents and dependents, where another project's atom
   can have the same `id`. `trace` is lenient, so the extension compares that
   entry's `id` with the ID in the tag, its project prefix aside; if they differ,
   the tag names no atom and opens nothing. A link is worked out when it is followed, not for every tag of a
   file. Reading `.atd` to build a path goes; the project switch only chooses what
-  the graph and the tree show when no atom is open.
+  the graph and the tree show when no atom is open. `extension.js` has 576 lines of
+  the 600 allowed: reading the atom's file out of `trace`'s answer goes in
+  `lib/atd.js`.
 - Creates: `extension/test/resolve.test.js`
 - Changes: `extension/extension.js`, `extension/lib/atd.js`,
-  `extension/test/fake-atd.js`, `extension/README.md`
-- Interfaces: `trace`'s JSON — `atd/testdata/golden/trace.json`
+  `extension/test/extension.test.js`, `extension/test/fake-atd.js` (one answer per
+  directory, not only per command), `extension/README.md`
+- Interfaces: `trace`'s JSON — `atd/testdata/golden/trace.json`; `runAtd`, `trace` and
+  `renameAtom`, which take the directory as `cwd` — `extension/lib/atd.js`;
+  `graphPage`, used as it is — `extension/lib/graph-page.js`
 - Spec sections: [the extension](master-spec.md#10-the-vs-code-extension), items
   20
 - Design docs: [growth.md](growth.md) rule 8
@@ -1209,8 +1218,13 @@ Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
   the same stored `trace` answer as atd's own; with two projects sharing an ID, a
   plain ID opens the open file's own, whichever project is selected; a tag with a
   redundant prefix, which `trace` answers, opens nothing; when the context also
-  holds another project's atom with the same ID, the right file opens.
-- Verification: chunk checks; M2 at the wave gate.
+  holds another project's atom with the same ID, the right file opens; in a workspace
+  whose root has no `.atd`, with another project selected, `update` and `weave` both
+  start in the renamed atom's directory, and so does the `trace` of a hover in the
+  hovered file's, each with a test on the directory the fake `atd` records.
+- Verification: chunk checks, plus one rename with the binary built in the worktree, on
+  a temporary workspace whose root has no `.atd`: the tags in Go files and the
+  `dependents` name the new ID; M2 at the wave gate.
 
 ## Release gate
 

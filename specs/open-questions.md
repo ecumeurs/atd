@@ -12,10 +12,12 @@ Status: current, 2026-12-24
   link. This is preferred to trusting one command only, which depends on the version
   of VS Code, and the extension accepts old ones. The graph page escapes everything it
   inserts, and lets only its own scripts run.
-  *It would add to chunk 19:* a module that builds both texts without an editor,
-  `extension/lib/render.js`, and its test, `extension/test/render.test.js`; two
-  conditions, that text of an atom is shown and never acted on, and that the
-  hover's link still opens the file (M2); one sentence in section 10.
+  *It would add to chunk 19:* the escaping in `extension/lib/graph-page.js`, which
+  chunk 9 made, and which also takes over the loading and error pages still written in
+  `extension.js`; its test, `extension/test/graph-page.test.js`; the hover's part in
+  `extension.js`, tested in `extension/test/extension.test.js`. No other module. Two
+  conditions, that text of an atom is shown and never acted on, and that the hover's
+  link still opens the file (M2); one sentence in section 10.
   *If no:* both are listed as known weaknesses. *Blocks:* nothing in wave 4; to be
   answered before wave 5's preflight.
 
