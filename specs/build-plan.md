@@ -699,7 +699,7 @@ Architecture doc: none
 
 ### Chunk 20 — An index that failed says so
 
-Status: in progress
+Status: merged (w3, 34a7669)
 Wave: 3
 Owner: builder
 Depends on: 10, 12

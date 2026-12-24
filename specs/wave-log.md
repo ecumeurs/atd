@@ -296,3 +296,10 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   case (D29); `service_atd_tiered_provider`, an empty vector is a failure;
   `mechanic_index_schema` and `service_atd_index` still put the database in the docs
   directory.
+- **Chunk 20** merged (34a7669). The comparison shows no difference; the race detector
+  passes on the three packages. `store` is written through `ReplaceFile` only (chunk 14).
+  1 agents, 20 tool calls, 1.2M tokens in / 31k out, max context 105k, $0.68 at API prices
+  - A passage the model always refuses keeps its whole file out of the index, with status 1
+    each time. Files are embedded one after another, so small files index more slowly.
+  - For the sync: `mechanic_index_chunking` says files are found with `git ls-files`; the
+    code walks the tree.
