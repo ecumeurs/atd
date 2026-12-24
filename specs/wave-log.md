@@ -374,7 +374,7 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
 
 ## Wave 4: projects and references
 
-Chunks 14, 15, 9, in that order, on branch `v1-w4`, cut from bb60a13. Started 2026-12-24.
+Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 2026-12-24.
 
 - **G3 for chunk 9** (security-advisor, 385166e for `.tech`): cleared. Tried on a copy: the
   20 findings go to 0, without `overrides`.
@@ -387,3 +387,15 @@ Chunks 14, 15, 9, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
     `compile`, `watch` and `package` go. CI: Node 24, `npm ci`, lint, tests.
   - ESLint 8 is no longer maintained. It has no advisory and only serves development.
   - Before I2: `npm ci --omit=dev` in `extension/`, or the installed graph has no library.
+- **Preflight** (documentalist): 9, 14 and 15 PROCEED. 14 and 15 need no capture: their
+  atoms hold the interface between them.
+  - Captured for 9: `mechanic_vscode_rename_atom`, `mechanic_vscode_switch_project`. The
+    commit hook refuses them until they have tests, so chunk 9's branch commits them with
+    its tests, and 9 goes first. The baseline gains no line.
+  - For the sync, if the code renames them: `rule_atd_governance_graph_isolation` names
+    `weaveSingleProject` and `weaveWorkspace`; `mechanic_search_semantic`, `SemanticSearch`.
+- **Plan v18** (spec-writer, fc09fc2): the Revisions the preflight found missing, in 9, 14,
+  15, 18 and 19. The marks on the explorer's graph are narrowed at this wave's sync, and
+  come off with chunk 16. `extension/tsconfig.json` stays, for the editor.
+- **O13, for the owner,** before wave 5's preflight: two older weaknesses in the extension's
+  hover and graph page. Proposed: fixed in chunk 19.
