@@ -6,13 +6,8 @@
 # (a line disappears) when the underlying debt is actually fixed, and only
 # tightens deliberately via `make dogfood-update-baseline`
 # (ATD_DOGFOOD_UPDATE=1) — never hand-edit this file to hide a new failure.
-LINT	LINK TAGS	extension/extension.js:233 @spec-link [[mechanic_vscode_rename_atom]]: no atom has this id
-LINT	LINK TAGS	extension/extension.js:288 @spec-link [[mechanic_vscode_switch_project]]: no atom has this id
-LINT	WARNINGS: link placement -- `atd links --problems` lists them	1 tags name an atom of another project (project:id); not checked, no workspace is loaded
-LINT	WARNINGS: link placement -- `atd links --problems` lists them	27 file-wide tags: attached to no declaration
-LINT	WARNINGS: link placement -- `atd links --problems` lists them	4 tags link a REQUIREMENT, USER_STORY, VISION or CONTRACT atom outside an end-to-end test
+LINT	WARNINGS: link placement -- `atd links --problems` lists them	10 file-wide tags: attached to no declaration
 LINT	domain_atd_philosophy	Missing mandatory section: ## EXPECTATION
-LINT	mechanic_atd_exploration_graph	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
 LINT	mechanic_atd_weave	Missing mandatory section: ## EXPECTATION
 LINT	mechanic_vscode_atd_config	Missing mandatory section: ## TECHNICAL INTERFACE
 LINT	mechanic_vscode_atd_config	Traceability Gap: Found @spec-link in implementation but 0 @test-link (Missing Proof)
