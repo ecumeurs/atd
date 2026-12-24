@@ -266,3 +266,11 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   with a broken `.atd` (chunk 14): settled where the spec is silent, to tell the owner.
   - For the sync, master spec section 3, "Tags": a tag without brackets counts only when
     its word is an existing atom's ID. `service_atd_init` can name `pre-commit.saved`.
+- **Chunk 12** merged (ee16c15). Go 1.27.5 and the three modules at G3's versions; only
+  `go.mod` and `go.sum` changed. The comparison shows no difference. A real index of this
+  repository written by the old binary (3,054 chunks) gives the new one the same answers
+  to 18 searches.
+  1 agents, 18 tool calls, 549k tokens in / 8k out, max context 44k, $0.23 at API prices
+  - **Fault found,** older: `atd index` ends with status 0 and "Indexed 0 chunks" when
+    every embedding fails. This repository's `.atd` gets there: it gives its embedding
+    model the task `embedding`, where the code looks for `embed`.

@@ -678,7 +678,7 @@ in the starting atom, which Done when doesn't name (accepted in the wave log).
 
 ### Chunk 12 — Go 1.27.5 and the dependencies that are left
 
-Status: in progress
+Status: merged (w3, ee16c15)
 Wave: 3
 Owner: builder
 Depends on: 10, G3
