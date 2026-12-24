@@ -351,11 +351,14 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
 - **Waiting for the owner:**
   1. G2 then I1: dev_team's reference and skills, then the install. After it, delete the
      indexes in `~/.cache/atd/` and index again.
-  2. `atd_health_snapshot_schema` (STABLE): it says `ancestry_complete` is true when all
-     parents lead to a BUSINESS origin; the code asks that every ancestor be STABLE. Which
-     is right? Smaller, same atom: no `context` field, `code_links` and `test_links` are
-     lists of strings, and its source is `atd/pkg/exploration`.
+  2. Answered after the merge (2026-12-24): `ancestry_complete` is true when every ancestor
+     is STABLE, or failing that DRAFT; never with a retired one. Neither the atom nor the
+     code says so today. To build in wave 4. The atom's smaller mismatches: no `context`
+     field, `code_links` and `test_links` are lists of strings, its source is
+     `atd/pkg/exploration`.
   3. `~/work/atd`, on `feat/atd-place` and without `.tech`, is what the daily sweep reads.
 - **For the next driver:** wave 4 is chunks 14, 15, 9; G3 is open for 9. 14 and 15 change
   the same files and go to one owner session if its context allows. `agent-stats` finds a
   chunk only when its branch is named in the first 700 characters of its brief.
+- **GitHub's checks** on the merge (bb60a13) pass. Branch `v1-w4` is cut from it, in
+  `~/work/atd-wt/v1-w4`, for the ruling above: wave 4 itself hasn't started.
