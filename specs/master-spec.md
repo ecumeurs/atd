@@ -98,7 +98,10 @@ PascalCase keys are read too. Keys that served dropped parts (`webui`, `verify`,
 accepted and ignored.
 
 `.atd.workspace` is JSON at the root of a group of projects: a name, and each
-project's name, path and, optionally, docs path.
+project's name, path and, optionally, docs path. One that isn't valid JSON stops
+the commands of every project below it with status 1, naming the file and the
+error: without it, which project a file belongs to and what `[[project:id]]` names
+can't be told. It is corrected by hand, and help is still printed.
 
 ## 4. Which atoms and files count
 

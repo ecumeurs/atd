@@ -124,3 +124,7 @@ spec, and put to the owner, who didn't object when approving it.
 - **D37 (2026-12-24, owner): the rest of `atd_health_snapshot_schema` (STABLE) is
   corrected to what `trace` prints;** the output doesn't change. Closes O12. Now in:
   [chunk 15](build-plan.md), Revisions.
+- **D38 (2026-12-24): an `.atd.workspace` that isn't valid JSON stops the commands of
+  every project below it.** Settled in the owner's stead, from the rule already set for
+  `.atd`: ignoring it would leave wrong `[[project:id]]` tags unreported. Now in:
+  [section 3](master-spec.md#configuration), built by chunk 14.
