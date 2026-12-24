@@ -1,7 +1,6 @@
 package exploration
 
 import (
-	"atd-tools/config"
 	"atd-tools/pkg/atom"
 	"os"
 	"path/filepath"
@@ -9,9 +8,6 @@ import (
 )
 
 func TestResolveAtom(t *testing.T) {
-	saved := config.Snapshot()
-	defer config.Restore(saved)
-
 	tmpDir, err := os.MkdirTemp("", "atd-workspace-test")
 	if err != nil {
 		t.Fatal(err)
@@ -39,16 +35,6 @@ human_name: "Atom A"
 		]
 	}`
 	os.WriteFile(filepath.Join(tmpDir, ".atd.workspace"), []byte(wsConfig), 0644)
-
-	// Configure active workspace
-	config.ActiveConfig.Workspace = &config.WorkspaceConfig{
-		WorkspaceName: "test-ws",
-		LoadedFrom:    tmpDir,
-		Projects: []config.ProjectConfig{
-			{Name: "project-a", Path: "./project-a"},
-			{Name: "project-b", Path: "./project-b"},
-		},
-	}
 
 	explorer := NewExplorer(projB, filepath.Join(projB, "docs"))
 	explorer.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}

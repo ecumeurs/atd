@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"atd-tools/config"
 )
 
 func TestLintValidAtom(t *testing.T) {
@@ -43,7 +41,7 @@ This is the expectation.
 		t.Fatal(err)
 	}
 
-	out, err := runLint(tmpDir)
+	out, err := lintDir(t, tmpDir)
 	if err != nil {
 		t.Fatalf("Expected nil err, got %v: %s", err, out)
 	}
@@ -74,7 +72,7 @@ This is the intent.
 		t.Fatal(err)
 	}
 
-	out, err := runLint(tmpDir)
+	out, err := lintDir(t, tmpDir)
 	if err == nil {
 		t.Fatal("Expected error, got nil")
 	}
@@ -189,7 +187,7 @@ expectation
 		}
 	}
 
-	out, err := runLint(tmpDir)
+	out, err := lintDir(t, tmpDir)
 	if err == nil {
 		t.Fatal("Expected error, got nil")
 	}
@@ -314,7 +312,7 @@ func TestLintGovernanceAtomDeclaresNoLinks(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err := runLint(writeAtoms(t, tc.files))
+			out, err := lintDir(t, writeAtoms(t, tc.files))
 			if err == nil {
 				t.Fatalf("Expected error, got nil (output: %s)", out)
 			}
@@ -335,7 +333,7 @@ func TestLintGovernanceAtomsWithEmptyLinksPass(t *testing.T) {
 		"rule_ordinary.atom.md": ordinaryAtomSource("rule_ordinary", "[]", "[]"),
 	})
 
-	out, err := runLint(dir)
+	out, err := lintDir(t, dir)
 	if err != nil {
 		t.Fatalf("Expected nil err, got %v: %s", err, out)
 	}
@@ -371,17 +369,12 @@ expectation
 `
 	tmpDir := t.TempDir()
 	os.WriteFile(filepath.Join(tmpDir, ".atd.workspace"), []byte(wsData), 0644)
-	os.WriteFile(filepath.Join(tmpDir, ".atd"), []byte(`{"version": 1}`), 0644)
 	path := filepath.Join(tmpDir, "test_atom_invalid2.atom.md")
 	if err := os.WriteFile(path, []byte(tmpData), 0644); err != nil {
 		t.Fatal(err)
 	}
 
-	saved := config.Snapshot()
-	defer config.Restore(saved)
-	config.LoadFromDir(tmpDir)
-
-	out, err := runLint(tmpDir)
+	out, err := lintDir(t, tmpDir)
 	if err == nil {
 		t.Fatal("Expected error, got nil")
 	}
@@ -412,7 +405,7 @@ func TestLintOutsideDocumentReferences(t *testing.T) {
 			"Builds on [[rule_parent]]; tag `@spec-link [[rule_other]]`; endpoint `http://localhost:1/x`; writes `task_list.md`."),
 	})
 
-	out, err := runLint(dir)
+	out, err := lintDir(t, dir)
 	if err == nil {
 		t.Fatalf("Expected lint failure, got none: %s", out)
 	}

@@ -190,3 +190,98 @@ func TestSearchQueryFallsBackToALiteralSearch(t *testing.T) {
 		t.Errorf("--scope code --limit 2 = %q, want %q", got, want)
 	}
 }
+
+// @test-link [[service_atd_search]]
+func TestSearchRefusesANegativeLimit(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+	writeTestFile(t, sb.Root, ".atd", unreachable)
+	r := atdCmd(t, sb.Root, "search", "--query", "x", "--limit", "-1")
+	wantExit(t, r, 1, "--limit")
+	if strings.Contains(r.All(), "zz-embed") || strings.Contains(r.All(), "server") {
+		t.Errorf("a model was looked for first:\n%s", r.All())
+	}
+}
+
+// generalServer has general models only, and counts the requests it gets.
+func generalServer(t *testing.T) (url string, requests *atomic.Int32) {
+	t.Helper()
+	requests = &atomic.Int32{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		switch r.URL.Path {
+		case "/api/tags":
+			fmt.Fprint(w, `{"models":[{"name":"zz-general"},{"name":"zz-last"}]}`)
+		case "/api/embeddings":
+			fmt.Fprint(w, `{"embedding":[1,0,0]}`)
+		default:
+			fmt.Fprint(w, `{"response":"{\"intent\": \"zz intent\", \"Confidence\": 71, \"Mismatches\": []}","done":true}`)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL, requests
+}
+
+// @test-link [[service_atd_tiered_provider]]
+// @test-link [[service_atd_index]]
+func TestNoGeneralModelStandsInForTheEmbeddingOne(t *testing.T) {
+	t.Parallel()
+	url, requests := generalServer(t)
+	sb := testutil.Sandbox(t, "fixture_project")
+	writeTestFile(t, sb.Root, ".atd", `{"docs_path":"docs/","llm":{"providers":[{"name":"local","base_url":"`+url+
+		`","timeout_ms":5000}],"models":{"zz-general":{"tasks":["*"]}},"fallback_model":"zz-last"}}`)
+	home := t.TempDir()
+	before := filesUnder(t, sb.Root, home)
+
+	for _, args := range [][]string{{"index"}, {"index", "--mode", "all"}, {"search", "--query", "beta"}, {"map", "--file", "src/beta.go"}} {
+		r := atdHome(t, sb.Root, home, "", args...)
+		wantExit(t, r, 1, "task embed", "llm.models")
+		if r.Out != "" {
+			t.Errorf("atd %v printed:\n%s", args, r.Out)
+		}
+	}
+	if n := requests.Load(); n != 0 {
+		t.Errorf("%d requests were made for a task no model has", n)
+	}
+
+	wantExit(t, atdHome(t, sb.Root, home, "", "map", "--file", "src/beta.go", "--atom", "api_zzfix_beta"), 0, "71")
+	wantExit(t, atdHome(t, sb.Root, home, "", "map", "--file", "src/beta.go", "--new"), 0, "zz intent")
+	model := atdHome(t, sb.Root, home, "", "config", "model")
+	wantExit(t, model, 0)
+	wantLine(t, model.Out, "embed", "Missing")
+	wantLine(t, model.Out, "code_analysis", "zz-general", "Ready")
+	wantExit(t, atdHome(t, sb.Root, home, "", "stats"), 0, "total_atoms")
+	wantExit(t, atdHome(t, sb.Root, home, "", "lint"), 0)
+	if after := filesUnder(t, sb.Root, home); !slices.Equal(before, after) {
+		t.Errorf("files changed:\nbefore %q\nafter  %q", before, after)
+	}
+}
+
+// @test-link [[service_atd_map]]
+func TestMapSaysOnStderrThatAProjectHasNoIndex(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/tags":
+			fmt.Fprint(w, `{"models":[{"name":"zz-general"},{"name":"zz-embed"}]}`)
+		case "/api/embeddings":
+			fmt.Fprint(w, `{"embedding":[1,0,0]}`)
+		default:
+			fmt.Fprint(w, `{"response":"{\"intent\": \"zz intent\", \"recommendations\": []}","done":true}`)
+		}
+	}))
+	t.Cleanup(server.Close)
+	sb := testutil.Sandbox(t, "fixture_workspace")
+	writeTestFile(t, sb.Root, "zzfix_a/.atd", `{"docs_path":"docs/","llm":{"providers":[{"name":"local","base_url":"`+server.URL+
+		`","timeout_ms":5000}],"models":{"zz-general":{"tasks":["*"]},"zz-embed":{"tasks":["embed"]}}}}`)
+
+	r := atdCmd(t, sb.Sub("zzfix_a").Root, "map", "--file", "src/alpha.go")
+
+	wantExit(t, r, 0)
+	for _, name := range []string{`"zzfix_a"`, `"zzfix_b"`} {
+		wantLine(t, r.Err, "Notice: semantic search unavailable for project "+name)
+	}
+	if strings.Contains(r.Out, "Notice") {
+		t.Errorf("the notice is in the answer:\n%s", r.Out)
+	}
+}

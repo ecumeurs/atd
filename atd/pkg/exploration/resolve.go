@@ -79,7 +79,7 @@ func (e *Explorer) ResolveAtom(refID string) (*atom.AtomData, error) {
 			if parsed.Type == workspace.ReferenceCrossProject {
 				id = fmt.Sprintf("%s:%s", parsed.Project, parsed.AtomID)
 			}
-			if node, ok := e.Graph.Atoms[id]; ok {
+			if node, ok := e.Node(id); ok {
 				return node, nil
 			}
 
@@ -87,15 +87,15 @@ func (e *Explorer) ResolveAtom(refID string) (*atom.AtomData, error) {
 			if err != nil {
 				return nil, err
 			}
-			node := a
-			if e.Graph != nil {
-				e.Graph.Atoms[id] = &node
+			if e.others == nil {
+				e.others = map[string]*atom.AtomData{}
 			}
-			return &node, nil
+			e.others[id] = &a
+			return &a, nil
 		}
 	}
 
-	if node, ok := e.Graph.Atoms[refID]; ok {
+	if node, ok := e.Node(refID); ok {
 		return node, nil
 	}
 

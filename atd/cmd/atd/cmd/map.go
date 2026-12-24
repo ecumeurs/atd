@@ -174,6 +174,10 @@ func runMapPropose(filePath, fileContent string) (string, error) {
 
 // runMapDiscover extracts intent, searches the ATD index, and recommends atom links (discover path).
 func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
+	// Asked first: without it the whole answer is lost, after a model has worked.
+	if err := ollama.CheckAssigned(config.EmbedTask); err != nil {
+		return "", err
+	}
 	fmt.Println("Extracting architectural intent from source code...")
 	intentPrompt := prompt.IntentExtractBuild(fileContent)
 
@@ -198,12 +202,12 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 	// Semantic search — workspace-wide if a workspace is active, local otherwise.
 	var registryBuilder strings.Builder
 	var searchHits []string
-	results, err := indexer.Search(indexer.SearchOptions{
+	answer, err := indexer.Search(indexer.SearchOptions{
 		Query:     res.Intent,
 		DBPath:    config.IndexDBPath(docsDir),
 		Limit:     3,
 		Scope:     "docs",
-		Workspace: config.ActiveConfig.Workspace != nil,
+		Workspace: true,
 		// A literal search for a whole sentence finds nothing.
 		RequireEmbedding: true,
 	})
@@ -214,7 +218,8 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("semantic search failed: %v (Did you run 'atd index'?)", err)
 	}
-	for _, r := range results {
+	printNotices(answer.Notices)
+	for _, r := range answer.Results {
 		atomID := strings.TrimSuffix(filepath.Base(r.FilePath), ".atom.md")
 		if r.Project != "" {
 			atomID = r.Project + ":" + atomID
@@ -264,30 +269,30 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 
 // resolveAtomPath resolves an atom ID to its file path, workspace-aware.
 func resolveAtomPath(atomID string) (string, error) {
-	ws, err := workspace.LoadWorkspace(".")
-	if err == nil {
+	project, err := workspace.Current()
+	if err != nil {
+		return "", err
+	}
+	if ws := project.Workspace; ws != nil {
 		idx, err := ws.BuildIndex()
 		if err != nil {
-			return "", fmt.Errorf("failed to build workspace index: %v", err)
+			return "", fmt.Errorf("failed to build workspace index: %w", err)
 		}
-		currentProj := ws.FindProjectByCWD(".")
-		projName := ""
-		if currentProj != nil {
-			projName = currentProj.Name
-		}
-		resolver := workspace.NewResolver(ws, idx, projName)
-		parsed, err := resolver.Resolve(atomID)
+		parsed, err := workspace.NewResolver(ws, idx, project.Name).Resolve(atomID)
 		if err == nil && parsed.Location != nil {
 			return parsed.Location.Path, nil
 		}
 		return "", fmt.Errorf("atom ID %s not found in workspace", atomID)
 	}
 
-	// No workspace: try local docs
-	docsDir := config.DocsDir()
-	candidate := filepath.Join(docsDir, atomID+".atom.md")
-	if _, err := os.Stat(candidate); err == nil {
-		return candidate, nil
+	atoms, err := project.Atoms()
+	if err != nil {
+		return "", err
+	}
+	for _, a := range atoms {
+		if a.ID == atomID {
+			return a.Path, nil
+		}
 	}
 	return "", fmt.Errorf("atom %s not found (no workspace and not in local docs)", atomID)
 }

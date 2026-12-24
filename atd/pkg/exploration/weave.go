@@ -13,24 +13,13 @@ import (
 // @spec-link [[mechanic_atd_weave]]
 // Weave performs bi-directional link synchronization.
 //
-// When a workspace can be loaded (either pre-attached on the explorer or
-// discovered upward from cwd), Weave routes to the workspace-aware path so
-// cross-project parents are resolved against the actual project that owns
-// them. Otherwise it falls back to a single-project pass that no longer
-// guesses prefixes from the host atom.
+// In a workspace, cross-project parents are resolved against the project that
+// owns them. Otherwise it is a single-project pass that never guesses a prefix
+// from the host atom.
 func (e *Explorer) Weave() (string, error) {
-	if e.Workspace == nil {
-		if cwd, err := os.Getwd(); err == nil {
-			if ws, err := workspace.LoadWorkspace(cwd); err == nil {
-				e.Workspace = ws
-				if idx, err := ws.BuildIndex(); err == nil {
-					e.Index = idx
-					e.Resolver = workspace.NewResolver(ws, idx, "")
-				}
-			}
-		}
+	if e.err != nil {
+		return "", e.err
 	}
-
 	if e.Workspace != nil && e.Index != nil {
 		return e.weaveWorkspace()
 	}

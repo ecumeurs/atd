@@ -90,8 +90,7 @@ func TestUpdateLinksScopeGuardBlocksFallbackAnchoredConfig(t *testing.T) {
 	}
 	t.Cleanup(func() { os.Chdir(savedWD) })
 
-	// No .atd anywhere above fallbackRoot (t.TempDir() lives under the OS
-	// temp root, which has none) — LoadFromDirLegacy must fall back to cwd.
+	// fallbackRoot has no .atd: it is a root only for want of a better one.
 	config.ActiveConfig = config.Config{}
 	if err := config.LoadFromDir(fallbackRoot); err != nil {
 		t.Fatalf("config.LoadFromDir failed: %v", err)

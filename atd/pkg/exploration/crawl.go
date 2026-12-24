@@ -1,124 +1,81 @@
 package exploration
 
 import (
-	"atd-tools/config"
-	"atd-tools/pkg/atom"
-	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"atd-tools/pkg/atom"
+	"atd-tools/pkg/links"
+	"atd-tools/pkg/workspace"
 )
 
-func CrawlDocs(dir string, graph *DependencyGraph) error {
-	return CrawlDocsWithTag(dir, graph, "")
+// CrawlDocs reads the given atom files into the graph. A file that can't be
+// read as an atom keeps its place there when its id can be made out.
+// @spec-link [[mechanic_atd_exploration_graph]]
+func CrawlDocs(files []workspace.AtomFile, graph *DependencyGraph) {
+	CrawlDocsWithTag(files, graph, "")
 }
 
-func CrawlDocsWithTag(dir string, graph *DependencyGraph, projectName string) error {
-	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+// CrawlDocsWithTag is CrawlDocs, marking each atom with its project's name.
+func CrawlDocsWithTag(files []workspace.AtomFile, graph *DependencyGraph, projectName string) {
+	for _, f := range files {
+		a, err := atom.Parse(f.Path)
 		if err != nil {
-			return nil
-		}
-		if !info.IsDir() && strings.HasSuffix(info.Name(), ".atom.md") {
-			a, err := atom.Parse(path)
-			if err != nil {
-				id, _, _, metaErr := atom.ParseMeta(path)
-				if metaErr != nil {
-					return nil
-				}
-				if id != "" {
-					a = atom.AtomData{
-						ID:       id,
-						FilePath: path,
-					}
-				} else {
-					return nil
-				}
+			id, _, _, metaErr := atom.ParseMeta(f.Path)
+			if metaErr != nil || id == "" {
+				continue
 			}
-
-			if projectName != "" {
-				if a.Metadata == nil {
-					a.Metadata = make(map[string]string)
-				}
-				a.Metadata["project"] = projectName
-			}
-
-			node := a
-			graph.Atoms[a.ID] = &node
+			a = atom.AtomData{ID: id, FilePath: f.Path}
 		}
-		return nil
-	})
+		if projectName != "" {
+			if a.Metadata == nil {
+				a.Metadata = make(map[string]string)
+			}
+			a.Metadata["project"] = projectName
+		}
+		graph.Atoms[a.ID] = &a
+	}
 }
 
-func CrawlWorkspaceDocs(graph *DependencyGraph) error {
-	snap := config.Snapshot()
-	return CrawlWorkspaceDocsWithConfig(graph, &snap)
-}
-
-func CrawlWorkspaceDocsWithConfig(graph *DependencyGraph, cfg *config.Config) error {
-	if cfg.Workspace == nil {
-		return fmt.Errorf("no workspace active")
+// CrawlWorkspaceDocs reads the atoms of every listed project into one graph.
+func CrawlWorkspaceDocs(ws *workspace.Workspace, graph *DependencyGraph) error {
+	projects, err := ws.Listed()
+	if err != nil {
+		return err
 	}
-
-	for _, p := range cfg.Workspace.Projects {
-		absProjPath := p.Path
-		if !filepath.IsAbs(absProjPath) {
-			absProjPath = filepath.Join(cfg.Workspace.LoadedFrom, p.Path)
+	for _, p := range projects {
+		files, err := p.Atoms()
+		if err != nil {
+			return err
 		}
-
-		docsPath := p.DocsPath
-		if docsPath == "" {
-			docsPath = "docs/"
-		}
-		if !filepath.IsAbs(docsPath) {
-			docsPath = filepath.Join(absProjPath, docsPath)
-		}
-
-		if err := CrawlDocsWithTag(docsPath, graph, p.Name); err != nil {
-			fmt.Printf("Warning: failed to crawl %s: %v\n", p.Name, err)
-		}
+		CrawlDocsWithTag(files, graph, p.Name)
 	}
-
 	return nil
 }
 
-func CrawlSrc(dir string, graph *DependencyGraph) error {
-	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
-			return nil
+// CrawlSrc reads the link tags of the given project-relative files, those that
+// are no source being passed over. The atoms must be in the graph.
+// @spec-link [[mechanic_atd_exploration_graph]]
+func (e *Explorer) CrawlSrc(files []string) {
+	if e.Scans == nil {
+		e.Scans = map[string]*links.FileScan{}
+	}
+	var sources []string
+	for _, rel := range files {
+		if e.scannable(rel) {
+			sources = append(sources, rel)
 		}
+	}
+	for _, fs := range e.scanFiles(sources) {
+		e.addScan(fs)
+	}
+}
 
-		if strings.Contains(path, "/.") || strings.Contains(path, "vendor") || strings.HasSuffix(path, ".atom.md") {
-			return nil
-		}
-
-		content, err := os.ReadFile(path)
-		if err != nil {
-			return nil
-		}
-
-		lines := strings.Split(string(content), "\n")
-		for i, line := range lines {
-			specMatches := specLinkRegex.FindAllStringSubmatch(line, -1)
-			for _, match := range specMatches {
-				if len(match) > 1 {
-					atomID := match[1]
-					if node, exists := graph.Atoms[atomID]; exists {
-						location := fmt.Sprintf("%s:%d", path, i+1)
-						node.Implementations = append(node.Implementations, location)
-					}
-				}
-			}
-
-			testMatches := testLinkRegex.FindAllStringSubmatch(line, -1)
-			for _, match := range testMatches {
-				if len(match) > 1 {
-					atomID := match[1]
-					if node, exists := graph.Atoms[atomID]; exists {
-						node.HasTests = true
-					}
-				}
-			}
-		}
-		return nil
-	})
+// scannable reports whether a file is read for link tags: source of any
+// language the scanner knows, plus whatever extensions the project lists.
+func (e *Explorer) scannable(relPath string) bool {
+	if strings.HasSuffix(relPath, ".md") {
+		return false
+	}
+	return links.Scannable(relPath) || e.Config.SupportedExtensions[filepath.Ext(relPath)]
 }

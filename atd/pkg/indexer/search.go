@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
+
 	"sort"
 	"strings"
 
@@ -14,6 +14,7 @@ import (
 	"atd-tools/pkg/exploration"
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/store"
+	"atd-tools/pkg/workspace"
 )
 
 // ErrIndexMissing indicates the semantic index for a project has not been
@@ -38,19 +39,30 @@ type SearchOptions struct {
 	Scope  string
 	// Root is where the literal search that stands in for a failed one looks.
 	Root string
-	// OnFallback is told that the results are those of the literal search.
-	OnFallback func()
-	// Workspace searches every project of the active workspace, when there is one.
+	// Workspace searches every listed project of the workspace around the current
+	// project, when there is one.
 	Workspace bool
 	// RequireEmbedding embeds the query once, before anything is searched, and
 	// returns an *EmbeddingError instead of falling back.
 	RequireEmbedding bool
 }
 
+// Answer is what a search found.
+type Answer struct {
+	Results []exploration.SearchResult
+	// Literal tells that the results are those of the literal search standing in
+	// for the semantic one. Of a workspace, only some projects' may be: the
+	// notices name them.
+	Literal bool
+	// Notices are for the user, one line each: what the search did instead of
+	// what was asked.
+	Notices []string
+}
+
 type embedder func(text string) ([]float32, error)
 
 // Search finds the indexed chunks nearest to the query.
-func Search(opts SearchOptions) ([]exploration.SearchResult, error) {
+func Search(opts SearchOptions) (*Answer, error) {
 	cfg := config.Snapshot()
 
 	embed := embedder(ollama.QueryEmbed)
@@ -62,8 +74,14 @@ func Search(opts SearchOptions) ([]exploration.SearchResult, error) {
 		embed = func(string) ([]float32, error) { return vector, nil }
 	}
 
-	if opts.Workspace && cfg.Workspace != nil {
-		return searchWorkspace(opts, &cfg, embed), nil
+	if opts.Workspace {
+		current, err := workspace.Current()
+		if err != nil {
+			return nil, err
+		}
+		if current.Workspace != nil {
+			return searchWorkspace(opts, current.Workspace, embed)
+		}
 	}
 	if opts.Query == "" {
 		return nil, fmt.Errorf("the query is empty")
@@ -74,13 +92,16 @@ func Search(opts SearchOptions) ([]exploration.SearchResult, error) {
 	// is a setup problem the caller has to hear about.
 	var unembedded *EmbeddingError
 	if errors.As(err, &unembedded) {
-		fmt.Fprintf(os.Stderr, "Notice: semantic search unavailable (%v) — falling back to keyword search\n\n", err)
-		if opts.OnFallback != nil {
-			opts.OnFallback()
+		notice := fmt.Sprintf("Notice: semantic search unavailable (%v) — falling back to keyword search", err)
+		if results, err = literalSearch(opts, &cfg); err != nil {
+			return nil, err
 		}
-		return literalSearch(opts, &cfg)
+		return &Answer{Results: results, Literal: true, Notices: []string{notice}}, nil
 	}
-	return results, err
+	if err != nil {
+		return nil, err
+	}
+	return &Answer{Results: results}, nil
 }
 
 // literalSearch looks for the query's text in the files under opts.Root, held
@@ -114,35 +135,23 @@ func inScope(isAtom bool, scope string) bool {
 	return true
 }
 
-func searchWorkspace(opts SearchOptions, cfg *config.Config, embed embedder) []exploration.SearchResult {
+func searchWorkspace(opts SearchOptions, ws *workspace.Workspace, embed embedder) (*Answer, error) {
+	projects, err := ws.Listed()
+	if err != nil {
+		return nil, err
+	}
 	var allResults []exploration.SearchResult
-	workspace := cfg.Workspace
-
-	// Search each project's docs directory
-	for _, project := range workspace.Projects {
-		absProjPath := project.Path
-		if !filepath.IsAbs(absProjPath) {
-			absProjPath = filepath.Join(workspace.LoadedFrom, project.Path)
-		}
-
-		projDocsPath := project.DocsPath
-		if projDocsPath == "" {
-			projDocsPath = filepath.Join(absProjPath, "docs")
-		} else if !filepath.IsAbs(projDocsPath) {
-			projDocsPath = filepath.Join(absProjPath, projDocsPath)
-		}
-
-		projDBPath := config.IndexDBPath(projDocsPath)
-
-		// Search in this project
-		results, err := semanticSearch(embed, opts.Query, projDBPath, opts.Limit, opts.Scope, project.Name)
+	answer := &Answer{}
+	for _, p := range projects {
+		results, err := semanticSearch(embed, opts.Query, config.IndexDBPath(p.DocsDir), opts.Limit, opts.Scope, p.Name)
 		if err != nil {
-			// A workspace search spans many projects; not every project is
-			// guaranteed to have a semantic index built, so we degrade to
-			// grep per-project rather than aborting the whole search — but
-			// we still say so instead of silently returning nothing.
-			fmt.Printf("Notice: semantic search unavailable for project %q (%v) — falling back to keyword search\n\n", project.Name, err)
-			results, _ = exploration.GrepSearchWithConfig(opts.Query, projDocsPath, project.Name, cfg)
+			// Not every project is guaranteed to have an index: the search goes
+			// on without this one's, and says so.
+			answer.Notices = append(answer.Notices,
+				fmt.Sprintf("Notice: semantic search unavailable for project %q (%v) — falling back to keyword search", p.Name, err))
+			if results, err = exploration.GrepSearchWithConfig(opts.Query, p.DocsDir, p.Name, &p.Settings); err != nil {
+				return nil, err
+			}
 		}
 		allResults = append(allResults, results...)
 	}
@@ -156,7 +165,8 @@ func searchWorkspace(opts SearchOptions, cfg *config.Config, embed embedder) []e
 		allResults = allResults[:opts.Limit]
 	}
 
-	return allResults
+	answer.Results = allResults
+	return answer, nil
 }
 
 // isStaleEntry reports whether an indexed chunk no longer matches the live

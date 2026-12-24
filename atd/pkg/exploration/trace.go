@@ -99,7 +99,7 @@ func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
 	foundArchAnc := false
 	foundCustAnc := false
 	for _, p := range snap.GraphSlice.Parents {
-		if node, ok := e.Graph.Atoms[p]; ok {
+		if node, ok := e.Node(p); ok {
 			layer := node.Layer
 			if layer == "ARCHITECTURE" {
 				foundArchAnc = true
@@ -113,7 +113,7 @@ func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
 	foundArchDesc := false
 	foundImplDesc := false
 	for _, d := range snap.GraphSlice.Dependents {
-		if node, ok := e.Graph.Atoms[d]; ok {
+		if node, ok := e.Node(d); ok {
 			layer := node.Layer
 			if layer == "ARCHITECTURE" {
 				foundArchDesc = true
@@ -180,7 +180,7 @@ func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
 	}
 
 	for _, id := range snap.GraphSlice.Dependents {
-		if node, ok := e.Graph.Atoms[id]; ok {
+		if node, ok := e.Node(id); ok {
 			if node.Layer == "IMPLEMENTATION" {
 				totalPool++
 				impl, test := checkHealth(id)

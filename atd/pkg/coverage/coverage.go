@@ -96,19 +96,7 @@ func Run(o Options) (*Result, error) {
 	switch {
 	case o.Full:
 		mode = "full"
-		absDocsDir := docsDir
-		if !filepath.IsAbs(absDocsDir) {
-			absDocsDir = filepath.Join(explorer.ProjectRoot, absDocsDir)
-		}
-		for id, node := range explorer.Graph.Atoms {
-			if node != nil && node.FilePath != "" && !underDir(node.FilePath, absDocsDir) {
-				// Skip atoms whose file lives outside the configured docs
-				// path (e.g. nested test fixtures such as tests/trace/docs/
-				// or test-workspace/ under the project root) -- full mode
-				// must report on the configured docs corpus, not everything
-				// ListFiles happened to walk under the project root.
-				continue
-			}
+		for id := range explorer.Graph.Atoms {
 			atomIDs = append(atomIDs, id)
 		}
 		sort.Strings(atomIDs)
@@ -270,7 +258,7 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 			TestLinks: len(testLinks),
 		}
 
-		node := explorer.Graph.Atoms[id]
+		node, _ := explorer.Node(id)
 		switch {
 		case node != nil && !atom.IsCodeLinkable(node.Type):
 			// @spec-link [[rule_atd_business_atoms_not_code_linked]]
@@ -283,7 +271,7 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 			row.Status = "OK"
 		}
 		// @spec-link [[specification_atd_atom_retirement]]
-		if node, ok := explorer.Graph.Atoms[id]; ok && atom.IsDeprecated(node.Status) {
+		if node != nil && atom.IsDeprecated(node.Status) {
 			row.Status = "DEPRECATED"
 			row.SupersededBy = node.SupersededBy
 		}
@@ -302,15 +290,6 @@ func buildCoverageReport(mode string, atomIDs []string, explorer *exploration.Ex
 	}
 
 	return report
-}
-
-// underDir reports whether path lives at or below dir.
-func underDir(path, dir string) bool {
-	rel, err := filepath.Rel(dir, path)
-	if err != nil {
-		return false
-	}
-	return rel == "." || (!strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel))
 }
 
 func formatCheckReport(r *CheckReport) string {

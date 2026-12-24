@@ -1,9 +1,7 @@
 package workspace
 
 import (
-	"os"
-	"path/filepath"
-	"strings"
+	"slices"
 	"sync"
 )
 
@@ -30,50 +28,49 @@ func (ws *Workspace) BuildIndex() (*AtomIndex, error) {
 		Duplicates: make(map[string][]string),
 	}
 
-	// 1. Index shared atoms in workspace root docs/ folder (if exists)
-	rootDocsPath := filepath.Join(ws.WorkspaceRoot, "docs")
-	if _, err := os.Stat(rootDocsPath); err == nil {
-		atoms, _ := listAtoms(rootDocsPath)
-		if len(atoms) > 0 {
-			idx.ByProject["shared"] = atoms
-			for _, atomID := range atoms {
-				idx.ByID[atomID] = &AtomLocation{
-					Project: "shared",
-					Path:    filepath.Join(rootDocsPath, atomID+".atom.md"),
-					Exists:  true,
-				}
-			}
-		}
+	root, err := ws.projectAt(ws.Root())
+	if err != nil {
+		return nil, err
+	}
+	atoms, err := root.Atoms()
+	if err != nil {
+		return nil, err
+	}
+	if len(atoms) > 0 {
+		idx.add(SharedName, atoms)
 	}
 
-	// 2. Index all projects
-	for _, project := range ws.Projects {
-		atoms, err := listAtoms(project.FullDocsPath)
+	projects, err := ws.Listed()
+	if err != nil {
+		return nil, err
+	}
+	for _, project := range projects {
+		atoms, err := project.Atoms()
 		if err != nil {
-			continue // Skip projects with missing docs
+			return nil, err
 		}
-
-		idx.ByProject[project.Name] = atoms
-		for _, atomID := range atoms {
-			// Track every project that declares this id (not just the first),
-			// so the resolver can tell a clean match from an ambiguous one
-			// instead of silently picking whichever project registered first.
-			idx.Duplicates[atomID] = append(idx.Duplicates[atomID], project.Name)
-
-			// If already exists (e.g. in shared), local project takes precedence for that project context?
-			// For now, first one wins; ambiguity across projects is surfaced via
-			// AmbiguousProjects/Resolver instead.
-			if _, exists := idx.ByID[atomID]; !exists {
-				idx.ByID[atomID] = &AtomLocation{
-					Project: project.Name,
-					Path:    filepath.Join(project.FullDocsPath, atomID+".atom.md"),
-					Exists:  true,
-				}
-			}
+		for _, id := range idx.add(project.Name, atoms) {
+			idx.Duplicates[id] = append(idx.Duplicates[id], project.Name)
 		}
 	}
 
 	return idx, nil
+}
+
+// add records a project's atoms and returns their IDs, each once. An ID that is
+// already there keeps its place.
+func (idx *AtomIndex) add(project string, atoms []AtomFile) []string {
+	ids := []string{}
+	for _, a := range atoms {
+		ids = append(ids, a.ID)
+		if _, exists := idx.ByID[a.ID]; !exists {
+			idx.ByID[a.ID] = &AtomLocation{Project: project, Path: a.Path, Exists: true}
+		}
+	}
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	idx.ByProject[project] = ids
+	return ids
 }
 
 // FindAtom searches the workspace for an atom by ID.
@@ -114,19 +111,4 @@ func (idx *AtomIndex) FindAtomInProject(projectName, atomID string) *AtomLocatio
 // FindAtomInWorkspaceRoot finds an atom in the shared/shared root docs folder.
 func (idx *AtomIndex) FindAtomInWorkspaceRoot(atomID string) *AtomLocation {
 	return idx.FindAtomInProject("shared", atomID)
-}
-
-func listAtoms(dir string) ([]string, error) {
-	var atoms []string
-	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return nil
-		}
-		if !info.IsDir() && strings.HasSuffix(info.Name(), ".atom.md") {
-			atomID := strings.TrimSuffix(info.Name(), ".atom.md")
-			atoms = append(atoms, atomID)
-		}
-		return nil
-	})
-	return atoms, err
 }

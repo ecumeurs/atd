@@ -27,6 +27,13 @@ type Explorer struct {
 	// Scans holds the scan of every file that carries at least one tag,
 	// keyed by project-relative path.
 	Scans map[string]*links.FileScan
+
+	project *workspace.Project
+	// others holds the atoms of other projects looked up so far, by their
+	// canonical id. They are no part of the graph.
+	others map[string]*atom.AtomData
+	// err is why the project or its workspace could not be read.
+	err error
 }
 
 type DependencyGraph struct {
