@@ -9,8 +9,9 @@ import (
 	"atd-tools/pkg/workspace"
 )
 
-// CrawlDocs reads the given atom files into the graph. A file that can't be
-// read as an atom keeps its place there when its id can be made out.
+// CrawlDocs reads the given atom files into the graph, by the ID their name
+// gives. A file that can't be read as an atom keeps its place there when its id
+// field can be made out.
 // @spec-link [[mechanic_atd_exploration_graph]]
 func CrawlDocs(files []workspace.AtomFile, graph *DependencyGraph) {
 	CrawlDocsWithTag(files, graph, "")
@@ -19,13 +20,9 @@ func CrawlDocs(files []workspace.AtomFile, graph *DependencyGraph) {
 // CrawlDocsWithTag is CrawlDocs, marking each atom with its project's name.
 func CrawlDocsWithTag(files []workspace.AtomFile, graph *DependencyGraph, projectName string) {
 	for _, f := range files {
-		a, err := atom.Parse(f.Path)
+		a, err := readAtom(f.Path)
 		if err != nil {
-			id, _, _, metaErr := atom.ParseMeta(f.Path)
-			if metaErr != nil || id == "" {
-				continue
-			}
-			a = atom.AtomData{ID: id, FilePath: f.Path}
+			continue
 		}
 		if projectName != "" {
 			if a.Metadata == nil {
@@ -33,8 +30,21 @@ func CrawlDocsWithTag(files []workspace.AtomFile, graph *DependencyGraph, projec
 			}
 			a.Metadata["project"] = projectName
 		}
-		graph.Atoms[a.ID] = &a
+		graph.Atoms[f.ID] = a
 	}
+}
+
+// readAtom reads an atom's file, or only its id field when the rest can't be.
+func readAtom(path string) (*atom.AtomData, error) {
+	a, err := atom.Parse(path)
+	if err != nil {
+		id, _, _, metaErr := atom.ParseMeta(path)
+		if metaErr != nil || id == "" {
+			return nil, err
+		}
+		a = atom.AtomData{ID: id, FilePath: path}
+	}
+	return &a, nil
 }
 
 // CrawlWorkspaceDocs reads the atoms of every listed project into one graph.
@@ -56,7 +66,7 @@ func CrawlWorkspaceDocs(ws *workspace.Workspace, graph *DependencyGraph) error {
 // CrawlSrc reads the link tags of the given project-relative files, those that
 // are no source being passed over. The atoms must be in the graph.
 // @spec-link [[mechanic_atd_exploration_graph]]
-func (e *Explorer) CrawlSrc(files []string) {
+func (e *Explorer) CrawlSrc(files []string) error {
 	if e.Scans == nil {
 		e.Scans = map[string]*links.FileScan{}
 	}
@@ -67,8 +77,11 @@ func (e *Explorer) CrawlSrc(files []string) {
 		}
 	}
 	for _, fs := range e.scanFiles(sources) {
-		e.addScan(fs)
+		if err := e.addScan(fs); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 // scannable reports whether a file is read for link tags: source of any

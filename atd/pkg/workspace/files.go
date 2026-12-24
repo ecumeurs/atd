@@ -27,6 +27,11 @@ type AtomFile struct {
 // @spec-link [[rule_atd_file_has_one_project]]
 func (p *Project) Files() ([]string, error) { return p.FilesUnder(p.Root) }
 
+// Owns reports whether a file, on disk or not, named by its slash-separated path
+// from the root belongs to the project rather than to one inside it.
+// @spec-link [[rule_atd_file_has_one_project]]
+func (p *Project) Owns(rel string) bool { return !p.borders(p.Root).crossed(path.Dir(rel)) }
+
 // Atoms lists the project's atom files, reading its docs path alone.
 // @spec-link [[rule_atd_atoms_are_those_under_docs_path]]
 func (p *Project) Atoms() ([]AtomFile, error) {

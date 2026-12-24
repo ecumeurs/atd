@@ -1,25 +1,32 @@
 package exploration
 
 import (
-	"atd-tools/pkg/atom"
-	"fmt"
+	"errors"
+	"slices"
 	"sort"
-	"strings"
+
+	"atd-tools/pkg/atom"
+	"atd-tools/pkg/workspace"
 )
 
-func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
-	canonicalID, err := e.CanonicalAtomID(targetID)
+// Trace gives an atom's ancestors, dependents, files and health.
+func (e *Explorer) Trace(typed string) (*TraceSnapshot, error) {
+	start, err := e.refs.Typed(typed)
 	if err != nil {
-		if suggestion := e.SuggestAtomID(targetID); suggestion != "" {
-			return nil, fmt.Errorf("atom '%s' not found (did you mean '%s'?)", targetID, suggestion)
-		}
-		return nil, fmt.Errorf("atom '%s' not found", targetID)
+		return nil, e.suggesting(err)
 	}
-	targetID = canonicalID
-
-	target, err := e.ResolveAtom(targetID)
+	target, err := e.data(start)
 	if err != nil {
-		return nil, fmt.Errorf("atom not found: %s", targetID)
+		return nil, err
+	}
+	targetID := e.refs.Text(start)
+	ancestors, wholeAncestry, err := e.WalkUp(start)
+	if err != nil {
+		return nil, err
+	}
+	dependents, _, err := e.WalkDown(start)
+	if err != nil {
+		return nil, err
 	}
 
 	snap := &TraceSnapshot{
@@ -51,30 +58,18 @@ func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
 
 	addContext(targetID, target)
 
-	ancestryComplete := true
-	visitedUp := make(map[string]bool)
-	e.WalkUp(targetID, visitedUp, func(id string) {
-		if id != targetID {
-			snap.GraphSlice.Parents = append(snap.GraphSlice.Parents, id)
-			node, err := e.ResolveAtom(id)
-			if err == nil {
-				addContext(id, node)
-				if node.Status != "STABLE" {
-					ancestryComplete = false
-				}
-			}
-		}
-	})
-
-	visitedDown := make(map[string]bool)
-	e.WalkDown(targetID, visitedDown, func(id string) {
-		if id != targetID {
-			snap.GraphSlice.Dependents = append(snap.GraphSlice.Dependents, id)
-			if node, err := e.ResolveAtom(id); err == nil {
-				addContext(id, node)
-			}
-		}
-	})
+	ancestryComplete := wholeAncestry
+	for _, r := range ancestors {
+		id := e.refs.Text(r.Atom)
+		snap.GraphSlice.Parents = append(snap.GraphSlice.Parents, id)
+		addContext(id, r.Data)
+		ancestryComplete = ancestryComplete && isLive(r.Data)
+	}
+	for _, r := range dependents {
+		id := e.refs.Text(r.Atom)
+		snap.GraphSlice.Dependents = append(snap.GraphSlice.Dependents, id)
+		addContext(id, r.Data)
+	}
 
 	codeFiles := make(map[string]bool)
 	testFiles := make(map[string]bool)
@@ -96,33 +91,11 @@ func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
 		processNode(id)
 	}
 
-	foundArchAnc := false
-	foundCustAnc := false
-	for _, p := range snap.GraphSlice.Parents {
-		if node, ok := e.Node(p); ok {
-			layer := node.Layer
-			if layer == "ARCHITECTURE" {
-				foundArchAnc = true
-			}
-			if layer == "BUSINESS" {
-				foundCustAnc = true
-			}
-		}
+	among := func(atoms []Reached, layer string) bool {
+		return slices.ContainsFunc(atoms, func(r Reached) bool { return r.Data.Layer == layer })
 	}
-
-	foundArchDesc := false
-	foundImplDesc := false
-	for _, d := range snap.GraphSlice.Dependents {
-		if node, ok := e.Node(d); ok {
-			layer := node.Layer
-			if layer == "ARCHITECTURE" {
-				foundArchDesc = true
-			}
-			if layer == "IMPLEMENTATION" {
-				foundImplDesc = true
-			}
-		}
-	}
+	foundArchAnc, foundCustAnc := among(ancestors, "ARCHITECTURE"), among(ancestors, "BUSINESS")
+	foundArchDesc, foundImplDesc := among(dependents, "ARCHITECTURE"), among(dependents, "IMPLEMENTATION")
 
 	switch target.Layer {
 	case "BUSINESS":
@@ -179,23 +152,14 @@ func (e *Explorer) Trace(targetID string) (*TraceSnapshot, error) {
 		if test { testedCount++ }
 	}
 
-	for _, id := range snap.GraphSlice.Dependents {
-		if node, ok := e.Node(id); ok {
-			if node.Layer == "IMPLEMENTATION" {
-				totalPool++
-				impl, test := checkHealth(id)
-				if impl {
-					implementedCount++
-					if test { testedCount++ }
-				}
-			}
-			if node.Layer == "ARCHITECTURE" && len(e.SpecLinksForAtom(id)) > 0 {
-				totalPool++
-				impl, test := checkHealth(id)
-				if impl {
-					implementedCount++
-					if test { testedCount++ }
-				}
+	for _, r := range dependents {
+		id := e.refs.Text(r.Atom)
+		impl, test := checkHealth(id)
+		if r.Data.Layer == "IMPLEMENTATION" || (r.Data.Layer == "ARCHITECTURE" && impl) {
+			totalPool++
+			if impl {
+				implementedCount++
+				if test { testedCount++ }
 			}
 		}
 	}
@@ -228,46 +192,73 @@ func (e *Explorer) configuredMaxDepth() int {
 	return e.Config.MaxDepth
 }
 
-func (e *Explorer) WalkUp(id string, visited map[string]bool, onVisit func(string)) {
-	e.walkUp(id, visited, onVisit, 0)
+// Reached is an atom met on a walk.
+type Reached struct {
+	Atom workspace.Atom
+	Data *atom.AtomData
 }
 
-func (e *Explorer) walkUp(id string, visited map[string]bool, onVisit func(string), depth int) {
-	if visited[id] {
-		return
+// WalkUp returns the ancestors of an atom, each once, and whether every parent
+// met names an atom. A parent that can't be checked is passed over.
+func (e *Explorer) WalkUp(start workspace.Atom) (ancestors []Reached, whole bool, err error) {
+	return e.walk(start, func(a *atom.AtomData) []string { return a.Parents })
+}
+
+// WalkDown is WalkUp through the dependents.
+func (e *Explorer) WalkDown(start workspace.Atom) (dependents []Reached, whole bool, err error) {
+	return e.walk(start, func(a *atom.AtomData) []string { return a.Dependents })
+}
+
+func (e *Explorer) walk(start workspace.Atom, next func(*atom.AtomData) []string) ([]Reached, bool, error) {
+	var reached []Reached
+	whole := true
+	seen := map[workspace.Atom]bool{start: true}
+	maxDepth := e.configuredMaxDepth()
+
+	var from func(a workspace.Atom, node *atom.AtomData, depth int) error
+	from = func(a workspace.Atom, node *atom.AtomData, depth int) error {
+		if maxDepth > 0 && depth == maxDepth {
+			return nil
+		}
+		for _, ref := range next(node) {
+			// A reference is read in the project of the atom that holds it.
+			to, err := e.refs.Written(ref, a.Project)
+			var unknown *workspace.Unknown
+			switch {
+			case errors.As(err, &unknown):
+				whole = false
+				continue
+			case namesNone(err):
+				continue
+			case err != nil:
+				return err
+			}
+			if seen[to] {
+				continue
+			}
+			seen[to] = true
+			data, err := e.data(to)
+			if err != nil {
+				whole = false
+				continue
+			}
+			reached = append(reached, Reached{to, data})
+			if err := from(to, data, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	if maxDepth := e.configuredMaxDepth(); maxDepth > 0 && depth > maxDepth {
-		return
-	}
-	visited[id] = true
-	node, err := e.ResolveAtom(id)
+
+	node, err := e.data(start)
 	if err != nil {
-		return
+		return nil, false, err
 	}
-	onVisit(id)
-	for _, p := range node.Parents {
-		e.walkUp(strings.TrimSpace(p), visited, onVisit, depth+1)
-	}
+	err = from(start, node, 0)
+	return reached, whole, err
 }
 
-func (e *Explorer) WalkDown(id string, visited map[string]bool, onVisit func(string)) {
-	e.walkDown(id, visited, onVisit, 0)
-}
-
-func (e *Explorer) walkDown(id string, visited map[string]bool, onVisit func(string), depth int) {
-	if visited[id] {
-		return
-	}
-	if maxDepth := e.configuredMaxDepth(); maxDepth > 0 && depth > maxDepth {
-		return
-	}
-	visited[id] = true
-	node, err := e.ResolveAtom(id)
-	if err != nil {
-		return
-	}
-	onVisit(id)
-	for _, d := range node.Dependents {
-		e.walkDown(strings.TrimSpace(d), visited, onVisit, depth+1)
-	}
+// isLive reports whether an atom's status exists and is not DEPRECATED.
+func isLive(node *atom.AtomData) bool {
+	return atom.IsKnownStatus(node.Status) && !atom.IsDeprecated(node.Status)
 }

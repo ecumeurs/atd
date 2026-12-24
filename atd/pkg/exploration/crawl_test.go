@@ -76,7 +76,8 @@ func TestCrawlSrc_RecordsMultipleImplementationsAndTestLinks(t *testing.T) {
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
 	CrawlDocs(sandboxAtoms(t, sb), graph)
 	cfg := config.Default()
-	e := &Explorer{ProjectRoot: sb.Root, Graph: graph, Config: &cfg}
+	e := explorerOf(graph.Atoms)
+	e.ProjectRoot, e.Config = sb.Root, &cfg
 	e.CrawlSrc([]string{"docs/api_zzfix_beta.atom.md", "src/beta.go", "src/beta_test.go", "src/untested.go", "src/no_such_file.go"})
 
 	beta := graph.Atoms["api_zzfix_beta"]

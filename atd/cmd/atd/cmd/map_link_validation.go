@@ -90,36 +90,27 @@ func newLinkRegistry(docsDir string, searchHits []string) *linkRegistry {
 	return &linkRegistry{docsDir: docsDir, known: known}
 }
 
-// load builds the Explorer on first use. In a workspace the Resolver alone can
-// answer id lookups; standalone projects need the atom graph loaded.
+// load builds the Explorer on first use.
 func (r *linkRegistry) load() (*exploration.Explorer, error) {
 	if !r.loaded {
 		r.loaded = true
-		e := exploration.NewExplorer("", r.docsDir)
-		if e.Resolver == nil {
-			if err := e.Load(false); err != nil {
-				r.loadErr = err
-				return nil, err
-			}
-		}
-		r.explorer = e
+		r.explorer = exploration.NewExplorer("", r.docsDir)
+		r.loadErr = r.explorer.Load(false)
 	}
 	return r.explorer, r.loadErr
 }
 
-// exists reports whether id resolves to a real atom.
-func (r *linkRegistry) exists(id string) (bool, error) {
+// find returns the reference to write for the atom that id names, if any.
+func (r *linkRegistry) find(id string) (string, bool, error) {
 	if r.known[id] {
-		return true, nil
+		return id, true, nil
 	}
 	e, err := r.load()
 	if err != nil {
-		return false, err
+		return "", false, err
 	}
-	if _, err := e.CanonicalAtomID(id); err != nil {
-		return false, nil
-	}
-	return true, nil
+	ref, err := e.CanonicalAtomID(id)
+	return ref, err == nil, nil
 }
 
 // filterRecommendedAtomIDs keeps only candidates that are atom-ID shaped and
@@ -141,14 +132,16 @@ func filterRecommendedAtomIDs(candidates []string, reg *linkRegistry) (valid []s
 			dropped = append(dropped, droppedCandidate{Value: id, Reason: "not an atom ID (expected lowercase snake_case <type>_<slug>)"})
 			continue
 		}
-		ok, err := reg.exists(id)
+		ref, ok, err := reg.find(id)
 		switch {
 		case err != nil:
 			dropped = append(dropped, droppedCandidate{Value: id, Reason: fmt.Sprintf("atom registry unavailable, could not verify (%v)", err)})
 		case !ok:
 			dropped = append(dropped, droppedCandidate{Value: id, Reason: "no such atom in this project's registry"})
+		case ref != id && seen[ref]:
 		default:
-			valid = append(valid, id)
+			seen[ref] = true
+			valid = append(valid, ref)
 		}
 	}
 	return valid, dropped

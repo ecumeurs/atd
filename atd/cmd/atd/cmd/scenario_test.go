@@ -81,9 +81,8 @@ type traced struct {
 
 // TestScenario_S1_IDFormResolution pins test_atd_07_26.md §4 S1: for check,
 // trace, links and query, an id and its TYPE_-prefixed form give the same
-// answer, and a nonsense id errors loudly, naming the input. It runs on a
-// project alone, where explorer resolves the prefix itself, and on a
-// workspace member, where the workspace resolver does.
+// answer, and a nonsense id errors loudly, naming the input, in a project
+// alone and in one of a workspace.
 //
 // @test-link [[service_atd_check]]
 // @test-link [[service_atd_trace]]

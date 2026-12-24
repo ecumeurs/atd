@@ -79,8 +79,12 @@ func Search(opts SearchOptions) (*Answer, error) {
 		if err != nil {
 			return nil, err
 		}
-		if current.Workspace != nil {
-			return searchWorkspace(opts, current.Workspace, embed)
+		projects, err := current.Workspace.Listed()
+		if err != nil {
+			return nil, err
+		}
+		if len(projects) > 0 {
+			return searchProjects(opts, projects, embed)
 		}
 	}
 	if opts.Query == "" {
@@ -135,11 +139,7 @@ func inScope(isAtom bool, scope string) bool {
 	return true
 }
 
-func searchWorkspace(opts SearchOptions, ws *workspace.Workspace, embed embedder) (*Answer, error) {
-	projects, err := ws.Listed()
-	if err != nil {
-		return nil, err
-	}
+func searchProjects(opts SearchOptions, projects []*workspace.Project, embed embedder) (*Answer, error) {
 	var allResults []exploration.SearchResult
 	answer := &Answer{}
 	for _, p := range projects {

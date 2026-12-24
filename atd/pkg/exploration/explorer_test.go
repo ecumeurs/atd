@@ -47,9 +47,6 @@ func TestLoad_ParsesDocsAndFiltersCodeByExtensionAndPath(t *testing.T) {
 
 	cfg := &config.Config{SupportedExtensions: map[string]bool{".go": true}}
 	explorer := NewExplorerWithConfig(root, filepath.Join(root, "docs"), cfg)
-	if explorer.Resolver != nil {
-		t.Fatal("expected no workspace resolver for an isolated temp tree with no .atd.workspace above it")
-	}
 
 	if err := explorer.Load(false); err != nil {
 		t.Fatalf("Load: %v", err)
@@ -112,12 +109,12 @@ func TestGetGraph_GetTestLinks(t *testing.T) {
 // TestLoadWorkspace_NoWorkspaceErrors and
 // TestLoadWorkspace_AggregatesProjectSpecLinks cover the workspace-wide
 // Load path (explorer.go's LoadWorkspace), which is separate
-// from the single-project Load() the rest of this file exercises: it reads
-// e.Index (already built by NewExplorerWithConfig) rather than ProjectRoot's own
-// docs path, and fans out across every listed project's files.
+// from the single-project Load() the rest of this file exercises: it fans out
+// across every listed project's atoms and files.
 func TestLoadWorkspace_NoWorkspaceErrors(t *testing.T) {
 	t.Parallel()
-	e := &Explorer{}
+	root := t.TempDir()
+	e := NewExplorerWithConfig(root, filepath.Join(root, "docs"), &config.Config{})
 	if err := e.LoadWorkspace(false); err == nil {
 		t.Error("expected an error calling LoadWorkspace with no active workspace")
 	}
@@ -136,9 +133,6 @@ func TestLoadWorkspace_AggregatesProjectSpecLinks(t *testing.T) {
 
 	projA := filepath.Join(root, "project-a")
 	explorer := NewExplorerWithConfig(projA, filepath.Join(projA, "docs"), &config.Config{})
-	if explorer.Workspace == nil {
-		t.Fatal("expected a workspace to be detected above project-a")
-	}
 
 	if err := explorer.LoadWorkspace(false); err != nil {
 		t.Fatalf("LoadWorkspace: %v", err)
@@ -170,9 +164,6 @@ func TestLoadWorkspace_ExcludesDocsAndGitignored(t *testing.T) {
 
 	projA := filepath.Join(root, "project-a")
 	explorer := NewExplorerWithConfig(projA, filepath.Join(projA, "docs"), &config.Config{})
-	if explorer.Workspace == nil {
-		t.Fatal("expected a workspace to be detected above project-a")
-	}
 
 	if err := explorer.LoadWorkspace(false); err != nil {
 		t.Fatalf("LoadWorkspace: %v", err)

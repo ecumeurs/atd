@@ -103,12 +103,9 @@ func Run(o Options) (*Result, error) {
 
 	case o.AtomID != "":
 		mode = "atom"
-		canonicalID, resolveErr := explorer.CanonicalAtomID(o.AtomID)
-		if resolveErr != nil {
-			if suggestion := explorer.SuggestAtomID(o.AtomID); suggestion != "" {
-				return nil, fmt.Errorf("atom '%s' not found in workspace (did you mean '%s'?)", o.AtomID, suggestion)
-			}
-			return nil, fmt.Errorf("atom '%s' not found in workspace", o.AtomID)
+		canonicalID, err := explorer.CanonicalAtomID(o.AtomID)
+		if err != nil {
+			return nil, err
 		}
 		atomIDs = []string{canonicalID}
 

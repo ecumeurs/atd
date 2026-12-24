@@ -6,12 +6,10 @@ import (
 	"atd-tools/pkg/workspace"
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"sync"
 
 	"atd-tools/pkg/links"
@@ -70,19 +68,9 @@ func newProjectExplorer(p *workspace.Project) *Explorer {
 	return e.of(p)
 }
 
-// of ties the explorer to its project and to the workspace around it.
+// of ties the explorer to its project.
 func (e *Explorer) of(p *workspace.Project) *Explorer {
 	e.project, e.ProjectRoot, e.DocsDir = p, p.Root, p.DocsDir
-	if p.Workspace == nil {
-		return e
-	}
-	idx, err := p.Workspace.BuildIndex()
-	if err != nil {
-		e.err = err
-		return e
-	}
-	e.Workspace, e.Index = p.Workspace, idx
-	e.Resolver = workspace.NewResolver(p.Workspace, idx, p.Name)
 	return e
 }
 
@@ -103,17 +91,20 @@ func (e *Explorer) Load(force bool) error {
 	if err != nil {
 		return err
 	}
+	refs, err := workspace.NewReferences(e.project, atoms)
+	if err != nil {
+		return err
+	}
 
 	e.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	e.others = nil
+	e.refs, e.others = refs, nil
 	e.SpecLinks = []SpecLink{}
 	e.TestLinks = []TestLink{}
 	e.Unresolved = nil
 	e.Unchecked = nil
 	e.Scans = nil
 	CrawlDocs(atoms, e.Graph)
-	e.CrawlSrc(files)
-	return nil
+	return e.CrawlSrc(files)
 }
 
 // maxScanBytes keeps generated bundles and data dumps out of the scan.
@@ -172,35 +163,37 @@ func (e *Explorer) ScanOne(rel string) (*links.FileScan, error) {
 		return nil, err
 	}
 	fs := links.ScanFile(rel, content, links.Options{E2EPatterns: e.Config.E2EPaths})
-	e.dropProse(fs)
-	return fs, nil
+	return fs, e.dropProse(fs)
 }
 
 // dropProse removes from a scan the tags written without brackets whose word
 // is no atom's id: they are sentences about the syntax, not links.
 //
 // @spec-link [[specification_atd_link_placement]]
-func (e *Explorer) dropProse(fs *links.FileScan) {
+func (e *Explorer) dropProse(fs *links.FileScan) error {
 	var tags []links.Tag
 	for _, t := range fs.Tags {
-		if !t.Bare || e.namesAtom(t.ID) {
-			tags = append(tags, t)
+		if t.Bare {
+			_, err := e.refs.Written(t.ID, e.project)
+			if namesNone(err) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
 		}
+		tags = append(tags, t)
 	}
 	fs.Tags = tags
+	return nil
 }
 
-// namesAtom reports whether an id written in a tag is that of an atom, or of
-// atoms in several projects of the workspace.
-func (e *Explorer) namesAtom(id string) bool {
-	if _, found := e.resolveTagID(id); found {
-		return true
-	}
-	if e.Resolver == nil {
-		return false
-	}
-	_, err := e.Resolver.Resolve(id)
-	return errors.Is(err, workspace.ErrAmbiguousAtom)
+// namesNone reports whether an error says that a reference names no atom, or
+// one that was not looked for, rather than that a project can't be read.
+func namesNone(err error) bool {
+	var unknown *workspace.Unknown
+	var unchecked *workspace.NotChecked
+	return errors.As(err, &unknown) || errors.As(err, &unchecked)
 }
 
 // LoadWorkspace reads every project of the workspace into one graph.
@@ -208,49 +201,68 @@ func (e *Explorer) LoadWorkspace(force bool) error {
 	if e.err != nil {
 		return e.err
 	}
-	if e.Workspace == nil {
-		return fmt.Errorf("no workspace active")
-	}
-
-	e.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-
-	for atomID, loc := range e.Index.ByID {
-		a, err := atom.Parse(loc.Path)
-		if err != nil {
-			continue
-		}
-
-		prefixedID := atomID
-		if loc.Project != "" && loc.Project != "shared" {
-			prefixedID = fmt.Sprintf("%s:%s", loc.Project, atomID)
-		}
-
-		e.Graph.Atoms[prefixedID] = &a
-	}
-
-	projects, err := e.Workspace.Listed()
+	all, err := e.project.Workspace.All()
 	if err != nil {
 		return err
 	}
-	for _, p := range projects {
-		files, err := p.Files()
-		if err != nil {
+	atoms := map[*workspace.Project][]workspace.AtomFile{}
+	e.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
+	seen := map[string]bool{}
+	for _, p := range all {
+		if atoms[p], err = p.Atoms(); err != nil {
 			return err
 		}
-		projExplorer := newProjectExplorer(p)
-		if projExplorer.err != nil {
-			return projExplorer.err
+		prefix := p.Name + ":"
+		if p.Root == p.Workspace.Root() {
+			prefix = ""
 		}
-		projExplorer.Graph = e.Graph
-		projExplorer.CrawlSrc(slices.DeleteFunc(files, func(rel string) bool {
-			return isBelow(filepath.Join(p.Root, rel), p.DocsDir)
-		}))
-
-		maps.Copy(e.Graph.Atoms, projExplorer.others)
-		e.SpecLinks = append(e.SpecLinks, projExplorer.SpecLinks...)
-		e.TestLinks = append(e.TestLinks, projExplorer.TestLinks...)
+		for _, f := range atoms[p] {
+			if a, err := atom.Parse(f.Path); err == nil && !seen[f.ID] {
+				e.Graph.Atoms[prefix+f.ID] = &a
+			}
+			seen[f.ID] = true
+		}
 	}
 
+	for _, p := range all {
+		if p.Name != workspace.SharedName {
+			if err := e.addProjectLinks(p, atoms[p]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// addProjectLinks adds the tags of one of the workspace's projects, and the
+// atoms they name.
+func (e *Explorer) addProjectLinks(p *workspace.Project, atoms []workspace.AtomFile) error {
+	files, err := p.Files()
+	if err != nil {
+		return err
+	}
+	of := newProjectExplorer(p)
+	of.Graph = &DependencyGraph{}
+	if of.refs, err = workspace.NewReferences(p, atoms); err != nil {
+		return err
+	}
+	err = of.CrawlSrc(slices.DeleteFunc(files, func(rel string) bool {
+		return isBelow(filepath.Join(p.Root, rel), p.DocsDir)
+	}))
+	if err != nil {
+		return err
+	}
+	for a, node := range of.others {
+		id := of.refs.Text(a)
+		if known := e.Graph.Atoms[id]; known != nil {
+			known.Implementations = append(known.Implementations, node.Implementations...)
+			known.HasTests = known.HasTests || node.HasTests
+			continue
+		}
+		e.Graph.Atoms[id] = node
+	}
+	e.SpecLinks = append(e.SpecLinks, of.SpecLinks...)
+	e.TestLinks = append(e.TestLinks, of.TestLinks...)
 	return nil
 }
 
@@ -261,7 +273,7 @@ func isBelow(path, dir string) bool {
 
 // extractLinks records the tags of one file whose content is already in
 // memory.
-func (e *Explorer) extractLinks(relPath string, contentStr string) {
+func (e *Explorer) extractLinks(relPath string, contentStr string) error {
 	if e.Scans == nil {
 		e.Scans = map[string]*links.FileScan{}
 	}
@@ -269,62 +281,45 @@ func (e *Explorer) extractLinks(relPath string, contentStr string) {
 	if e.Config != nil {
 		opts.E2EPatterns = e.Config.E2EPaths
 	}
-	e.addScan(links.ScanFile(relPath, []byte(contentStr), opts))
-}
-
-// ResolveTagID maps the ID written in a tag to the graph's ID for it.
-func (e *Explorer) ResolveTagID(atomID string) (string, bool) { return e.resolveTagID(atomID) }
-
-// resolveTagID maps the ID written in a tag to the graph's ID for it.
-func (e *Explorer) resolveTagID(atomID string) (string, bool) {
-	if e.Resolver != nil {
-		parsed, err := e.Resolver.Resolve(atomID)
-		if err == nil && parsed.Location != nil {
-			if parsed.Type == workspace.ReferenceCrossProject {
-				return fmt.Sprintf("%s:%s", parsed.Project, parsed.AtomID), true
-			}
-			return parsed.AtomID, true
-		}
-		return "", false
-	}
-	if _, exists := e.Graph.Atoms[atomID]; exists {
-		return atomID, true
-	}
-	return "", false
+	return e.addScan(links.ScanFile(relPath, []byte(contentStr), opts))
 }
 
 // addScan records one file's tags: those that name a known atom become
 // spec or test links carrying the declaration they sit on, the others are
 // kept as unresolved so they can be reported instead of vanishing.
-func (e *Explorer) addScan(fs *links.FileScan) {
-	e.dropProse(fs)
+//
+// @spec-link [[rule_atd_unknown_atom_tags_are_reported]]
+func (e *Explorer) addScan(fs *links.FileScan) error {
+	if err := e.dropProse(fs); err != nil {
+		return err
+	}
 	if len(fs.Tags) == 0 {
-		return
+		return nil
 	}
 	e.Scans[fs.File] = fs
 	for _, t := range fs.Tags {
-		targetID, found := e.resolveTagID(t.ID)
-		var node *atom.AtomData
-		if found {
-			if n, err := e.ResolveAtom(targetID); err == nil {
-				node = n
-			}
+		target, err := e.refs.Written(t.ID, e.project)
+		var unchecked *workspace.NotChecked
+		if errors.As(err, &unchecked) {
+			e.Unchecked = append(e.Unchecked, UncheckedTag{Tag: t, Why: unchecked.Why})
+			continue
 		}
-		if node == nil {
-			// A tag without brackets still here names an atom that can't
-			// be read: it is not reported as broken.
-			switch {
-			case t.Bare:
-			case e.Resolver == nil && strings.Contains(t.ID, ":"):
-				// "project:id" names an atom of another project. Without
-				// a workspace loaded there is nothing to check it
-				// against, so it is neither a link nor a broken one.
-				e.Unchecked = append(e.Unchecked, t)
-			default:
+		if namesNone(err) {
+			e.Unresolved = append(e.Unresolved, t)
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		node, err := e.data(target)
+		if err != nil {
+			// A tag without brackets is not reported as broken.
+			if !t.Bare {
 				e.Unresolved = append(e.Unresolved, t)
 			}
 			continue
 		}
+		targetID := e.refs.Text(target)
 		if t.Kind == "spec" {
 			node.Implementations = append(node.Implementations, fmt.Sprintf("%s:%d", fs.File, t.Line))
 			e.SpecLinks = append(e.SpecLinks, SpecLink{AtomID: targetID, FilePath: fs.File, Line: t.Line, Tag: t, InTest: fs.IsTest, E2E: fs.IsE2E})
@@ -333,17 +328,12 @@ func (e *Explorer) addScan(fs *links.FileScan) {
 			e.TestLinks = append(e.TestLinks, TestLink{AtomID: targetID, TestFile: fs.File, Line: t.Line, Tag: t, E2E: fs.IsE2E})
 		}
 	}
+	return nil
 }
 
-// Node returns the atom known by an id as ResolveTagID or CanonicalAtomID gives
-// it: one of the project's own, or one of another project already looked up.
-func (e *Explorer) Node(id string) (*atom.AtomData, bool) {
-	if node, ok := e.Graph.Atoms[id]; ok {
-		return node, true
-	}
-	node, ok := e.others[id]
-	return node, ok
-}
+// Owns reports whether a project-relative file, on disk or not, is the project's
+// own rather than that of a project inside it.
+func (e *Explorer) Owns(rel string) bool { return e.project.Owns(rel) }
 
 func (e *Explorer) GetGraph() *DependencyGraph {
 	return e.Graph

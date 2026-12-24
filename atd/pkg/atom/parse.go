@@ -33,18 +33,6 @@ func IsGovernanceType(t string) bool {
 	return false
 }
 
-// BareAtomID strips a leading "project:" cross-project disambiguation prefix
-// and any surrounding [[…]] brackets from a reference, leaving the bare atom
-// id for comparison against a same-project id set.
-// @spec-link [[rule_atd_governance_graph_isolation]]
-func BareAtomID(ref string) string {
-	r := strings.TrimSpace(strings.Trim(strings.TrimSpace(ref), "[]"))
-	if idx := strings.Index(r, ":"); idx >= 0 {
-		return r[idx+1:]
-	}
-	return r
-}
-
 // AtomData holds parsed atom metadata and content sections.
 // @spec-link [[rule_atd_atom_overrides]]
 type AtomData struct {

@@ -162,6 +162,10 @@ func resolveScope(e *exploration.Explorer, scope *Scope, wholeFiles bool) *chang
 	deleted := map[string]bool{}
 
 	for _, f := range scope.Files {
+		if !e.Owns(f.Path) {
+			c.otherFiles++
+			continue
+		}
 		if strings.HasSuffix(f.Path, ".atom.md") {
 			c.atomFiles++
 			id := strings.TrimSuffix(filepath.Base(f.Path), ".atom.md")

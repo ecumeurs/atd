@@ -53,10 +53,10 @@ func runQuery(field, search string, pathsOnly bool) (string, error) {
 	// test_atd_07_26.md §8.3 #2. Other fields stay a plain substring search,
 	// where zero matches is a legitimate, non-error result.
 	if len(matches) == 0 && strings.EqualFold(field, "id") {
-		if suggestion := explorer.SuggestAtomID(search); suggestion != "" {
-			return "", fmt.Errorf("atom '%s' not found (did you mean '%s'?)", search, suggestion)
+		if _, err := explorer.ResolveAtom(search); err != nil {
+			return "", err
 		}
-		return "", fmt.Errorf("atom '%s' not found", search)
+		return "", fmt.Errorf("atom '%s' not found in this project", search)
 	}
 
 	if pathsOnly {
