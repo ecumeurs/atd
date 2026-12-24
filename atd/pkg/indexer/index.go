@@ -28,12 +28,8 @@ type chunkJob struct {
 func Index(targetDir, dbPath, mode string) (*IndexReport, error) {
 	var output strings.Builder
 
-	res, err := ollama.ResolveProvider("embed")
-	if err != nil {
-		return nil, fmt.Errorf("error resolving embedding provider: %v", err)
-	}
-	if res.IsIDE {
-		return nil, fmt.Errorf("indexing requires a local or remote Ollama provider with embedding model (e.g. nomic-embed-text) installed. No embedding model was found")
+	if _, err := ollama.ResolveProvider("embed"); err != nil {
+		return nil, fmt.Errorf("indexing needs an embedding model (e.g. nomic-embed-text): %w", err)
 	}
 
 	os.MkdirAll(filepath.Dir(dbPath), 0755)

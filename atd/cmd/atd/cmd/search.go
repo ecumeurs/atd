@@ -24,14 +24,10 @@ Grep mode performs a direct search on the filesystem.`,
 		query, _ := cmd.Flags().GetString("query")
 		keyword, _ := cmd.Flags().GetString("grep")
 
-		// Pre-check: Ensure embedding model is available if using semantic search (no IDE fallback)
+		// Without this the search would fall back to a literal one.
 		if query != "" && keyword == "" {
-			res, err := ollama.ResolveProvider("embed")
-			if err != nil {
-				return fmt.Errorf("error resolving embedding provider: %v", err)
-			}
-			if res.IsIDE {
-				return fmt.Errorf("semantic search requires a local or remote Ollama provider with the embedding model (e.g. nomic-embed-text) installed. No embedding model was found")
+			if _, err := ollama.ResolveProvider("embed"); err != nil {
+				return fmt.Errorf("semantic search needs an embedding model (e.g. nomic-embed-text): %w", err)
 			}
 		}
 
@@ -141,6 +137,7 @@ func runGrepSearch(keyword string, pathsOnly bool) (string, error) {
 }
 
 func init() {
+	quiet(searchCmd)
 	rootCmd.AddCommand(searchCmd)
 	searchCmd.Flags().StringP("query", "q", "", "Semantic search query")
 	searchCmd.Flags().String("db", "", "Path to SQLite database")

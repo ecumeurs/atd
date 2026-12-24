@@ -53,17 +53,14 @@ Exit status:
   2  the change added a tag that names no atom, is attached to no declaration,
      or links a REQUIREMENT / USER_STORY / VISION / CONTRACT atom outside an
      end-to-end test; or, with --strict, an atom in scope is NO_IMPL or NO_TESTS
-  3  nothing was in scope, so nothing was checked. This is not a pass.
-
-Pass --semantic to also run LLM compliance checks per @spec-link (slow, needs
-a model; everything else here works offline).`,
+  3  nothing was in scope, so nothing was checked. This is not a pass.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		o := coverage.Options{GitArgs: args}
 		o.AtomID, _ = cmd.Flags().GetString("atom")
 		o.File, _ = cmd.Flags().GetString("file")
 		o.DocsDir, _ = cmd.Flags().GetString("docs")
 		o.Full, _ = cmd.Flags().GetBool("full")
-		o.Semantic, _ = cmd.Flags().GetBool("semantic")
+
 		o.Since, _ = cmd.Flags().GetString("since")
 		o.Staged, _ = cmd.Flags().GetBool("staged")
 		o.Strict, _ = cmd.Flags().GetBool("strict")
@@ -112,7 +109,7 @@ func init() {
 	coverageCheckCmd.Flags().Bool("strict", false, "Exit 2 when an atom in scope has no implementation or no tests")
 	coverageCheckCmd.Flags().Bool("whole-files", false, "In a change scope, include every atom linked from a changed file")
 	coverageCheckCmd.Flags().Bool("untagged", false, "In a change scope, list the changed declarations no tag covers")
-	coverageCheckCmd.Flags().Bool("semantic", false, "Run LLM compliance check per @spec-link (slow)")
+
 	coverageCheckCmd.Flags().String("out", "", "Write report to file")
 	coverageCheckCmd.Flags().String("docs", "", "Override docs directory")
 }

@@ -284,8 +284,8 @@ func (s *SB) Run(fn func() (string, error)) Result {
 	// LLM provider config a test installed beforehand (e.g.
 	// fakeprovider.InstallOllama, which points config.ActiveConfig.LLM at a
 	// fake provider so ollama.Query never makes a real network call). Without
-	// this, every such call would fall through provider resolution into IDE
-	// fallback instead of reaching the fake. Preserve the pre-Run LLM config
+	// this, every such call would find no model instead of reaching the fake.
+	// Preserve the pre-Run LLM config
 	// only when the freshly loaded one is empty, so a fixture that legitimately
 	// declares its own "llm" section still wins.
 	prevLLM := config.ActiveConfig.LLM

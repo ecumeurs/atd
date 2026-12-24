@@ -50,6 +50,9 @@ NO_ATOM = "zz_compare_no_such_atom"
 PROBE = "zz_compare_probe"
 SOURCE = re.compile(r"\.(go|ts|tsx|js|jsx|mjs|vue|py|gd|rs|c|h|cc|cpp|hpp|java|kt|cs|rb|php|swift|scala)$")
 TAG = re.compile(r"^\s*(//|#)\s*@spec-link +\[\[([\w:.-]+)\]\]\s*$")
+COLUMNS = ["Atom", "ID", "Impl", "Tests", "Status"]
+OLD_COLUMNS = ["Atom", "ID", "Impl", "Tests", "Semantic", "Status"]
+RULE = re.compile(r"^-{20,}$")
 
 
 class CannotCompare(Exception):
@@ -176,6 +179,45 @@ def canonical(args, text):
     return json.dumps(data, indent=2, sort_keys=True)
 
 
+def coverage_tables(text, columns):
+    """text with each `check` table of these columns reduced to its cells.
+
+    A Semantic cell that is "-" is left out. Returns the reduced text, the
+    number of tables, and whether any Semantic cell was something else.
+    """
+    lines, tables, filled, rules = [], 0, False, None
+    for line in text.split("\n"):
+        cells = line.split()
+        if cells == columns:
+            tables, rules = tables + 1, 0
+            line = "<table>"
+        elif rules is not None and RULE.match(line):
+            rules = rules + 1 if rules == 0 else None
+            line = "<rule>"
+        elif rules == 1:
+            if "Semantic" in columns:
+                if len(cells) > 1 and cells[-2] == "-":
+                    del cells[-2]
+                else:
+                    filled = True
+            line = " ".join(cells)
+        lines.append(line)
+    return "\n".join(lines), tables, filled
+
+
+def without_semantic(old, new):
+    """Both outputs, comparable where `check` lost its Semantic column.
+
+    The column may go only if every one of its cells was "-". Each row's other
+    cells, and every line outside the table, still have to be equal.
+    """
+    reduced, tables, filled = coverage_tables(old, OLD_COLUMNS)
+    other, other_tables, _ = coverage_tables(new, COLUMNS)
+    if not tables or tables != other_tables or filled:
+        return old, new
+    return reduced, other
+
+
 def excerpt(old, new, limit=6):
     lines = difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=0)
     changed = [line for line in list(lines)[2:] if not line.startswith("@@")]
@@ -207,6 +249,8 @@ class Project:
         self.commands += 1
         if old[0] < 0:
             return self.fail(name, f"the base binary was killed by signal {-old[0]}")
+        out, err = without_semantic(old[1], new[1]), without_semantic(old[2], new[2])
+        old, new = (old[0], out[0], err[0]), (new[0], out[1], err[1])
         if old[0] != new[0]:
             self.differ(name, f"exit status {old[0]} -> {new[0]}", old[1] + old[2], new[1] + new[2])
             return

@@ -52,19 +52,18 @@ type Config struct {
 
 	// Legacy fields for backward compatibility
 	DocsPath                string               `json:"docs_path,omitempty"`
-	DiffSimilarityThreshold float64              `json:"diff_similarity_threshold"`
-	BloatingFactor          BloatingFactorConfig `json:"bloating_factor"`
+	DiffSimilarityThreshold float64              `json:"diff_similarity_threshold,omitzero"`
+	BloatingFactor          BloatingFactorConfig `json:"bloating_factor,omitzero"`
 	Model                   string               `json:"model"` // kept for backward compat
 	Logging                 LoggingConfig        `json:"logging"`
 	LLM                     LLMConfig            `json:"llm"`
-	Verify                  VerifyConfig         `json:"verify"`
 
 	// Internal tracking
 	loadedFromDir string
 	// loadedFromFallback is true when no real .atd was found anywhere from
 	// the search start dir up to root, and LoadFromDirLegacy fell back to
 	// anchoring the config at the process cwd. Destructive, repo-wide
-	// operations (rename propagation, fix, future bulk edits) must refuse
+	// operations (rename propagation, future bulk edits) must refuse
 	// or loudly warn when the active config is anchored this way, since
 	// "cwd" for a `go test` binary is the package source directory — see
 	// test_atd_07_26.md §2.1 (incident I-1) and §3.6 (P-1).
@@ -162,7 +161,7 @@ type LLMProvider struct {
 	Name      string `json:"name"`
 	BaseURL   string `json:"base_url"`
 	TimeoutMs int    `json:"timeout_ms"`
-	Type      string `json:"type,omitempty"` // "passthrough" for IDE agent
+	Type      string `json:"type,omitempty"` // a "passthrough" provider is ignored
 }
 
 type ModelConfig struct {
@@ -212,12 +211,6 @@ func GetGenerateTimeoutMs() int {
 		return DefaultGenerateTimeoutMs
 	}
 	return ActiveConfig.LLM.GenerateTimeoutMs
-}
-
-type VerifyConfig struct {
-	Command        string `json:"command"`         // e.g. "go test -v ./{{.Dir}}"
-	TestPattern    string `json:"test_pattern"`    // e.g. "*_test.go"
-	MaxParallelism int    `json:"max_parallelism"` // number of concurrent checks
 }
 
 type LogEntry struct {
@@ -578,35 +571,6 @@ func Log(toolName string, message string) {
 	}
 }
 
-// GetBloatingStrictness returns either the type override or default
-func GetBloatingStrictness(atomType string) float64 {
-	mu.RLock()
-	defer mu.RUnlock()
-	if val, ok := ActiveConfig.BloatingFactor.TypeOverrides[atomType]; ok {
-		return val
-	}
-	if ActiveConfig.BloatingFactor.Default > 0 {
-		return ActiveConfig.BloatingFactor.Default
-	}
-	return 0.8
-}
-
-// GetVerifyDefaults returns seeded defaults for common languages.
-func GetVerifyDefaults(ext string) (string, string) {
-	switch ext {
-	case ".go":
-		return "go test -v ./{{.Dir}}", "*_test.go"
-	case ".py":
-		return "pytest {{.File}}", "test_*.py"
-	case ".js", ".ts":
-		return "npm test {{.File}}", "*.test.js,*.test.ts"
-	case ".rs":
-		return "cargo test", "*"
-	default:
-		return "", ""
-	}
-}
-
 func ProjectRoot() string {
 	mu.RLock()
 	defer mu.RUnlock()
@@ -616,7 +580,7 @@ func ProjectRoot() string {
 // LoadedFromFallback reports whether the active config was anchored by the
 // cwd fallback (no real .atd found) rather than a genuine project .atd file.
 // Callers performing destructive, repo-wide operations (rename propagation,
-// fix, bulk edits) should refuse or loudly warn when this is true — see
+// bulk edits) should refuse or loudly warn when this is true — see
 // test_atd_07_26.md §3.6 (P-1).
 func LoadedFromFallback() bool {
 	mu.RLock()

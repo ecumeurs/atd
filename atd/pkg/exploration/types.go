@@ -60,7 +60,6 @@ type TraceSnapshot struct {
 	GraphSlice    TraceGraphSlice      `json:"graph_slice"`
 	Context       map[string]AtomBrief `json:"context"`
 	Warnings      []string             `json:"warnings"`
-	Summary       string               `json:"summary,omitempty"`
 }
 
 type AtomBrief struct {

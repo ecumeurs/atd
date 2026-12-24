@@ -39,7 +39,7 @@ func skipUnlessLive(t *testing.T) {
 }
 
 // liveSandbox anchors config at a temp project so nothing a live run does
-// (index db paths, pipeline output) can land in the repo. The semantic
+// (index db paths) can land in the repo. The semantic
 // index db itself goes to the user cache dir via config.IndexDBPath, keyed
 // by the sandbox docs path, so it is unique per run.
 func liveSandbox(t *testing.T) (root, docsDir string) {

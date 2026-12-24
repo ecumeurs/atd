@@ -1,0 +1,17 @@
+# ATD Coverage Report (mode: full)
+
+Atom ID                                              Impl  Tests         Status
+--------------------------------------------------------------------------------
+api_zzfix_beta                                          2      1             OK
+contract_zzfix                                          0      0            N/A
+mech_zzfix_gamma                                        1      1             OK
+mech_zzfix_orphan                                       0      0        NO_IMPL
+req_zzfix_alpha                                         0      0            N/A
+req_zzfix_draft                                         0      0            N/A
+req_zzfix_tech_debt_backlog                             0      0            N/A
+rule_zzfix_untested                                     1      0       NO_TESTS
+vision_zzfix                                            0      0            N/A
+--------------------------------------------------------------------------------
+
+Summary: 9 atoms | 3 with impl | 2 with tests
+N/A: 5 REQUIREMENT / USER_STORY / VISION / CONTRACT atoms, which code never links (end-to-end tests may).

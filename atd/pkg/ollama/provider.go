@@ -5,6 +5,7 @@ import (
 	"atd-tools/config"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -12,9 +13,8 @@ import (
 
 // Resolution holds the result of provider resolution.
 type Resolution struct {
-	BaseURL  string // Empty if IDE passthrough
-	Model    string // Empty if IDE passthrough
-	IsIDE    bool   // True if falling back to IDE agent
+	BaseURL  string
+	Model    string
 	Provider string // Provider name for logging
 }
 
@@ -29,28 +29,52 @@ var (
 	globalCache = make(map[string]providerCacheEntry)
 )
 
+type providerModels struct {
+	provider config.LLMProvider
+	models   []string
+	offline  bool
+}
+
 // ResolveProvider determines which provider and model to use for a given task type.
 func ResolveProvider(taskType string) (Resolution, error) {
 	return ResolveProviderWithConfig(taskType, &config.ActiveConfig, false)
 }
 
 // ResolveProviderWithConfig is like ResolveProvider but accepts a config parameter.
+// It fails, naming the models it looked for, when no server has one of them.
 func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) (Resolution, error) {
 	if cfg == nil {
 		cfg = &config.ActiveConfig
 	}
-	
+
 	llmConfig := cfg.LLM
 	candidateModels := config.ModelForTask(taskType)
+	providers := probeProviders(llmConfig, force)
 
-	type providerModels struct {
-		provider config.LLMProvider
-		models   []string
-		offline  bool
+	for _, desired := range candidateModels {
+		if res, ok := findModel(providers, desired); ok {
+			fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=%s Provider=%s\n", taskType, res.Model, res.Provider)
+			return res, nil
+		}
 	}
-	var providersToTry []providerModels
 
-	// 1. Gather all providers and their available models (with caching)
+	if llmConfig.FallbackModel != "" {
+		if res, ok := findModel(providers, llmConfig.FallbackModel); ok {
+			fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=%s Provider=%s (Fallback)\n", taskType, res.Model, res.Provider)
+			return res, nil
+		}
+		if !slices.Contains(candidateModels, llmConfig.FallbackModel) {
+			candidateModels = append(candidateModels, llmConfig.FallbackModel)
+		}
+	}
+
+	return Resolution{}, noModelError(taskType, candidateModels, providers)
+}
+
+// probeProviders lists the models of each Ollama server, from the cache while
+// it holds. A passthrough entry is not a server and is left out.
+func probeProviders(llmConfig config.LLMConfig, force bool) []providerModels {
+	var probed []providerModels
 	for _, provider := range llmConfig.Providers {
 		if provider.Type == "passthrough" {
 			continue
@@ -78,7 +102,7 @@ func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) 
 
 		if !useCache || (!offline && serverModels == nil) {
 			serverModels, err = ListModels(provider.BaseURL, provider.TimeoutMs)
-			
+
 			cacheMu.Lock()
 			if err != nil {
 				globalCache[provider.BaseURL] = providerCacheEntry{
@@ -96,129 +120,73 @@ func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) 
 			cacheMu.Unlock()
 		}
 
-		providersToTry = append(providersToTry, providerModels{provider, serverModels, offline})
+		probed = append(probed, providerModels{provider, serverModels, offline})
 	}
+	return probed
+}
 
-	// 2. Try all preferred candidate models across all reachable providers
-	for _, desired := range candidateModels {
-		hasTag := strings.Contains(desired, ":")
-
-		for _, pt := range providersToTry {
-			if pt.offline || pt.models == nil {
-				continue
-			}
-
-			for _, m := range pt.models {
-				matched := false
-				if hasTag {
-					matched = (m == desired)
-				} else {
-					matched = (m == desired || strings.HasPrefix(m, desired+":"))
-				}
-
-				if matched {
-					res := Resolution{
-						BaseURL:  pt.provider.BaseURL,
-						Model:    m,
-						Provider: pt.provider.Name,
-					}
-					fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=%s Provider=%s\n", taskType, res.Model, res.Provider)
-					return res, nil
-				}
+// findModel returns the first reachable provider that has desired. A name
+// without a tag matches any tag of that model.
+func findModel(providers []providerModels, desired string) (Resolution, bool) {
+	hasTag := strings.Contains(desired, ":")
+	for _, pt := range providers {
+		if pt.offline {
+			continue
+		}
+		for _, m := range pt.models {
+			if m == desired || (!hasTag && strings.HasPrefix(m, desired+":")) {
+				return Resolution{BaseURL: pt.provider.BaseURL, Model: m, Provider: pt.provider.Name}, true
 			}
 		}
 	}
+	return Resolution{}, false
+}
 
-	// 3. Try fallback
-	if llmConfig.FallbackModel != "" {
-		fallbackHasTag := strings.Contains(llmConfig.FallbackModel, ":")
-		for _, pt := range providersToTry {
-			if pt.offline || pt.models == nil {
-				continue
-			}
-
-			for _, m := range pt.models {
-				matched := false
-				if fallbackHasTag {
-					matched = (m == llmConfig.FallbackModel)
-				} else {
-					matched = (m == llmConfig.FallbackModel || strings.HasPrefix(m, llmConfig.FallbackModel+":"))
-				}
-
-				if matched {
-					res := Resolution{
-						BaseURL:  pt.provider.BaseURL,
-						Model:    m,
-						Provider: pt.provider.Name,
-					}
-					fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=%s Provider=%s (Fallback)\n", taskType, res.Model, res.Provider)
-					return res, nil
-				}
-			}
+// noModelError tells apart a model that no reachable server has, most likely a
+// typo or one never pulled, from servers that did not answer.
+func noModelError(taskType string, wanted []string, providers []providerModels) error {
+	var reached, silent []string
+	for _, pt := range providers {
+		if pt.offline {
+			silent = append(silent, fmt.Sprintf("%s (%s)", pt.provider.Name, pt.provider.BaseURL))
+		} else {
+			reached = append(reached, fmt.Sprintf("%s(models=%v)", pt.provider.Name, pt.models))
 		}
 	}
-
-	// 4. Nothing matched. If at least one provider actually answered its
-	// /api/tags call, the configured model name(s) simply don't exist on
-	// any provider we could reach -- almost certainly a typo or a model
-	// that was never pulled, not a transient outage. That failure mode is
-	// easy to mistake for "provider unreachable" once step 5 quietly
-	// glides into IDE fallback, so scream about it loudly here instead.
-	var reachedProviders []string
-	for _, pt := range providersToTry {
-		if !pt.offline {
-			reachedProviders = append(reachedProviders, fmt.Sprintf("%s(models=%v)", pt.provider.Name, pt.models))
-		}
+	missing := fmt.Sprintf("no model for task %s: %s is missing", taskType, strings.Join(wanted, " or "))
+	switch {
+	case len(reached) > 0:
+		return fmt.Errorf("%s from every reachable server, %s: check llm.models and fallback_model in .atd, or pull the model",
+			missing, strings.Join(reached, ", "))
+	case len(silent) > 0:
+		return fmt.Errorf("%s: no Ollama server answered, tried %s: start one, or correct llm.providers in .atd",
+			missing, strings.Join(silent, ", "))
 	}
-	if len(reachedProviders) > 0 {
-		var wanted []string
-		wanted = append(wanted, candidateModels...)
-		if llmConfig.FallbackModel != "" {
-			wanted = append(wanted, llmConfig.FallbackModel)
-		}
-		if len(wanted) > 0 {
-			fmt.Fprintf(os.Stderr, "[LLM WARNING] Task=%s: none of the configured model(s) %v exist on any reachable provider (%s) -- check for a typo in llm.models/fallback_model or a model that was never pulled\n", taskType, wanted, strings.Join(reachedProviders, ", "))
-		}
-	}
-
-	// 5. Last resort: IDE passthrough
-	for _, provider := range llmConfig.Providers {
-		if provider.Type == "passthrough" {
-			res := Resolution{IsIDE: true, Provider: provider.Name}
-			fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=N/A Provider=%s (IDE Fallback)\n", taskType, res.Provider)
-			return res, nil
-		}
-	}
-
-	res := Resolution{IsIDE: true, Provider: "ide_agent"}
-	fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=N/A Provider=%s (Default IDE Fallback)\n", taskType, res.Provider)
-	return res, nil
+	return fmt.Errorf("%s: llm.providers in .atd names no Ollama server", missing)
 }
 
 // Query resolves a provider for the given task, then calls Generate.
-// If IDE fallback, returns ("", ErrIDEFallback).
 func Query(taskType, prompt string, format interface{}) (*GenerateResponse, error) {
 	res, err := ResolveProvider(taskType)
 	if err != nil {
 		return nil, err
 	}
-	if res.IsIDE {
-		return nil, ErrIDEFallback
+	resp, err := Generate(res.BaseURL, res.Model, prompt, format, &Options{NumCtx: config.GetNumCtx()}, config.GetGenerateTimeoutMs())
+	if err != nil {
+		return nil, fmt.Errorf("model %s did not answer: %w", res.Model, err)
 	}
-	return Generate(res.BaseURL, res.Model, prompt, format, &Options{NumCtx: config.GetNumCtx()}, config.GetGenerateTimeoutMs())
+	return resp, nil
 }
 
-// QueryEmbed resolves a provider for "embed" task, then calls Embed.
-// Embedding has NO IDE fallback — returns error if unavailable.
+// QueryEmbed resolves a provider for the "embed" task, then calls Embed.
 func QueryEmbed(text string) ([]float32, error) {
 	res, err := ResolveProvider("embed")
 	if err != nil {
 		return nil, err
 	}
-	if res.IsIDE {
-		return nil, fmt.Errorf("embedding requires Ollama with nomic-embed-text — no IDE fallback available")
+	vector, err := Embed(res.BaseURL, res.Model, text, config.GetGenerateTimeoutMs())
+	if err != nil {
+		return nil, fmt.Errorf("model %s did not answer: %w", res.Model, err)
 	}
-	return Embed(res.BaseURL, res.Model, text, config.GetGenerateTimeoutMs())
+	return vector, nil
 }
-
-var ErrIDEFallback = fmt.Errorf("IDE_FALLBACK")
