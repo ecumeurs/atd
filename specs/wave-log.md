@@ -371,3 +371,19 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
 - **The owner's rule on atoms** (2026-12-24): atoms hold business facts and what follows
   from them. Tooling (telemetry, logging, test tools, install scripts) gets none unless it
   is asked for as a business requirement. It is in dev_team's `documentalist`.
+
+## Wave 4: projects and references
+
+Chunks 14, 15, 9, in that order, on branch `v1-w4`, cut from bb60a13. Started 2026-12-24.
+
+- **G3 for chunk 9** (security-advisor, 385166e for `.tech`): cleared. Tried on a copy: the
+  20 findings go to 0, without `overrides`.
+  - Exact pins: `vis-network` 9.1.13, `eslint` 8.57.1, `@types/vscode` 1.60.0 (to match
+    `engines.vscode`), `@types/node` 20.19.43. Removed: `@types/mocha`, `mocha`,
+    `@typescript-eslint/eslint-plugin` and `parser`, `typescript`, `esbuild`.
+  - The lockfile is made again from nothing (`rm -rf node_modules package-lock.json && npm
+    install`): over the old one, 10 findings stay.
+  - Tests use `node:test`; `extension/test/suite.js` needs `mocha` and goes. The scripts
+    `compile`, `watch` and `package` go. CI: Node 24, `npm ci`, lint, tests.
+  - ESLint 8 is no longer maintained. It has no advisory and only serves development.
+  - Before I2: `npm ci --omit=dev` in `extension/`, or the installed graph has no library.
