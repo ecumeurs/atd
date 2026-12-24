@@ -327,3 +327,10 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     says "or force:true (MCP)" (`atd/pkg/atom/update.go`, `edit.go`).
   - For the milestone's close: `coding-rules.md`'s heading "Size limits [Not built]" and
     `architecture.md`'s link to it.
+- **Documentation sync** (documentalist, 62fa071, 41522d8): 13 atoms retired, 82 left; 19
+  brought up to date; 4 link tags added; the baseline lost 9 lines. No `--force`.
+  - `specification_atd_config` has no code tag: one on `Config` would take `config.go` over
+    its size line. Chunk 14 can add it.
+  - O10: `service_atd_index` says Nomic must be there, `service_atd_tiered_provider` says
+    any `*` model may serve, as the code does. The answer changes one or the other.
+  - Older drift: `module_atd_exploration` still points under `scripts/` (chunk 14).
