@@ -13,6 +13,8 @@ import (
 var workspaceCmd = &cobra.Command{
 	Use:   "workspace",
 	Short: "Manage multi-project workspaces",
+	Args:  cobra.NoArgs,
+	RunE:  showHelp,
 }
 
 var workspaceInitCmd = &cobra.Command{
@@ -111,6 +113,7 @@ var workspaceListCmd = &cobra.Command{
 }
 
 func init() {
+	quiet(workspaceCmd)
 	rootCmd.AddCommand(workspaceCmd)
 	workspaceCmd.AddCommand(workspaceInitCmd)
 	workspaceCmd.AddCommand(workspaceAddCmd)

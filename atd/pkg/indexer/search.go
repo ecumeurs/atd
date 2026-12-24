@@ -38,6 +38,8 @@ type SearchOptions struct {
 	Scope  string
 	// Root is where the literal search that stands in for a failed one looks.
 	Root string
+	// OnFallback is told that the results are those of the literal search.
+	OnFallback func()
 	// Workspace searches every project of the active workspace, when there is one.
 	Workspace bool
 	// RequireEmbedding embeds the query once, before anything is searched, and
@@ -68,20 +70,48 @@ func Search(opts SearchOptions) ([]exploration.SearchResult, error) {
 	}
 
 	results, err := semanticSearch(embed, opts.Query, opts.DBPath, opts.Limit, opts.Scope, "")
-	if err != nil {
-		if errors.Is(err, ErrIndexMissing) {
-			// Don't silently grep: a missing index is a setup problem,
-			// not a transient failure — surface it so the caller knows
-			// to run 'atd index'.
-			return nil, err
+	// Only a failed embedding has a stand-in: a missing or unreadable index
+	// is a setup problem the caller has to hear about.
+	var unembedded *EmbeddingError
+	if errors.As(err, &unembedded) {
+		fmt.Fprintf(os.Stderr, "Notice: semantic search unavailable (%v) — falling back to keyword search\n\n", err)
+		if opts.OnFallback != nil {
+			opts.OnFallback()
 		}
-		// Provider/embedding failure (e.g. Ollama offline): it's fine to
-		// fall back to a literal grep, but say so instead of returning
-		// a quiet, misleading result.
-		fmt.Printf("Notice: semantic search unavailable (%v) — falling back to keyword search\n\n", err)
-		return exploration.GrepSearchWithConfig(opts.Query, opts.Root, "", &cfg)
+		return literalSearch(opts, &cfg)
+	}
+	return results, err
+}
+
+// literalSearch looks for the query's text in the files under opts.Root, held
+// to the same scope and limit as the semantic search it stands in for.
+// @spec-link [[service_atd_search]]
+func literalSearch(opts SearchOptions, cfg *config.Config) ([]exploration.SearchResult, error) {
+	found, err := exploration.GrepSearchWithConfig(opts.Query, opts.Root, "", cfg)
+	if err != nil {
+		return nil, err
+	}
+	var results []exploration.SearchResult
+	for _, r := range found {
+		if len(results) == opts.Limit {
+			break
+		}
+		if inScope(strings.HasSuffix(r.FilePath, ".atom.md"), opts.Scope) {
+			results = append(results, r)
+		}
 	}
 	return results, nil
+}
+
+// inScope reports whether --scope admits a file: atoms are the docs.
+func inScope(isAtom bool, scope string) bool {
+	switch scope {
+	case "code":
+		return !isAtom
+	case "docs":
+		return isAtom
+	}
+	return true
 }
 
 func searchWorkspace(opts SearchOptions, cfg *config.Config, embed embedder) []exploration.SearchResult {
@@ -157,14 +187,16 @@ func semanticSearch(embed embedder, query, dbPath string, limit int, scope, proj
 		return nil, fmt.Errorf("failed to access index db %s: %v", dbPath, err)
 	}
 
-	queryEmb, err := embed(query)
-	if err != nil {
-		return nil, fmt.Errorf("failed to embed query: %v", err)
-	}
-
+	// Read before embedding: an index that holds nothing is reported as such
+	// even when the embedding would fail.
 	entries, err := indexEntries(dbPath)
 	if err != nil {
 		return nil, err
+	}
+
+	queryEmb, err := embed(query)
+	if err != nil {
+		return nil, &EmbeddingError{err}
 	}
 
 	results := rank(entries, queryEmb, scope, projectName)
@@ -216,15 +248,8 @@ func rank(entries []store.IndexEntry, queryEmb []float32, scope, projectName str
 				continue
 			}
 		}
-		switch scope {
-		case "code":
-			if isAtom {
-				continue
-			}
-		case "docs":
-			if !isAtom {
-				continue
-			}
+		if !inScope(isAtom, scope) {
+			continue
 		}
 
 		results = append(results, exploration.SearchResult{

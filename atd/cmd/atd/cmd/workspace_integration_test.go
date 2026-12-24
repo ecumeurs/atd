@@ -71,3 +71,19 @@ func TestWorkspaceInitNamesItselfAfterTheDirectory(t *testing.T) {
 		t.Errorf("name = %q", ws.WorkspaceName)
 	}
 }
+
+// A word that is no subcommand is refused; no word prints the help.
+//
+// @test-link [[specification_atd_config]]
+func TestGroupCommandsRefuseAnUnknownWord(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for group, word := range map[string]string{"config": "bloating-factor", "workspace": "remove"} {
+		r := atdCmd(t, root, group, word)
+		wantExit(t, r, 1, "unknown command", `"`+word+`"`, "atd "+group)
+		if r.Out != "" {
+			t.Errorf("atd %s %s printed on stdout:\n%s", group, word, r.Out)
+		}
+		wantExit(t, atdCmd(t, root, group), 0, "Available Commands:")
+	}
+}

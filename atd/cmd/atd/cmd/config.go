@@ -15,6 +15,8 @@ var configCmd = &cobra.Command{
 	Use:   "config",
 	Short: "Manage .atd configuration",
 	Long:  `View or modify the .atd configuration file.`,
+	Args:  cobra.NoArgs,
+	RunE:  showHelp,
 }
 
 var configListCmd = &cobra.Command{
@@ -31,6 +33,7 @@ var configListCmd = &cobra.Command{
 }
 
 func init() {
+	quiet(configCmd)
 	rootCmd.AddCommand(configCmd)
 	configCmd.AddCommand(configListCmd)
 

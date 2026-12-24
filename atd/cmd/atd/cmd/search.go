@@ -65,11 +65,14 @@ Grep mode performs a direct search on the filesystem.`,
 
 func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly bool) (string, error) {
 	var output strings.Builder
+	literal := false
 	opts := indexer.SearchOptions{
-		Query:  query,
-		DBPath: dbPath,
-		Limit:  limit,
-		Scope:  scope,
+		Query:      query,
+		DBPath:     dbPath,
+		Limit:      limit,
+		Scope:      scope,
+		Root:       config.ProjectRoot(),
+		OnFallback: func() { literal = true },
 	}
 	results, err := indexer.Search(opts)
 	if err != nil {
@@ -77,19 +80,10 @@ func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly 
 	}
 
 	if pathsOnly {
-		uniquePaths := make(map[string]bool)
-		for _, res := range results {
-			abs := res.FilePath
-			if !filepath.IsAbs(abs) {
-				abs = filepath.Join(config.ProjectRoot(), abs)
-			}
-			uniquePaths[abs] = true
-		}
-		for path := range uniquePaths {
-			output.WriteString(path)
-			output.WriteString("\n")
-		}
-		return output.String(), nil
+		return pathList(results), nil
+	}
+	if literal {
+		return grepReport(query, results), nil
 	}
 
 	output.WriteString(fmt.Sprintf("--- Top %d Semantic Matches ---\n\n", limit))
@@ -104,33 +98,42 @@ func runSemanticSearch(query, dbPath string, limit int, scope string, pathsOnly 
 }
 
 func runGrepSearch(keyword string, pathsOnly bool) (string, error) {
-	var output strings.Builder
 	results, err := exploration.GrepSearch(keyword, config.ProjectRoot(), "")
 	if err != nil {
 		return "", err
 	}
-
 	if pathsOnly {
-		uniquePaths := make(map[string]bool)
-		for _, res := range results {
-			abs := res.FilePath
-			if !filepath.IsAbs(abs) {
-				abs = filepath.Join(config.ProjectRoot(), abs)
-			}
-			uniquePaths[abs] = true
-		}
-		for path := range uniquePaths {
-			output.WriteString(path)
-			output.WriteString("\n")
-		}
-		return output.String(), nil
+		return pathList(results), nil
 	}
+	return grepReport(keyword, results), nil
+}
 
+// pathList names each file of the results once, by its absolute path.
+func pathList(results []exploration.SearchResult) string {
+	var output strings.Builder
+	uniquePaths := make(map[string]bool)
+	for _, res := range results {
+		abs := res.FilePath
+		if !filepath.IsAbs(abs) {
+			abs = filepath.Join(config.ProjectRoot(), abs)
+		}
+		uniquePaths[abs] = true
+	}
+	for path := range uniquePaths {
+		output.WriteString(path)
+		output.WriteString("\n")
+	}
+	return output.String()
+}
+
+// grepReport is the answer of a literal search.
+func grepReport(keyword string, results []exploration.SearchResult) string {
+	var output strings.Builder
 	for _, res := range results {
 		output.WriteString(fmt.Sprintf("Grep: Found match in %s\n", res.FilePath))
 	}
 	output.WriteString(fmt.Sprintf("Sweeping complete. Found %d matches for '%s'.\n", len(results), keyword))
-	return output.String(), nil
+	return output.String()
 }
 
 func init() {

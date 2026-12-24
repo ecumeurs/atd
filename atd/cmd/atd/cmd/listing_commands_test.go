@@ -38,8 +38,8 @@ func TestLinksListingForms(t *testing.T) {
 
 	t.Run("summary", func(t *testing.T) {
 		out := atdOK(t, sb.Root, "links")
-		wantLine(t, out, "7 tags in 5 files")
-		wantLine(t, out, "7", "on a declaration")
+		wantLine(t, out, "6 tags in 5 files")
+		wantLine(t, out, "6", "on a declaration")
 		wantLine(t, out, "No link problems.")
 	})
 
@@ -118,12 +118,13 @@ func TestLinksProblemListing(t *testing.T) {
 		t.Errorf("--problems on one file lists another:\n%s", one.Out)
 	}
 
-	// The status of --problems --json is not asserted here: see the chunk report.
 	var list []struct {
 		Code string    `json:"code"`
 		Tag  links.Tag `json:"tag"`
 	}
-	decodeJSON(t, atdCmd(t, sb.Root, "links", "--problems", "--json").Out, &list)
+	asJSON := atdCmd(t, sb.Root, "links", "--problems", "--json")
+	wantExit(t, asJSON, 2)
+	decodeJSON(t, asJSON.Out, &list)
 	var got []string
 	for _, p := range list {
 		got = append(got, p.Code+" "+p.Tag.File+" "+p.Tag.ID)
@@ -240,5 +241,60 @@ func TestConfigModelReportsEveryTask(t *testing.T) {
 	// No command asks for this one; a configuration may still name it.
 	if strings.Contains(out, "text_generation") {
 		t.Errorf("config model lists a task nothing uses:\n%s", out)
+	}
+}
+
+// A tag without brackets whose word names no atom is prose about the syntax.
+//
+// @test-link [[specification_atd_link_placement]]
+// @test-link [[service_atd_links]]
+func TestLinksLeavesProseOut(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+	writeTestFile(t, sb.Root, "src/prose.go", "package src\n\n"+
+		"// no matching @test-link anywhere\nfunc Prose() {}\n\n"+
+		"// @spec-link api_zzfix_beta\nfunc Old() {}\n")
+	writeTestFile(t, sb.Root, "src/only.go", "package src\n\n// no matching @test-link anywhere\nfunc Only() {}\n")
+
+	summary := atdOK(t, sb.Root, "links")
+	wantLine(t, summary, "7 tags in 6 files")
+	wantLine(t, summary, "No link problems.")
+
+	out := atdOK(t, sb.Root, "links", "src/prose.go", "src/only.go")
+	wantLine(t, out, "Old", "@spec-link [[api_zzfix_beta]]")
+	if strings.Contains(out, "anywhere") {
+		t.Errorf("a file listing holds prose:\n%s", out)
+	}
+	untagged := atdOK(t, sb.Root, "links", "--untagged", "src/prose.go")
+	wantLine(t, untagged, "Prose")
+
+	var scans []links.FileScan
+	decodeJSON(t, atdOK(t, sb.Root, "links", "--json", "src/prose.go", "src/only.go"), &scans)
+	var ids []string
+	for _, s := range scans {
+		for _, tag := range s.Tags {
+			ids = append(ids, tag.ID)
+		}
+	}
+	if !slices.Equal(ids, []string{"api_zzfix_beta"}) {
+		t.Errorf("--json tags = %q", ids)
+	}
+	if dir := atdOK(t, sb.Root, "links", "src"); strings.Contains(dir, "anywhere") || strings.Contains(dir, "src/only.go") {
+		t.Errorf("a directory listing holds prose:\n%s", dir)
+	}
+}
+
+// @test-link [[service_atd_query]]
+func TestQueryRefusesAnUnknownField(t *testing.T) {
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_project")
+
+	r := atdCmd(t, sb.Root, "query", "-f", "parents", "-s", "req_zzfix")
+	wantExit(t, r, 1, `"parents"`, "id, name", "status, layer, type, tags")
+	if r.Out != "" {
+		t.Errorf("a refused query printed on stdout:\n%s", r.Out)
+	}
+	for _, field := range []string{"id", "ID", "name", "human_name", "status", "layer", "type", "tags", ""} {
+		wantExit(t, atdCmd(t, sb.Root, "query", "-f", field, "-s", "zzfix"), 0)
 	}
 }
