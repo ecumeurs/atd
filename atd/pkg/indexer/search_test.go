@@ -13,6 +13,7 @@ import (
 	"atd-tools/pkg/ollama"
 	"atd-tools/pkg/store"
 	"atd-tools/pkg/testutil/fakeprovider"
+	"atd-tools/pkg/workspace"
 )
 
 // Vectors are fixed and the cosine math is real, so the ranking is decided by
@@ -322,14 +323,12 @@ func twoProjectWorkspace(t *testing.T, indexed ...string) *int {
 		}
 	}
 
-	config.ActiveConfig.Workspace = &config.WorkspaceConfig{
-		WorkspaceName: "test-ws",
-		LoadedFrom:    root,
-		Projects: []config.ProjectConfig{
-			{Name: "project-a", Path: "./project-a"},
-			{Name: "project-b", Path: "./project-b"},
-		},
+	file := `{"workspace_name": "test-ws", "projects": [
+		{"name": "project-a", "path": "./project-a"}, {"name": "project-b", "path": "./project-b"}]}`
+	if err := os.WriteFile(filepath.Join(root, workspace.FileName), []byte(file), 0644); err != nil {
+		t.Fatal(err)
 	}
+	config.Restore(config.Snapshot().Anchored(root, false))
 	return embedded
 }
 
@@ -345,10 +344,14 @@ func projectsOf(results []exploration.SearchResult) []string {
 func TestWorkspaceSearchFallsBackForAProjectWithoutAnIndex(t *testing.T) {
 	twoProjectWorkspace(t, "project-a")
 
-	results, err := Search(SearchOptions{Query: "zzdepkw", Limit: 5, Workspace: true})
+	answer, err := Search(SearchOptions{Query: "zzdepkw", Limit: 5, Workspace: true})
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
+	if len(answer.Notices) != 1 || !strings.Contains(answer.Notices[0], `"project-b"`) || answer.Literal {
+		t.Errorf("want one notice, naming project-b, got literal=%v %q", answer.Literal, answer.Notices)
+	}
+	results := answer.Results
 	if got := projectsOf(results); !slices.Equal(got, []string{"project-a", "project-b"}) {
 		t.Errorf("want a result from each project, got %+v", results)
 	}
@@ -357,10 +360,11 @@ func TestWorkspaceSearchFallsBackForAProjectWithoutAnIndex(t *testing.T) {
 func TestSearchRequiringAnEmbeddingEmbedsOnce(t *testing.T) {
 	embedded := twoProjectWorkspace(t, "project-a", "project-b")
 
-	results, err := Search(SearchOptions{Query: "zz", Limit: 5, Workspace: true, RequireEmbedding: true})
-	if err != nil {
-		t.Fatalf("Search: %v", err)
+	answer, err := Search(SearchOptions{Query: "zz", Limit: 5, Workspace: true, RequireEmbedding: true})
+	if err != nil || len(answer.Notices) != 0 {
+		t.Fatalf("Search: %v, %+v", err, answer)
 	}
+	results := answer.Results
 	if got := projectsOf(results); !slices.Equal(got, []string{"project-a", "project-b"}) {
 		t.Errorf("want a result from each project, got %+v", results)
 	}
@@ -375,11 +379,11 @@ func TestSearchRequiringAnEmbeddingReturnsItsError(t *testing.T) {
 		return nil, errors.New("zz down")
 	}
 
-	for _, workspace := range []bool{false, true} {
-		results, err := Search(SearchOptions{Query: "zz", Workspace: workspace, RequireEmbedding: true})
+	for _, inWorkspace := range []bool{false, true} {
+		results, err := Search(SearchOptions{Query: "zz", Workspace: inWorkspace, RequireEmbedding: true})
 		var failed *EmbeddingError
 		if !errors.As(err, &failed) || !strings.Contains(err.Error(), "zz down") {
-			t.Errorf("workspace=%v: want the embedding's error, got %v with %+v", workspace, err, results)
+			t.Errorf("workspace=%v: want the embedding's error, got %v with %+v", inWorkspace, err, results)
 		}
 	}
 }
@@ -410,16 +414,12 @@ func TestSearchStandsInALiteralSearchForAFailedEmbedding(t *testing.T) {
 		{"all", 1, []string{"a.go"}},
 		{"docs", 0, nil},
 	} {
-		literal := false
-		results, err := Search(SearchOptions{
-			Query: "zzdepkw", DBPath: dbPath, Root: root, Scope: c.scope, Limit: c.limit,
-			OnFallback: func() { literal = true },
-		})
-		if err != nil || !literal {
-			t.Fatalf("scope=%s limit=%d: literal=%v, %v", c.scope, c.limit, literal, err)
+		answer, err := Search(SearchOptions{Query: "zzdepkw", DBPath: dbPath, Root: root, Scope: c.scope, Limit: c.limit})
+		if err != nil || !answer.Literal || len(answer.Notices) != 1 {
+			t.Fatalf("scope=%s limit=%d: %+v, %v", c.scope, c.limit, answer, err)
 		}
 		var got []string
-		for _, r := range results {
+		for _, r := range answer.Results {
 			got = append(got, r.FilePath)
 		}
 		if !slices.Equal(got, c.want) {

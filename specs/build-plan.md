@@ -1,7 +1,9 @@
 # atd, first version (v1): build plan
 
-Status: v15 (2026-12-24): the owner's rulings on wave 3's report, in chunks 14 and
-18. The architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
+Status: v21 (2026-12-24): after wave 4's structural review and sync, chunk 21 added to
+wave 5, 16 to 19 corrected. **Chunk 21 waits for the owner's approval (G5),** and what is
+marked *proposed* for the answers to O13, O14, O15 and O17 (G6). The rest: the
+architect's verdict is STRUCTURE OK; approved by the owner, 2026-12-23. Written
 from the [master spec](master-spec.md) and [design.md](design.md), both approved
 on 2026-12-22, and from the atoms of 5448979 and fe265ae. The model is dev_team's `build-plan-model.md`; this file
 states only what differs from it. "Items" are those of the spec's
@@ -26,12 +28,14 @@ states only what differs from it. "Items" are those of the spec's
 |---|---|---|---|---|
 | G0 | The architect's verdict on this plan, then the owner's approval | architect, owner | all | done (2026-12-23): STRUCTURE OK, then the owner's approval, the 96 atoms and the two usage atoms to retire included |
 | G1 | `~/.config/opencode/opencode.jsonc` stops starting `atd serve` | top-level session, on the owner's yes | 7b, I1 | done (2026-12-23): entry removed; a running OpenCode service drops it at its next restart |
-| G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open: the owner said yes (2026-12-23); done just before I1 |
-| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | cleared for 12 (2026-12-24, versions in the wave log); open for 9 |
-| G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
+| G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | done (2026-12-24): dev_team 3b91aa1 |
+| G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | done (2026-12-24): versions for 12 and 9 in the wave log |
+| G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. With them, the time `stats --workspace` takes when the root isn't registered and isn't a git repository, as `~/work` would be: its files are then found by a walk. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
+| G5 | The owner's approval of chunk 21, which wasn't in the plan approved on 2026-12-23. On a yes, a decision records it and the sentence on `shared` and `parent` in section 8 of the spec loses its *(proposed)*. If refused, its faults are listed as known weaknesses and 16 depends on 15 alone | the owner, before wave 5's preflight | 21, 16 | open |
+| G6 | The owner's answers to O13 to O15 and O17 ([open questions](open-questions.md)). On a yes, `spec-writer` writes it in the spec and takes the *proposed* off here; on a no, the lines so marked go | the owner, before wave 5's preflight | 21b (O14, O15), the marked parts of 19 (O13, O17) | open |
 | M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | done (2026-12-24): same answers |
-| M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a rename, a project switch | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
-| I1 | Install the binary of wave 3 (the drops, one module, the small faults) | top-level session, on the owner's yes | release | open |
+| M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a project switch, and a rename in a project of a workspace whose root has no `.atd` | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
+| I1 | Install the binary of wave 3 (the drops, one module, the small faults) | top-level session, on the owner's yes | release | done (2026-12-24): bb60a13; the one before is `atd.previous` |
 | I2 | Install the binary and the extension of wave 5 (files, references, `weave`) | top-level session, on the owner's yes | release | open |
 | I3 | Install the released binary and extension | top-level session, on the owner's yes | release | open |
 
@@ -58,16 +62,16 @@ so nothing is installed from it. Stopping after wave 3 would take:
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | merged into `main` (2026-12-24) |
 | 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | merged into `main` (2026-12-24) |
-| 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
-| 5. Across projects | 16, 17, 19 | wave 4 | planned |
+| 4. Projects and references | 9, 14, 15 | wave 3; G3 for 9 | merged into `main` (2026-12-24) |
+| 5. Across projects | 21 (a, b), 16, 17, 19 | wave 4; G5; G6 | planned |
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |
 
 ```
 1 -> 3 -> 5
 1 -> 4         6 -> 7a -> 7b -> 10a -> 10b -> 12 -> 20
 1, 2, 4 -> 6                            |
-                              10b -> 14 -> 15 -> 16 -> G4 -> 18
-5, 8, 11: no chunk waits on them         |     -> 17         -> 13
+                              10b -> 14 -> 15 -> 21 -> 16 -> G4 -> 18
+5, 8, 11: no chunk waits on them         |     -> 17               -> 13
                                          +----> 19 (also after 9)
 ```
 
@@ -75,16 +79,20 @@ so nothing is installed from it. Stopping after wave 3 would take:
 only that something is gone, so there is no interface to record. 20 comes after 12
 because it was found at the wave's gate, and uses nothing 12 made. 1, 3, 5 is three
 long where the model allows two: it is safe because chunk 5 only names commands
-this plan already fixes. 14 before 15,
+this plan already fixes. 14 before 15, 21 before 16,
 and 18 before 13: the interface is in atoms already written
-(`module_atd_projects`, `specification_atd_atom_reference`, `module_atd_rename`).
+(`module_atd_projects`, `specification_atd_atom_reference`, `module_atd_rename`),
+with 21b's capture for 16.
 
 ## Workflow deltas
 
 - **Branches:** `v1-w<n>`, `v1-c<id>-<slug>`. **κ:** 1.
-- **14, 15 and 16 go to one owner session if its context allows,** in that order:
-  they change the same files. If a condition of design section 4 isn't met, work
-  stops and goes to the owner.
+- **21a, 21b and 16 each get a fresh owner.** Chunks 14 and 15 were projected at 278k and
+  249k and reached 359k and 365k, 1.3 to 1.5 times as much. If a condition of
+  design section 4 isn't met, work stops and goes to the owner.
+- **The captures of chunk 9** are written by the wave preflight and committed by the
+  chunk, on its branch, together with their tests: the commit hook refuses an atom
+  whose code is tagged and has no test.
 - **Extra line in a chunk, `Deletes:`** files it removes, tests included.
 - **Commands.** Chunk checks: `go build ./... && go vet ./...` and the tests of
   the packages touched, from `atd/`; `make -C atd dogfood-quick`; from chunk 3
@@ -429,12 +437,16 @@ Architecture doc: section 8
 
 ### Chunk 9 — The extension: tests, its two bugs, its packages
 
-Status: planned
+Status: merged (w4, b769933)
+Record: f3f4047. Also creates `extension/lib/graph-page.js`, the graph page's HTML, to keep
+`extension.js` under its size limit.
 Wave: 4
 Owner: builder
 Depends on: G3
 Architecture capture: `mechanic_vscode_rename_atom` and
-`mechanic_vscode_switch_project`, which its code already names
+`mechanic_vscode_switch_project`, which its code already names. This chunk commits
+them, with their entries in the two parents, in the commit that adds their tests
+(Workflow deltas)
 Architecture doc: section 3 ("The VS Code extension")
 
 - Goal: the extension reads the whole of what atd prints, renames in order, and
@@ -442,16 +454,22 @@ Architecture doc: section 3 ("The VS Code extension")
 - Scope: running atd moves to a module that needs no editor, tested with a fake
   `atd`. A warning on the error output doesn't discard the answer; a failure is
   shown. Rename waits, stops on failure, and opens the file under the id atd
-  reports. Packages at the versions of G3; unused ones go. ESLint checks the size
-  limits, with `activate` split to meet them. A CI job runs the tests. In the
-  same file, the `verify` job, which has Linux and Go, gains a step that runs
+  reports. Packages at the exact versions of G3 (wave log, "Wave 4"), those it lists
+  as removed gone, and the lockfile made again from nothing. Tests use `node:test`;
+  the scripts `compile`, `watch` and `package` go. `tsconfig.json` stays for the
+  editor's checks (`// @ts-check`): it includes `lib/`, and `noEmit` may replace the
+  options that only served the build (`outDir`, `sourceMap`, `rootDir`). ESLint checks the size limits, in
+  `lib/` too, with `activate` split to meet them. A CI job on Node 24 runs `npm ci`,
+  the lint and the tests. In the same file, the `verify` job, which has Linux and Go, gains a step that runs
   `bash tests/install_test.sh`. Out: which file an ID means (chunk 19).
 - Creates: `extension/lib/atd.js`, `extension/test/atd.test.js`,
   `extension/test/rename.test.js`, `extension/test/fake-atd.js`
 - Changes: `extension/extension.js`, `extension/package.json`,
   `extension/package-lock.json`, `extension/.eslintrc.json`,
+  `extension/tsconfig.json`,
   `extension/README.md`, `extension/test/extension.test.js`,
   `.github/workflows/ci.yml`
+- Deletes: `extension/test/suite.js`
 - Interfaces: what `update` prints after a rename —
   `atd/testdata/golden/update_rename.txt`, which the rename test reads
 - Spec sections: [the extension](master-spec.md#10-the-vs-code-extension), items
@@ -459,8 +477,11 @@ Architecture doc: section 3 ("The VS Code extension")
 - Atoms: `service_vscode_linker_features`, `service_vscode_atd_ui`,
   `specification_vscode_atd_linker`, `mechanic_vscode_codelens_provider`,
   `mechanic_vscode_sidebar_tree`
-- Revisions: `specification_vscode_atd_linker`: the rename's "(Not built)" part.
-- Done when: an answer of 200 KB arrives whole; `weave` never starts before
+- Revisions: "(Not built)" off `mechanic_vscode_rename_atom`, and off
+  `specification_vscode_atd_linker` for the rename and for rule 3 (the whole output
+  is read).
+- Done when: an answer of 200 KB arrives whole; nothing under `extension/` needs
+  `mocha`; `weave` never starts before
   `update` has ended with status 0; `.github/workflows/ci.yml` runs
   `bash tests/install_test.sh`; no function outside `lib/atd.js` starts a
   process; both new atoms have a test; `extension.js` has no function over 200
@@ -800,7 +821,10 @@ Architecture doc: none
 
 ### Chunk 14 — One owner of projects, files, atoms and settings
 
-Status: planned
+Status: merged (w4, c7eca38)
+Record: 86f9717. 14a and 14b in one commit. This repository's atoms go from 126 to 84, those
+of its nested test projects being theirs; a key of the wrong type in `.atd` is still
+passed over in silence (wave log).
 Wave: 4
 Owner: senior (the same files and atoms as today on every project; only seven of
 the cases that differ are pinned)
@@ -889,6 +913,21 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
   `service_atd_index` and `service_atd_tiered_provider`: any model given the task
   `embed` makes the embeddings, Nomic being only the one `init` writes; nothing
   stands in for it, and without one the command fails and names the setting.
+  `specification_atd_config` says the same where it describes `llm.models` (a `*`
+  doesn't cover `embed`) and `llm.fallback_model` (never used for `embed`).
+  Who lists the files: `module_atd_exploration` loses the paragraph that sends the
+  commands to `pkg/exploration` to walk files, and the one on `.gitignore` parsing;
+  in `mechanic_atd_exploration_graph`, `CrawlDocs` and `CrawlSrc` read the files
+  `workspace` lists and walk nothing; `mechanic_index_chunking` step 1,
+  `service_atd_index` and `service_atd_crawl` take the project's files instead of
+  walking directories; `mechanic_search_grep` steps 1 to 3 become that same list,
+  with what its interface and its expectations say of `config.ProjectRoot()` and of
+  `.atd` directories, while the extension filter of step 4 stays and applies to the
+  list. `specification_atd_link_placement`: the sentence that names directories never
+  scanned is rewritten for the git rule, those directories being left out only
+  outside git; the kinds of file never scanned stay.
+  "(Not built)" also comes off `service_atd_lint`, "One set of atoms" only, and off
+  the first rule of `user_story_atd_owner` (the same counts in every command).
 - Done when: `workspace` holds the only walk of a project's files, apart from the
   two in `atom.UpdateLinks`, which chunk 18 removes, and the only choice of the
   current project; `config` knows no workspace; `exploration` walks nothing; two
@@ -917,7 +956,9 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
 
 ### Chunk 15 — What a reference means
 
-Status: planned
+Status: merged (w4, 2695497)
+Record: dc5f1ba, and 0cbf885 for the sample script. `lint` already has the two errors of
+chunk 17: an ID that isn't its file's name, and an ID that several files have.
 Wave: 4
 Owner: senior (an ID found in the wrong project is a plausible answer, not an
 error)
@@ -939,6 +980,12 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   kept when its word names an atom under the new rule, so a plain ID that only
   other projects have is prose, as it is when the project is alone: registering a
   project changes no result of another.
+  One small fault, in the walk this chunk changes anyway: `trace`'s
+  `ancestry_complete` is true when every ancestor is DRAFT, REVIEW or STABLE,
+  asked of `atom.IsKnownStatus` and `atom.IsDeprecated`, no longer only when all are
+  STABLE. A parent the new function finds unknown, at any level of the walk, makes it
+  false; one it answers "not checked" for, in a listed project that isn't on the
+  machine, doesn't count. No new field, and neither is added to `parents`.
 - Creates: `atd/pkg/workspace/reference.go`,
   `atd/pkg/workspace/reference_test.go`,
   `atd/cmd/atd/cmd/identity_test.go`
@@ -964,18 +1011,27 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   `atd/pkg/workspace/resolver_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
 - Spec sections: [workspaces](master-spec.md#8-workspaces), items 6, 7, 8, 10, 11
-  and 14
+  and 14; [looking things up](master-spec.md#looking-things-up)
 - Design docs: [design.md, section 2](design.md#2-projects-and-atoms);
   [section 5](design.md#5-what-proves-that-behaviour-stayed-the-same)
 - Atoms: `specification_atd_atom_reference`,
   `rule_atd_unknown_atom_tags_are_reported`, `module_atd_exploration`,
   `mechanic_atd_exploration_graph`, `service_atd_links_add`,
-  `requirement_atd_workspaces`, `specification_atd_link_placement`
-- Revisions: "(Not built)" off the first four; `service_atd_links_add`: a
-  redundant prefix is accepted and the right ID written. `contract_atd`,
+  `requirement_atd_workspaces`, `specification_atd_link_placement`,
+  `atd_health_snapshot_schema`
+- Revisions: "(Not built)" off the first two; on `module_atd_exploration` and
+  `mechanic_atd_exploration_graph` it is narrowed to what chunk 16 still has to move:
+  the explorer's `LoadWorkspace`, `stats --workspace` and `crawl --workspace`.
+  `service_atd_links_add`: a redundant prefix is accepted and the right ID written. `contract_atd`,
   invariant 2: "(Not built for the absent project...)" comes off. The atom is
   STABLE, so this needs `--force`; approving this plan covers it, since it only
-  removes a mark (Workflow deltas).
+  removes a mark (Workflow deltas). `atd_health_snapshot_schema`, STABLE too, takes
+  the rule for `ancestry_complete` of spec section 7, and what `trace` prints already:
+  the `context` field (each atom met, by ID, with its summary), `code_links` and
+  `test_links` as lists of strings, `atd/pkg/exploration` as source. The owner's
+  rulings (D35 to D37) cover `--force` for these. `specification_atd_link_placement`:
+  a tag without brackets counts when its word names an atom under the new rule; a
+  plain ID that only another project has is prose.
 - Done when: the identity test gives the same answers for two projects sharing an
   ID, each alone, registered first, registered last, unregistered and at the
   root, a tag without brackets included; outside the four paths left to chunk 16, no graph has a key made of a
@@ -983,10 +1039,124 @@ Architecture doc: sections 3 and 7 (items 1, 3 to 5)
   workspace exists; a weave in a workspace leaves the other project's files and
   its dependents as they were, with a test; tests that pinned
   the old rule are changed by name (design section 5, item 5); parents are
-  followed through another project's atoms, with a test. The comparison is
-  identical but for better suggestions.
+  followed through another project's atoms, with a test; `ancestry_complete` is
+  tested with an ancestor that is DRAFT, REVIEW and STABLE (true), DEPRECATED, also
+  above a STABLE parent, and of a status that doesn't exist (false), for a parent
+  that doesn't exist, the atom's own and an ancestor's (false), for a parent in a
+  listed project that isn't on the machine (true), and for an atom without parents
+  (true). The comparison is identical but for better suggestions and
+  `ancestry_complete`: it may go from false to true, and from true to false only
+  because a parent doesn't exist, each such case named in the chunk's report.
 - Verification: chunk checks, plus the comparison; on clones of infinite_flow and
   its library registered in both orders, against each alone.
+
+### Chunk 21 — Another project never changes or stops this one's answers
+
+Status: planned
+Wave: 5
+Owner: 21a builder; 21b senior (a project wrongly taken for unreadable turns an error
+into a hook that passes)
+Depends on: 15, G5; G6 for 21b
+Architecture capture: *proposed*, for 21b, on a yes to O15: in `module_atd_projects`, how
+the projects that couldn't be read, and why, reach the commands. 21a: none
+Architecture doc: section 3 ("`workspace`", "`coverage`", "The model side")
+
+- Goal: what a project answers depends on its own files, whatever stands beside it.
+- Scope: 21a, which waits for no answer but G5:
+  - **`check` takes an `.atom.md` file outside the docs path for one of the atoms,** by
+    its name (`resolveScope`). An edited copy brings the real atom into the report;
+    a deleted one hides that the same change removed the real atom's only tag.
+    `workspace` answers whether a path, on disk or not, is one of the project's atoms,
+    as `Owns` does for files, and `check` asks it. An atom is deleted when no file
+    has its ID any more: one moved within the docs path isn't, and today its lost link
+    is hidden in the same way.
+  - **`check` doesn't report a link removed in a tracked file under `build/`, `dist/`,
+    `vendor/`, `node_modules/` or a hidden directory,** the file deleted or only its tag
+    (`outsideScan`). Chunk 14 has those files read for tags, so the fault is new, and is
+    fixed before I2. `check` asks `workspace` for this too, and `outsideScan` goes.
+  - **`map` searches only the registered projects' indexes.** An unregistered project
+    never searches its own, and a registered one gets its own atoms suggested as
+    `mine:x`. The current project's index is searched first, its atoms under plain IDs,
+    then the others'. Without its own index `map` fails as it does alone; without
+    another's, it says so on stderr as today. Two tests pin the old rule and change:
+    `TestMapSaysOnStderrThatAProjectHasNoIndex` and
+    `TestWorkspaceSearchFallsBackForAProjectWithoutAnIndex`.
+  - **`workspace add` accepts the names `shared` and `parent` for another directory than
+    the root,** which nothing can then name. It refuses them there. In a file that
+    already has such an entry, the message on an unknown `[[shared:x]]` or
+    `[[parent:x]]` says that the name always means the root's project, and to list
+    that one under another.
+
+  21b, all of it *proposed*:
+  - **O15.** A project other than the current one that can't be read, whatever the
+    reason, is not checked, as if it weren't on the machine: a broken `.atd` in a
+    registered project or at a root that no entry lists, or files git can't list. This
+    holds for references, for the suggestions of an unknown ID and for `map`. A project
+    given to `-p`, and any project with `--workspace`, must be readable: `workspace`
+    gives its list of projects for both uses. It returns those it couldn't read with
+    their errors, and prints nothing (growth rule 2). One place in `root.go` prints them
+    on stderr, one line per project and once per run, whatever the exit status.
+  - **O14.** One warning line on stderr for each key of the wrong type in the current
+    project's `.atd`: the key, the file, the type expected. The exit status doesn't
+    change. `config` returns them all, where Go's JSON reader reports the first; the
+    same place in `root.go` prints them.
+- Changes: 21a: `atd/pkg/workspace/files.go`, `atd/pkg/workspace/files_test.go`,
+  `atd/pkg/workspace/registry.go`, `atd/pkg/workspace/reference.go`,
+  `atd/pkg/workspace/reference_test.go`, `atd/pkg/exploration/explorer.go`,
+  `atd/pkg/coverage/change.go`, `atd/pkg/coverage/scope_test.go`,
+  `atd/pkg/indexer/search.go`, `atd/pkg/indexer/search_test.go`,
+  `atd/cmd/atd/cmd/map.go`, `atd/cmd/atd/cmd/no_model_test.go`,
+  `atd/cmd/atd/cmd/workspace.go`, `atd/cmd/atd/cmd/workspace_integration_test.go`,
+  `atd/cmd/atd/cmd/identity_test.go`.
+  21b, besides those of `workspace` and `indexer` above but the two on files:
+  `atd/pkg/workspace/project.go`, `atd/pkg/workspace/project_test.go`,
+  `atd/config/config.go`, `atd/config/config_test.go`, `atd/cmd/atd/cmd/root.go`,
+  `atd/cmd/atd/cmd/project_test.go`
+- Shared: `atd/internal/guards/size-list.txt`
+- Interfaces: `InstallOllama` — `atd/pkg/testutil/fakeprovider/fakeprovider.go`
+- Spec sections: [workspaces](master-spec.md#8-workspaces),
+  [configuration](master-spec.md#configuration),
+  [which atoms and files count](master-spec.md#4-which-atoms-and-files-count), items 8
+  and 10
+- Design docs: [growth.md](growth.md) rules 1, 2 and 4
+- Atoms: `module_atd_projects`, `specification_atd_atom_reference`,
+  `specification_atd_config`, `requirement_atd_workspaces`,
+  `rule_atd_atoms_are_those_under_docs_path`, `rule_atd_removed_links_are_in_scope`,
+  `specification_atd_check_scope`, `service_atd_map`, `mechanic_search_semantic`
+- Revisions: 21a: "(Not built)" off `specification_atd_check_scope`,
+  `rule_atd_atoms_are_those_under_docs_path` and `specification_atd_atom_reference`; off
+  `module_atd_projects` for `check`'s own list of directories. The first of the two
+  marks of `requirement_atd_workspaces` comes off with 21b; if O15 is refused, it comes
+  off with 21a, and the sentence names that exception. `service_atd_map`: which indexes
+  are searched, in what order, and how
+  each project's atoms are written; `module_atd_projects`: the names `shared` and
+  `parent` belong to the root's project. *Proposed (O15):*
+  `specification_atd_atom_reference` and `module_atd_projects`, a project that can't be
+  read counts as not read, and references to it are not checked. *Proposed (O14):*
+  `specification_atd_config`, the warning.
+- Done when: 21a: an `.atom.md` outside the docs path, edited, brings no atom into
+  scope, and deleted with the real atom's only tag, leaves the atom in scope and the
+  lost link reported; so does an atom file moved within the docs path in the same
+  change; a link removed in a tracked file under `build/` and in one under a hidden
+  directory is reported, by a deleted tag and by a deleted file; the identity test
+  runs `search --grep` and, with the fake provider, `index` then `map --file`, with the
+  same answers in every place; another project's atom is still suggested, as
+  `other:x`; `workspace add --name shared` and `--name parent` give status 1 and write
+  nothing, unless the path is the root; the message for an existing file is tested;
+  `coverage` works out no project's atoms or files by their path.
+  21b (*proposed*): with a registered project whose `.atd` is broken, one
+  whose git index is corrupt, and a broken `.atd` at an unlisted root, each in turn, the
+  commands of the identity test give the current project the same answers and statuses
+  as when that project isn't on the machine, but for the reason given, plus one stderr
+  line that names it and the error, printed once; a commit through the hook passes; `-p` on that project and
+  `stats --workspace` give status 1 and name the file; a broken `.atd` of the current
+  project still stops every command; an `.atd` with two keys of the wrong type gives two
+  lines, and the same answer and status as today; the packages `workspace` and `config`
+  print nothing.
+- Verification: chunk checks, plus the comparison: identical for 21a; for 21b, only the
+  warning on the one project that has such a key.
+- Split rule: always split, a fresh owner each. 21a, then 21b. If the owner refuses both
+  O14 and O15, 21b goes and 21a is the whole chunk; if only one, its lines go.
 
 ### Chunk 16 — `weave` and the whole workspace
 
@@ -994,43 +1164,78 @@ Status: planned
 Wave: 5
 Owner: senior (it rewrites atom files, and a link dropped wrongly leaves no
 trace)
-Depends on: 15
+Depends on: 15, 21
 Architecture capture: none (`mechanic_atd_weave` holds it)
 Architecture doc: sections 3 and 7 (items 1, 2 and 6)
 
 - Goal: `weave` writes in its own project only, and totals over a workspace are
   the sum of its projects.
 - Scope: design section 2, "`weave`". One algorithm; `--workspace` runs it on
-  each registered project. `stats --workspace` and `crawl --workspace` add up
-  one graph per project, each with its own settings.
+  each registered project, and reads them all before it writes the first file.
+  `stats --workspace` and `crawl --workspace` add up one graph per project, each with
+  its own settings; the commands do the adding, so `exploration` exports the explorer
+  of one project (`newProjectExplorer` today).
+  An atom file that can't be parsed, one with a line over 64 KB for example: the graph
+  holds only its ID (`readAtom`), so `weave` empties its `dependents` of what other
+  projects hold, and takes it off its parents' lists, in silence. `weave` has to know
+  such an atom from one without parents.
+  Going with `LoadWorkspace`: `CrawlWorkspaceDocs`, `CrawlDocsWithTag` and
+  `AtomData.GetProject`, which only tests call, with those tests.
 - Changes: `atd/pkg/exploration/weave.go`, `atd/pkg/exploration/weave_test.go`,
   `atd/pkg/exploration/crawl.go`, `atd/pkg/exploration/crawl_test.go`,
   `atd/pkg/exploration/explorer.go`, `atd/pkg/exploration/explorer_test.go`,
-  `atd/pkg/exploration/workspace_search_test.go`,
-  `atd/pkg/exploration/types.go`, `atd/cmd/atd/cmd/weave.go`,
-  `atd/cmd/atd/cmd/stats.go`,
+  `atd/pkg/exploration/types.go`, `atd/pkg/atom/parse.go`,
+  `atd/cmd/atd/cmd/weave.go`, `atd/cmd/atd/cmd/stats.go`,
   `atd/cmd/atd/cmd/crawl.go`,
   `atd/cmd/atd/cmd/workspace_integration_test.go`
+- Deletes: `atd/pkg/exploration/workspace_search_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
-- Interfaces: the reference function — chunk 15
+- Interfaces: the reference function — chunk 15; the workspace's projects, for a use
+  that needs them all — chunk 21
 - Spec sections: [workspaces](master-spec.md#8-workspaces), items 15 and 16
 - Design docs: [design.md, section 2](design.md#2-projects-and-atoms)
 - Atoms: `mechanic_atd_weave`, `rule_atd_governance_graph_isolation`,
-  `service_atd_stats`, `service_atd_crawl`, `requirement_atd_workspaces`
-- Revisions: "(Not built)" off `mechanic_atd_weave`, and off
-  `requirement_atd_workspaces` except for the rename (chunk 18).
-  `service_atd_crawl`: `--gaps` lists the STABLE atoms without code, less the
+  `service_atd_stats`, `service_atd_crawl`, `module_atd_projects`,
+  `rule_atd_project_own_settings`
+- Revisions: "(Not built)" off `mechanic_atd_weave`, `rule_atd_project_own_settings`,
+  `module_atd_exploration` and `mechanic_atd_exploration_graph`, and off
+  `module_atd_projects` for `--workspace`, twice.
+  `service_atd_crawl`: `--src` is accepted and does nothing (a known weakness of the
+  spec, section 12); `--gaps` lists the STABLE atoms without code, less the
   types that code never links or that the settings exclude, business atoms when
   the setting says so, and, when the setting says so, parents of an implemented
   atom.
-- Done when: a weave in one project leaves the other's git status clean;
-  dependents of an absent, an unregistered and an unreadable project are kept and
-  named, each with a test; a plain parent is left as written; a second weave
-  changes nothing; `LoadWorkspace` is gone from the explorer; without exception,
-  no graph has a key made of a project name, a colon and an ID, and no code
-  outside `workspace` tests whether a workspace exists.
+- Done when:
+  - a weave in one project leaves the other's git status clean; a plain parent is left
+    as written; a second weave changes nothing;
+  - dependents of an absent and an unregistered project are kept and named, each with a
+    test, and so are those of an unreadable one (*proposed*, O15; if it is refused,
+    the weave stops with status 1 and has written nothing);
+  - a dependent of a project that was read, and has no such atom or none with that
+    parent, goes: `TestWeaveWorkspace_LeavesTheOtherProjectsAndTheirDependents` pins the
+    interim rule, which keeps `zzweave_b:gone`, and changes for that entry;
+  - an atom file that can't be parsed is left byte for byte as it was and named, and the
+    dependents it accounts for are kept in its parents, whether it is the project's own
+    or another's, each with a test;
+  - `weave --workspace` with a registered project that can't be read gives status 1 and
+    writes in none;
+  - `stats --workspace` is the sum of the projects, the root's included when no entry
+    lists it, tags too (today they are left out), and an ID that two projects share
+    counts twice, with a test; its orphans, and those of `crawl --workspace --gaps`, are
+    judged by each project's own settings, with a test on two projects whose
+    `orphan_excluded_types` differ;
+  - `crawl --workspace` keeps the keys of its JSON, `project:id` and the plain ID for
+    the root's atoms, whether an entry lists the root or not: the command writes them as
+    it prints (growth rule 8), with a test on two projects that share an ID; `--gaps`
+    names its atoms the same way;
+  - `LoadWorkspace` and what only tests called are gone; without exception, no graph has
+    a key made of a project name, a colon and an ID, and no code outside `workspace`
+    tests whether a workspace exists.
 - Verification: chunk checks, plus the comparison, and the runs that G4 shows the
-  owner.
+  owner, timed.
+- Split rule: when the owner's context passes 280k. 16a: `weave`, `--workspace`
+  included, with the atom that can't be parsed. 16b: the two totals, and the removal of
+  `LoadWorkspace`.
 
 ### Chunk 17 — `lint`: an atom's ID is its file's name
 
@@ -1041,19 +1246,26 @@ Depends on: 15
 Architecture capture: none
 Architecture doc: section 7 (item 7)
 
-- Goal: one atom can't hide another.
-- Scope: two new errors in `lint`, and `lint`'s main function cut into its rules
-  so that it leaves the size list.
+- Goal: `lint` is a list of rules that return findings, and always says why it fails.
+- Scope: chunk 15 built the two errors on IDs. Left here: `runLint` (255 lines, limit
+  200) cut into rules that each return their findings (growth rule 6), so that it leaves
+  the size list; and the error that `lintCmd` drops. When an atom file can't be parsed,
+  or the graph can't be loaded, it prints "Lint Errors Found:" and nothing else. It also
+  ends the process itself (`os.Exit`), where the other commands return an `ExitError`.
+  What it prints otherwise stays, on the same output.
 - Changes: `atd/cmd/atd/cmd/lint.go`, `atd/cmd/atd/cmd/lint_test.go`
 - Shared: `atd/internal/guards/size-list.txt`
 - Spec sections: [lint](master-spec.md#atd-lint-are-the-atoms-well-formed), items
   12
 - Atoms: `service_atd_lint`, `rule_atd_naming_convention`
-- Revisions: "(Not built)" off `rule_atd_naming_convention`; the two errors in
-  `service_atd_lint`.
-- Done when: a wrong name, two files with one ID, and one in a subdirectory are
-  each refused, both files named; no rule changed its answer: the comparison is
-  identical; no function of `lint.go` is over the limit.
+- Revisions: `service_atd_lint`: it names a file it can't parse, with the reason.
+- Done when: an atom file that can't be parsed gives status 1, its path and the reason,
+  with a test, and so does a graph that can't be loaded; `lint.go` calls no `os.Exit`; each
+  rule is a function that returns findings and prints nothing; `runLint` is off the size
+  list and no function of `lint.go` is over the limit; `TestLintIDIsTheNameOfOneFile`
+  still covers a wrong name and two files with one ID, one of them in a subdirectory,
+  and also checks that both paths are named; no rule changed its answer: the comparison
+  is identical.
 - Verification: chunk checks, plus the comparison.
 
 ### Chunk 18 — Rename reaches everything and loses nothing
@@ -1069,6 +1281,9 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
 - Scope: design section 3, whole, in a package of its own beside `coverage`.
   `atom` only computes and writes the file it is given, its new fields in a fixed
   order. `links` gains the rewriting of a tag's ID. `--workspace` on `update`.
+  Whether a reference means the renamed atom is asked of `References.Written`, which
+  gives the pair, project and ID. `SpecLink.AtomID` and `TestLink.AtomID` hold text
+  meant for output and aren't compared: the root's atom has three spellings.
   `update` refuses a field of `--set` or a part of `--filter` that has no `=` or no
   name before it. Today it skips the first kind in silence, so a filter matches
   more atoms than asked, and writes `--set =5` as a nameless line. The refusal to
@@ -1089,9 +1304,13 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
 - Spec sections: [writing](master-spec.md#6-writing-atoms-and-tags),
   [workspaces](master-spec.md#8-workspaces), items 5, 9 and 15
 - Design docs: [design.md, section 3](design.md#3-the-rename)
-- Atoms: `module_atd_rename`, `service_atd_update`, `requirement_atd_workspaces`
-- Revisions: "(Not built)" off the three; `service_atd_update` also says what
-  `--set` and `--filter` refuse.
+- Atoms: `module_atd_rename`, `service_atd_update`, `requirement_atd_workspaces`,
+  `module_atd_projects`, `rule_atd_file_has_one_project`
+- Revisions: "(Not built)" off the five, the last two having it for the rename's own
+  walk; `service_atd_update` also says what
+  `--set` and `--filter` refuse. The marks also come off `user_story_atd_owner` (related
+  projects not confused, which chunks 15, 16 and 19 build with this one) and
+  `user_story_atd_intent_keeper` (renaming).
 - Done when:
   - `atom` writes no file but the one it is given, and `UpdateLinks` and its two
     walks are gone: `workspace` holds the only walk;
@@ -1100,10 +1319,15 @@ Architecture doc: sections 2, 3, 5 and 7 (item 11)
     as one that wasn't, on an atom that refers to itself and gains several fields;
   - a reference that can't be written leaves the old file in place, names the
     files left and gives status 1; a second run finishes;
+  - a tag written `[[shared:x]]`, `[[parent:x]]` or with the root's own name follows the
+    rename of the root's `x`, and one that means another project's `x` doesn't, with a
+    test;
   - a taken ID, an edited copy, an edited old file and a second run with other
     options are each refused with nothing written;
   - the new file never replaces an existing one, even one that appears after the
     check;
+  - a tag in a project inside the renamed atom's one, with its own `.atd` and not
+    registered, is left as it is, with a test: today it is rewritten;
   - ignored directories and other projects are untouched, the references other
     projects hold are listed, and `--workspace` updates them;
   - `--set status`, `--set status,priority=4`, `--set =5` and
@@ -1127,33 +1351,64 @@ Architecture capture: none
 Architecture doc: section 3 ("The VS Code extension") and 7 (item 14)
 
 - Goal: a tag opens the atom that atd would find.
-- Scope: atd runs from the open file's directory, and `trace`'s answer gives the
-  atom's file: the `file_path` of the entry `context[target_id]`, and no other,
+- Scope: every call to atd runs from the open file's directory: `trace`, and also
+  `update` and `weave` in a rename. Today `atdOptions`, in `extension.js`, gives them
+  all the workspace folder. When that folder has no `.atd`, a rename leaves the tags
+  as they were, with a warning and status 0, and looks for the atoms that name the
+  old ID in the wrong docs path. With no file open, atd runs from the selected
+  project's directory. `trace`'s answer gives the atom's file: the `file_path` of the entry `context[target_id]`, and no other,
   since `context` also holds parents and dependents, where another project's atom
-  can have the same `id`. `trace` is lenient, so the extension compares that
-  entry's `id` with the ID in the tag, its project prefix aside; if they differ,
-  the tag names no atom and opens nothing. A link is worked out when it is followed, not for every tag of a
+  can have the same `id`. `trace` is lenient, so the extension compares `target_id`
+  with the ID in the tag, the project prefix of each aside; if they differ,
+  the tag names no atom and opens nothing. It doesn't compare the entry's `id`: that is
+  the field in the file, which may differ from the file's name, and the name is the ID.
+  A link is worked out when it is followed, not for every tag of a
   file. Reading `.atd` to build a path goes; the project switch only chooses what
-  the graph and the tree show when no atom is open.
-- Creates: `extension/test/resolve.test.js`
+  the graph and the tree show when no atom is open. `extension.js` has 576 lines of
+  the 600 allowed: reading the atom's file out of `trace`'s answer goes in
+  `lib/atd.js`.
+  *Proposed (O13):* the hover is no longer marked as trusted, shows the atom's text as
+  plain text and opens the file by an ordinary link; the graph page escapes all it
+  inserts and lets only its own scripts run, and takes over the loading and error pages
+  still written in `extension.js`. If refused, this goes, with the two `graph-page` files
+  below and the last condition of **Done when**.
+  *Proposed (O17):* the command titled "ATD: Show Full System Graph" becomes "ATD: Show
+  Atom Graph", in `extension/package.json` and the README; its identifier stays.
+- Creates: `extension/test/resolve.test.js`, `extension/test/graph-page.test.js`
+  (*proposed*, O13)
 - Changes: `extension/extension.js`, `extension/lib/atd.js`,
-  `extension/test/fake-atd.js`, `extension/README.md`
-- Interfaces: `trace`'s JSON — `atd/testdata/golden/trace.json`
+  `extension/test/extension.test.js`, `extension/test/fake-atd.js` (one answer per
+  directory, not only per command), `extension/lib/graph-page.js` (*proposed*, O13;
+  otherwise `graphPage` is used as it is), `extension/package.json` (*proposed*, O17),
+  `extension/README.md`
+- Interfaces: `trace`'s JSON — `atd/testdata/golden/trace.json`; `runAtd`, `trace` and
+  `renameAtom`, which take the directory as `cwd` — `extension/lib/atd.js`
 - Spec sections: [the extension](master-spec.md#10-the-vs-code-extension), items
   20
 - Design docs: [growth.md](growth.md) rule 8
 - Atoms: `requirement_atd_editor_reading_aid`, `mechanic_vscode_link_provider`,
   `mechanic_vscode_hover_provider`, `mechanic_vscode_atd_config`,
-  `mechanic_vscode_atom_parser`
-- Revisions: "(Not built)" off `requirement_atd_editor_reading_aid`; the other
-  four, and the project switch's atom written for chunk 9, say who decides the
-  path.
+  `mechanic_vscode_atom_parser`, `mechanic_vscode_switch_project`,
+  `specification_vscode_atd_linker`
+- Revisions: "(Not built)" off `requirement_atd_editor_reading_aid`,
+  `mechanic_vscode_switch_project` and `specification_vscode_atd_linker` (rule 2,
+  path resolution, whose two steps on `docs_path` go); the other four say who
+  decides the path. *Proposed (O17):* `specification_vscode_atd_linker` says the graph
+  panel shows the open atom's neighbourhood, from `atd trace`, and names no `atd crawl`.
 - Done when: no code of the extension joins a docs path and an ID; the tests read
   the same stored `trace` answer as atd's own; with two projects sharing an ID, a
   plain ID opens the open file's own, whichever project is selected; a tag with a
-  redundant prefix, which `trace` answers, opens nothing; when the context also
-  holds another project's atom with the same ID, the right file opens.
-- Verification: chunk checks; M2 at the wave gate.
+  redundant prefix, which `trace` answers, opens nothing; a tag opens its atom even when
+  the `id` field in the file differs from the file's name; when the context also
+  holds another project's atom with the same ID, the right file opens; in a workspace
+  whose root has no `.atd`, with another project selected, `update` and `weave` both
+  start in the renamed atom's directory, and so does the `trace` of a hover in the
+  hovered file's, each with a test on the directory the fake `atd` records.
+  *Proposed (O13):* text of an atom that holds HTML, a script or a command link is shown
+  and never acted on, in the hover and in the graph page, each with a test.
+- Verification: chunk checks, plus one rename with the binary built in the worktree, on
+  a temporary workspace whose root has no `.atd`: the tags in Go files and the
+  `dependents` name the new ID; M2 at the wave gate.
 
 ## Release gate
 

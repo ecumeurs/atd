@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
-	"atd-tools/config"
 	"atd-tools/pkg/atom"
+	"atd-tools/pkg/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -270,17 +269,21 @@ func runBatchUpdate(filter string, setArgs []string, intentArg, logicArg, interf
 		return "", fmt.Errorf("invalid filter format, expected key=value,key2=value2")
 	}
 
-	docsDir := config.DocsDir()
+	project, err := workspace.Current()
+	if err != nil {
+		return "", err
+	}
+	atoms, err := project.Atoms()
+	if err != nil {
+		return "", err
+	}
 	yamlRegex := regexp.MustCompile(`(?s)^---[\r\n]+(.*?)[\r\n]+---`)
 	var targetFiles []string
 
-	err := filepath.Walk(docsDir, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(info.Name(), ".atom.md") {
-			return nil
-		}
-		content, readErr := os.ReadFile(path)
+	for _, a := range atoms {
+		content, readErr := os.ReadFile(a.Path)
 		if readErr != nil {
-			return nil
+			continue
 		}
 		yamlMatch := yamlRegex.FindStringSubmatch(string(content))
 		if len(yamlMatch) > 1 {
@@ -300,14 +303,9 @@ func runBatchUpdate(filter string, setArgs []string, intentArg, logicArg, interf
 				}
 			}
 			if matchesAll {
-				targetFiles = append(targetFiles, path)
+				targetFiles = append(targetFiles, a.Path)
 			}
 		}
-		return nil
-	})
-
-	if err != nil {
-		return "", fmt.Errorf("error finding matching files: %v", err)
 	}
 
 	if len(targetFiles) == 0 {

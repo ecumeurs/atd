@@ -7,6 +7,7 @@ import (
 
 	"atd-tools/config"
 	"atd-tools/pkg/atom"
+	"atd-tools/pkg/workspace"
 )
 
 type SearchResult struct {
@@ -22,39 +23,43 @@ type SearchResult struct {
 	Stale bool `json:"stale"`
 }
 
+// GrepSearch looks for a literal text in the files of the project at root, read
+// with the active settings.
 func GrepSearch(keyword, root, projectName string) ([]SearchResult, error) {
 	snap := config.Snapshot()
 	return GrepSearchWithConfig(keyword, root, projectName, &snap)
 }
 
+// GrepSearchWithConfig is GrepSearch with other settings.
+// @spec-link [[mechanic_search_grep]]
 func GrepSearchWithConfig(keyword, root, projectName string, cfg *config.Config) ([]SearchResult, error) {
+	p, err := workspace.With(root, "", *cfg)
+	if err != nil {
+		return nil, err
+	}
+	files, err := p.Files()
+	if err != nil {
+		return nil, err
+	}
 	var results []SearchResult
-	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-		if err != nil { return nil }
-		if info.IsDir() || strings.Contains(path, "/.git/") || strings.Contains(path, "/.atd") {
-			return nil
+	for _, rel := range files {
+		isAtom := strings.HasSuffix(rel, workspace.AtomSuffix)
+		if !isAtom && !cfg.SupportedExtensions[filepath.Ext(rel)] {
+			continue
 		}
-
-		ext := filepath.Ext(path)
-		if !cfg.SupportedExtensions[ext] && !strings.HasSuffix(path, ".atom.md") {
-			return nil
-		}
-
+		path := filepath.Join(root, rel)
 		content, err := os.ReadFile(path)
-		if err != nil { return nil }
-
-		if strings.Contains(string(content), keyword) {
-			if strings.HasSuffix(path, ".atom.md") && atom.FileIsDeprecated(path) {
-				return nil
-			}
-			rel, _ := filepath.Rel(root, path)
-			results = append(results, SearchResult{
-				FilePath:  rel,
-				ChunkText: "Keyword match found.", // Grep mode doesn't provide chunks easily here
-				Project:   projectName,
-			})
+		if err != nil || !strings.Contains(string(content), keyword) {
+			continue
 		}
-		return nil
-	})
-	return results, err
+		if isAtom && atom.FileIsDeprecated(path) {
+			continue
+		}
+		results = append(results, SearchResult{
+			FilePath:  rel,
+			ChunkText: "Keyword match found.", // Grep mode doesn't provide chunks easily here
+			Project:   projectName,
+		})
+	}
+	return results, nil
 }

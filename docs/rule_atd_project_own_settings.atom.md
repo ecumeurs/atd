@@ -17,9 +17,9 @@ priority: 5
 Read each project with its own settings, so that one project's configuration never changes another's results.
 
 ## THE RULE / LOGIC
-(Not built: today the current project's settings are used for every project of a workspace, and `-p` loads the chosen `.atd` over the previous one.)
+A project's settings are its own `.atd`, or the file its workspace entry names, over the defaults, never over another project's. A project the workspace lists needs no `.atd`: it gets the defaults and the docs path of its entry.
 
-A project's settings are its own `.atd` over the defaults, never over another project's. A project the workspace lists needs no `.atd`: it gets the defaults and the docs path of its entry.
+(Not built: `stats --workspace` and `crawl --workspace --gaps` judge every project's orphans by the current project's settings.)
 
 ## TECHNICAL INTERFACE
 `.atd`, the `docs_path` of a workspace entry.

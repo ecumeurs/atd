@@ -207,7 +207,7 @@ func explicitMove(e *exploration.Explorer, file, atomID string, to []string) err
 	}
 	canonical, err := e.CanonicalAtomID(atomID)
 	if err != nil {
-		return fmt.Errorf("atom '%s' does not exist", atomID)
+		return err
 	}
 	opts := links.Options{E2EPatterns: e.Config.E2EPaths}
 	abs := filepath.Join(e.ProjectRoot, file)

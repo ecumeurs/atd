@@ -17,9 +17,7 @@ parents:
 Make every command count the same atoms, so that a fixture or a stray copy can never stand in for a real atom.
 
 ## THE RULE / LOGIC
-(Not built: today commands take different sets, from the docs path alone to the whole tree.)
-
-A project's atoms are the `*.atom.md` files under its docs path, at any depth, for every command. An atom file elsewhere, such as a test fixture, belongs to nobody: it is not counted, cannot hide a real atom and cannot satisfy a tag.
+A project's atoms are the `*.atom.md` files under its docs path, at any depth, for every command. An atom file elsewhere, such as a test fixture, belongs to nobody: it is not counted, cannot hide a real atom and cannot satisfy a tag. (Not built in `atd check` of a change: it takes a changed atom file outside the docs path for an atom, and deleting one can hide a lost link.)
 
 ## TECHNICAL INTERFACE
 Every command that reads atoms.

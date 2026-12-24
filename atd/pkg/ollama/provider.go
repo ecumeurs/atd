@@ -49,7 +49,10 @@ func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) 
 	}
 
 	llmConfig := cfg.LLM
-	candidateModels := config.ModelForTask(taskType)
+	candidateModels := cfg.ModelsFor(taskType)
+	if len(candidateModels) == 0 {
+		return Resolution{}, unassignedError(taskType)
+	}
 	providers := probeProviders(llmConfig, force)
 
 	for _, desired := range candidateModels {
@@ -59,7 +62,7 @@ func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) 
 		}
 	}
 
-	if llmConfig.FallbackModel != "" {
+	if llmConfig.FallbackModel != "" && taskType != config.EmbedTask {
 		if res, ok := findModel(providers, llmConfig.FallbackModel); ok {
 			fmt.Fprintf(os.Stderr, "[LLM] Task=%s Model=%s Provider=%s (Fallback)\n", taskType, res.Model, res.Provider)
 			return res, nil
@@ -70,6 +73,20 @@ func ResolveProviderWithConfig(taskType string, cfg *config.Config, force bool) 
 	}
 
 	return Resolution{}, noModelError(taskType, candidateModels, providers)
+}
+
+// CheckAssigned fails when the settings give a task to no model. It asks no
+// server.
+func CheckAssigned(taskType string) error {
+	if len(config.ModelForTask(taskType)) == 0 {
+		return unassignedError(taskType)
+	}
+	return nil
+}
+
+func unassignedError(taskType string) error {
+	return fmt.Errorf(`no model is given the task %s: name it in the tasks of one under llm.models in .atd, e.g. "nomic-embed-text": {"tasks": ["%s"]}; a model with the task "*" and fallback_model don't serve it`,
+		taskType, taskType)
 }
 
 // probeProviders lists the models of each Ollama server, from the cache while
@@ -182,7 +199,7 @@ func Query(taskType, prompt string, format interface{}) (*GenerateResponse, erro
 // QueryEmbed resolves a provider for the "embed" task, then calls Embed.
 // @spec-link [[service_atd_tiered_provider]]
 func QueryEmbed(text string) ([]float32, error) {
-	res, err := ResolveProvider("embed")
+	res, err := ResolveProvider(config.EmbedTask)
 	if err != nil {
 		return nil, err
 	}

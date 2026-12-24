@@ -33,11 +33,11 @@ An atom is in scope when:
 1. its own atom file is in the scope;
 2. a tag naming it belongs to a declaration, block or line whose range overlaps a changed line range;
 3. a file-wide tag naming it is in a changed file (a file-wide tag covers the whole file);
-4. the change removed a link to it: a tag, a tagged declaration, or a whole file that linked it is gone.
+4. the change removed a link to it: a tag, a tagged declaration, or a whole file that linked it is gone. (Not built for a deleted file under a dot-directory, `vendor`, `node_modules`, `dist` or `build`: the link it held is not reported.)
 
 With `--whole-files`, every tag of a changed file brings its atom into scope regardless of line ranges.
 
-The report starts by saying what was looked at: the scope in words, the base it resolved to, and the number of source, test, atom and other files. It ends with the atoms in scope and the counts with and without implementation and tests.
+The report starts by saying what was looked at: the scope in words, the base it resolved to, and the number of source, test, atom and other files. A file of a project nested in this one counts as an other file. It ends with the atoms in scope and the counts with and without implementation and tests.
 
 ## TECHNICAL INTERFACE
 - **Package:** `pkg/coverage` — `SinceScope`, `StagedScope`, `DiffArgsScope`, `Scope.Describe`, `ChangedFile.Touches`.

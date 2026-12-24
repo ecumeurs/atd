@@ -2,9 +2,9 @@ package indexer
 
 import (
 	"atd-tools/config"
-	"atd-tools/pkg/exploration"
 	"atd-tools/pkg/ollama"
 	atdstore "atd-tools/pkg/store"
+	"atd-tools/pkg/workspace"
 	"crypto/sha1"
 	"encoding/hex"
 	"errors"
@@ -74,7 +74,7 @@ func Index(targetDir, dbPath, mode string) (*IndexReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ollama.ResolveProvider("embed"); err != nil {
+	if _, err := ollama.ResolveProvider(config.EmbedTask); err != nil {
 		return nil, fmt.Errorf("indexing needs an embedding model (e.g. nomic-embed-text): %w", err)
 	}
 
@@ -84,7 +84,7 @@ func Index(targetDir, dbPath, mode string) (*IndexReport, error) {
 	}
 
 	var output strings.Builder
-	output.WriteString(fmt.Sprintf("Crawling %s (Using %s discovery method)...\n", targetDir, config.GetDiscoveryMethod()))
+	output.WriteString(fmt.Sprintf("Crawling %s...\n", targetDir))
 	found, err := changedFiles(targetDir, wanted, stored)
 	if err != nil {
 		return nil, err
@@ -120,7 +120,12 @@ func modeFilter(mode string) (func(relPath string) bool, error) {
 	return nil, fmt.Errorf("invalid mode: %s (must be code|docs|all)", mode)
 }
 
-func isAtomPath(path string) bool { return strings.HasSuffix(path, ".atom.md") }
+func isAtomPath(path string) bool { return strings.HasSuffix(path, workspace.AtomSuffix) }
+
+func isUnder(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
+}
 
 // storedDates is the date each file of the index was stored with. A database
 // that is not there holds none, and is not created.
@@ -149,12 +154,20 @@ func storedDates(dbPath string) (map[string]int64, error) {
 // index already holds at their date. A file no longer on disk is passed over.
 func changedFiles(targetDir string, wanted func(string) bool, stored map[string]int64) (crawl, error) {
 	var found crawl
-	listed, err := exploration.NewExplorer(targetDir, config.DocsDir()).ListFiles()
+	project, err := workspace.Current()
 	if err != nil {
-		return found, fmt.Errorf("error discovering files: %w", err)
+		return found, err
+	}
+	dir, err := filepath.Abs(targetDir)
+	if err != nil {
+		return found, err
+	}
+	listed, err := project.FilesUnder(dir)
+	if err != nil {
+		return found, err
 	}
 	for _, relPath := range listed {
-		if relPath == "" || !wanted(relPath) {
+		if !wanted(relPath) || (isAtomPath(relPath) && !isUnder(filepath.Join(dir, relPath), project.DocsDir)) {
 			continue
 		}
 		path := filepath.Join(targetDir, relPath)

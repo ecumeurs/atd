@@ -1,6 +1,6 @@
 # atd specs
 
-Status: current, 2026-12-23
+Status: current, 2026-12-24
 
 | Document | Purpose |
 |---|---|
@@ -25,16 +25,18 @@ Status: current, 2026-12-23
   web UI, heatmap, roadmap, the MCP server and the shipped skills are gone, with
   the evaluation harness and two broken scripts. Wave 3 is built: only `index`,
   `search --query`, `map` and `config model` use a model, above the engine, and they
-  fail plainly; small faults are fixed; Go and its modules are up to date. Next is
-  wave 4.
+  fail plainly; small faults are fixed; Go and its modules are up to date. Wave 4 is
+  built: one rule for projects, files and atoms, a plain ID that means the file's own
+  project's atom, and the extension's two bugs fixed. Next is wave 5.
 - Kept: the core commands, the hook, workspaces, `map`, `index`, search and the
   VS Code extension. The formats are frozen.
-- Decided and not built: one rule for which atoms count, renames that reach
-  every tag, plain IDs in a workspace, writing only in the current project, an
-  invalid `.atd` that stops every command, embeddings from a model meant for them
-  only.
+- Decided and not built: renames that reach every tag; `weave` across projects and
+  sums over a workspace; the extension asking atd what an ID means; and what the
+  review of wave 4 found left in `check` and `map`.
 - Added to the approved spec the same day: an unregistered project gets the
   results it gets alone and doesn't count in the one around it; a redundant type
   prefix makes an ID unknown; a reference to an absent project isn't checked;
   `lint` refuses an id that isn't its file's name; one workspace loader.
-- Open questions: none. The intent records are written.
+- Waiting for the owner, before wave 5: O13, O14, O15 and O17 in the
+  [open questions](open-questions.md), and the approval of chunk 21, which the plan
+  didn't have.

@@ -2,10 +2,11 @@ name: CI
 
 # test_atd_07_26.md §5.2, §6 WP-5: the CI surface for the ATD toolkit.
 #
-# Three jobs on every push/PR:
+# Four jobs on every push/PR:
 #   - verify:       the build+vet+test gate, race-enabled (WP-1's
-#                   `make verify-race`). This is the only definition of
-#                   "green" per atd/Makefile.
+#                   `make verify-race`), which is the only definition of
+#                   "green" for the Go code per atd/Makefile, then the
+#                   install script's test.
 #   - dogfood:      runs ATD on ATD's own docs/ corpus (WP-3's `make
 #                   dogfood`): a `check --full` smoke test plus the lint
 #                   ratchet and S6 corpus-parse-audit against the checked-in
@@ -13,6 +14,7 @@ name: CI
 #                   gate; new regressions do.
 #   - fixture-e2e:  the slot for the Layer-2 fixture/scenario suite (WP-2).
 #                   See the job body for why it is a placeholder today.
+#   - extension:    the VS Code extension's lint and tests.
 #
 # No job here requires network access to an LLM or a GPU. The opt-in
 # live-LLM lane (future WP-6) is intentionally a SEPARATE workflow
@@ -58,6 +60,9 @@ jobs:
       - name: make coverage-floors
         run: make -C atd coverage-floors
 
+      - name: Install script test
+        run: bash tests/install_test.sh
+
       - name: W-1 tripwire
         run: test -z "$(git status --porcelain)" || (git status --porcelain; git diff; exit 1)
 
@@ -98,6 +103,33 @@ jobs:
       # failure is immediately legible as a Layer-2 regression, per WP-5.
       - name: Layer-2 scenario + golden suite
         run: cd atd && go test -v -run 'TestScenario_|TestGolden_' ./cmd/atd/cmd/...
+
+      - name: W-1 tripwire
+        run: test -z "$(git status --porcelain)" || (git status --porcelain; git diff; exit 1)
+
+  extension:
+    name: extension (lint + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
 
       - name: W-1 tripwire
         run: test -z "$(git status --porcelain)" || (git status --porcelain; git diff; exit 1)

@@ -44,7 +44,7 @@ Filename: <id>.atom.md
 
 ### Enforcement
 - `atd update` automatically enforces this convention when an `id` is set alongside a `type`.
-- (Not built) `atd lint` fails on an atom whose filename does not match `<id>.atom.md`, and on two files with one id in a project.
+- `atd lint` fails on an atom whose filename does not match `<id>.atom.md`, and on two files with one id in a project.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Code Tag:** `@spec-link [[rule_atd_naming_convention]]`

@@ -109,3 +109,22 @@ spec, and put to the owner, who didn't object when approving it.
   `config` and `workspace` too; every command that runs still fails on a broken
   one. The owner agreed to this and to D29 as they had been settled. Now in:
   [section 3](master-spec.md#configuration), built by chunk 14.
+- **D35 (2026-12-24, owner): in `trace`, `ancestry_complete` means that no ancestor
+  is retired.** The owner's words: "ancestry is all atom stable (first) and
+  draft(second) (not anything archived/retired i don't remember the name)." Read as:
+  retired is DEPRECATED; STABLE is the best case and DRAFT is accepted, an order of
+  preference and not a second field; REVIEW, which the owner didn't name, lies
+  between the two and is accepted. Now in:
+  [section 7](master-spec.md#looking-things-up), built by chunk 15.
+- **D36 (2026-12-24, owner): a parent that doesn't exist makes the ancestry
+  incomplete,** except one in a project that isn't on the machine, which is not
+  checked. The owner also confirmed D35 as read: one boolean, which need not tell
+  "all STABLE" from "some DRAFT", and REVIEW accepted. Closes O11. Now in:
+  [section 7](master-spec.md#looking-things-up), built by chunk 15.
+- **D37 (2026-12-24, owner): the rest of `atd_health_snapshot_schema` (STABLE) is
+  corrected to what `trace` prints;** the output doesn't change. Closes O12. Now in:
+  [chunk 15](build-plan.md), Revisions.
+- **D38 (2026-12-24): an `.atd.workspace` that isn't valid JSON stops the commands of
+  every project below it.** Settled in the owner's stead, from the rule already set for
+  `.atd`: ignoring it would leave wrong `[[project:id]]` tags unreported. Now in:
+  [section 3](master-spec.md#configuration), built by chunk 14.

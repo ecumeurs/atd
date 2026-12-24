@@ -18,10 +18,10 @@ layer: IMPLEMENTATION
 # ATD Index
 
 ## INTENT
-To build and maintain a semantic vector index of source code and ATD documents using Nomic embeddings stored in SQLite, enabling fast semantic search across the project.
+To build and maintain a semantic vector index of source code and ATD documents using embeddings stored in SQLite, enabling fast semantic search across the project.
 
 ## THE RULE / LOGIC
-Crawls files by walking the directory tree, chunks content (code by double-newline blocks; docs by `##` sections), and generates Nomic embeddings for each chunk. Uses mtime-based caching to skip unchanged files on re-indexing. `--mode code|docs|all` (default `code`) chooses code, atoms or both, stored in a single database per project in the user's cache directory, outside the repository. Nomic must be available or the command fails.
+Takes the project's files under `--dir`, chunks content (code by double-newline blocks; docs by `##` sections), and embeds each chunk with the model given the task `embed`. Uses mtime-based caching to skip unchanged files on re-indexing. `--mode code|docs|all` (default `code`) chooses code, atoms or both, stored in a single database per project in the user's cache directory, outside the repository. Any model whose tasks name `embed` makes the embeddings, `nomic-embed-text` being only the one `init` writes. Nothing stands in for it: without one the command fails and names the setting.
 
 - A file is indexed whole or keeps what the index held of it.
 - When no embedding can be made, the command exits 1, names the model and writes nothing.
@@ -29,7 +29,7 @@ Crawls files by walking the directory tree, chunks content (code by double-newli
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **CLI Command:** `atd index [--dir <path>] [--db <path>] [--mode code|docs|all]`
-- **LLM Task:** `embed` (nomic-embed-text only)
+- **LLM Task:** `embed`
 - **Code Tag:** `@spec-link [[service_atd_index]]`
 
 ## EXPECTATION (For Testing)

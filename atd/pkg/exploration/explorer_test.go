@@ -1,6 +1,6 @@
 package exploration
 
-// Load()/ListFiles() unit back-fill (test_atd_07_26.md §3.1 item 1, §6 WP-7).
+// Load() unit back-fill (test_atd_07_26.md §3.1 item 1, §6 WP-7).
 // These use a hand-built temp tree rather than testdata/fixture_project
 // because the case under test -- unsupported extensions and ignored
 // directories being excluded from the walk -- isn't expressed by the
@@ -10,8 +10,6 @@ package exploration
 import (
 	"os"
 	"path/filepath"
-	"reflect"
-	"sort"
 	"testing"
 
 	"atd-tools/config"
@@ -49,9 +47,6 @@ func TestLoad_ParsesDocsAndFiltersCodeByExtensionAndPath(t *testing.T) {
 
 	cfg := &config.Config{SupportedExtensions: map[string]bool{".go": true}}
 	explorer := NewExplorerWithConfig(root, filepath.Join(root, "docs"), cfg)
-	if explorer.Resolver != nil {
-		t.Fatal("expected no workspace resolver for an isolated temp tree with no .atd.workspace above it")
-	}
 
 	if err := explorer.Load(false); err != nil {
 		t.Fatalf("Load: %v", err)
@@ -90,41 +85,6 @@ func TestLoad_ParsesDocsAndFiltersCodeByExtensionAndPath(t *testing.T) {
 	}
 }
 
-// TestListFiles_SkipsIgnoredDirectories pins ListFiles' path-based ignore
-// filter (explorer.go): vendor/, node_modules/, dist/, build/ are matched
-// as plain substrings anywhere in the relative path, so they're skipped
-// whether they sit at the tree root or nested. The dotdir check used to be
-// narrower: it only looked for the literal substring "/." (a slash
-// immediately before a dot), which matched a dotdir *nested* under something
-// else but missed one sitting directly at ProjectRoot (e.g. a top-level
-// .git/), since that has no leading "/" before its own name. FIXED
-// (test_atd_07_26.md §8.3 #11): the filter now also checks whether rel
-// itself starts with a dot, catching the top-level case too.
-func TestListFiles_SkipsIgnoredDirectories(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-
-	writeTestFile(t, root, "src/keep.go", "x")
-	writeTestFile(t, root, "vendor/skip.go", "x")
-	writeTestFile(t, root, "node_modules/skip.go", "x")
-	writeTestFile(t, root, "dist/skip.go", "x")
-	writeTestFile(t, root, "build/skip.go", "x")
-	writeTestFile(t, root, "sub/.git/skip", "x") // nested dotdir: rel contains "/." -> filtered
-	writeTestFile(t, root, ".git/topskip", "x")  // top-level dotdir: rel now starts with "." -> filtered too
-
-	e := &Explorer{ProjectRoot: root}
-	files, err := e.ListFiles()
-	if err != nil {
-		t.Fatalf("ListFiles: %v", err)
-	}
-	sort.Strings(files)
-
-	want := []string{"src/keep.go"}
-	if !reflect.DeepEqual(files, want) {
-		t.Errorf("ListFiles() = %v, want %v", files, want)
-	}
-}
-
 // TestGetGraph_GetTestLinks pins the two trivial accessor methods
 // (explorer.go) that exist purely so callers outside the package don't
 // reach into Explorer's exported-but-conventionally-internal fields
@@ -148,14 +108,13 @@ func TestGetGraph_GetTestLinks(t *testing.T) {
 
 // TestLoadWorkspace_NoWorkspaceErrors and
 // TestLoadWorkspace_AggregatesProjectSpecLinks cover the workspace-wide
-// Load path (explorer.go's LoadWorkspace/loadFileLinks), which is separate
-// from the single-project Load() the rest of this file exercises: it reads
-// e.Index (already built by NewExplorerWithConfig) rather than walking
-// ProjectRoot's own docs/ directory, and fans out across every project's
-// CodePaths via loadFileLinks.
+// Load path (explorer.go's LoadWorkspace), which is separate
+// from the single-project Load() the rest of this file exercises: it fans out
+// across every listed project's atoms and files.
 func TestLoadWorkspace_NoWorkspaceErrors(t *testing.T) {
 	t.Parallel()
-	e := &Explorer{}
+	root := t.TempDir()
+	e := NewExplorerWithConfig(root, filepath.Join(root, "docs"), &config.Config{})
 	if err := e.LoadWorkspace(false); err == nil {
 		t.Error("expected an error calling LoadWorkspace with no active workspace")
 	}
@@ -174,9 +133,6 @@ func TestLoadWorkspace_AggregatesProjectSpecLinks(t *testing.T) {
 
 	projA := filepath.Join(root, "project-a")
 	explorer := NewExplorerWithConfig(projA, filepath.Join(projA, "docs"), &config.Config{})
-	if explorer.Workspace == nil {
-		t.Fatal("expected a workspace to be detected above project-a")
-	}
 
 	if err := explorer.LoadWorkspace(false); err != nil {
 		t.Fatalf("LoadWorkspace: %v", err)
@@ -190,13 +146,9 @@ func TestLoadWorkspace_AggregatesProjectSpecLinks(t *testing.T) {
 	}
 }
 
-// TestLoadWorkspace_NilCodePathsExcludesDocsAndGitignored covers the gap
-// found alongside the config-casing defect: when a workspace project has no
-// CodePaths configured, LoadWorkspace falls back to walking "." with no
-// filtering at all, so both the docs directory and gitignored files were
-// scanned as if they were code. A stray @spec-link sitting in a doc file or
-// a gitignored directory must not be recorded as an implementation link.
-func TestLoadWorkspace_NilCodePathsExcludesDocsAndGitignored(t *testing.T) {
+// A stray @spec-link sitting in a file under the docs path or in a gitignored
+// directory must not be recorded as an implementation link.
+func TestLoadWorkspace_ExcludesDocsAndGitignored(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 
@@ -212,15 +164,12 @@ func TestLoadWorkspace_NilCodePathsExcludesDocsAndGitignored(t *testing.T) {
 
 	projA := filepath.Join(root, "project-a")
 	explorer := NewExplorerWithConfig(projA, filepath.Join(projA, "docs"), &config.Config{})
-	if explorer.Workspace == nil {
-		t.Fatal("expected a workspace to be detected above project-a")
-	}
 
 	if err := explorer.LoadWorkspace(false); err != nil {
 		t.Fatalf("LoadWorkspace: %v", err)
 	}
 
 	if len(explorer.SpecLinks) != 1 || explorer.SpecLinks[0].FilePath != "src/impl.go" {
-		t.Errorf("expected exactly 1 SpecLink from src/impl.go (docs/ and gitignored generated/ must be excluded from the nil-CodePaths fallback walk), got %+v", explorer.SpecLinks)
+		t.Errorf("expected exactly 1 SpecLink from src/impl.go (docs/ and gitignored generated/ must be excluded), got %+v", explorer.SpecLinks)
 	}
 }

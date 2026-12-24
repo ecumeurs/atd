@@ -17,7 +17,7 @@ human_name: Trusting The Result
 As the owner, who seldom opens the code, I want to rely on what the tool and the agents report.
 
 ## THE RULE / LOGIC
-- A green result means what it says: the same project gives the same counts in every command. (Not built: today commands count different sets of atoms.)
+- A green result means what it says: the same project gives the same counts in every command.
 - Every atom and tag already written stays valid as the tool changes.
 - A family of related projects grows without their atoms being confused. (Not built.)
 - When I read code in the editor, I see what intent a tag names.

@@ -1,17 +1,14 @@
 package exploration
 
 import (
-	"atd-tools/config"
-	"atd-tools/pkg/atom"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
+// @test-link [[specification_atd_atom_reference]]
 func TestResolveAtom(t *testing.T) {
-	saved := config.Snapshot()
-	defer config.Restore(saved)
-
 	tmpDir, err := os.MkdirTemp("", "atd-workspace-test")
 	if err != nil {
 		t.Fatal(err)
@@ -40,23 +37,12 @@ human_name: "Atom A"
 	}`
 	os.WriteFile(filepath.Join(tmpDir, ".atd.workspace"), []byte(wsConfig), 0644)
 
-	// Configure active workspace
-	config.ActiveConfig.Workspace = &config.WorkspaceConfig{
-		WorkspaceName: "test-ws",
-		LoadedFrom:    tmpDir,
-		Projects: []config.ProjectConfig{
-			{Name: "project-a", Path: "./project-a"},
-			{Name: "project-b", Path: "./project-b"},
-		},
-	}
+	explorer := loadExplorer(t, projB)
 
-	explorer := NewExplorer(projB, filepath.Join(projB, "docs"))
-	explorer.Graph = &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-
-	// Test cross-project bare resolution (auto-discover)
+	// A plain ID is never another project's atom.
 	_, err = explorer.ResolveAtom("atom-a")
-	if err != nil {
-		t.Errorf("expected success for auto-discovered cross-project atom, got error: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "did you mean 'project-a:atom-a'?") {
+		t.Errorf("expected a plain ID that only project-a has to be unknown, with the reference to write, got: %v", err)
 	}
 
 	// Test cross-project resolution
@@ -70,7 +56,7 @@ human_name: "Atom A"
 
 	// Test non-existent project
 	_, err = explorer.ResolveAtom("project-c:atom-c")
-	if err == nil {
-		t.Errorf("expected error for non-existent project")
+	if err == nil || !strings.Contains(err.Error(), "lists no project 'project-c'") {
+		t.Errorf("expected an error naming the project that is not listed, got: %v", err)
 	}
 }

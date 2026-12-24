@@ -9,10 +9,10 @@ updated = 2026-12-24
 [stack]
 languages = ["Go 1.27", "JavaScript"]
 frameworks = ["Cobra 1.10 (CLI)"]
-runtime = ["Go toolchain 1.27.5", "VS Code extension host (engines ^1.60)"]
+runtime = ["Go toolchain 1.27.5", "VS Code extension host (engines ^1.60)", "Node.js 24 (CI extension job)"]
 data = ["SQLite 3.55.0 (embedded by mattn/go-sqlite3 1.14)"]
 services = ["Ollama 0.40.21"]
-tooling = ["ESLint 8.57", "Mocha 10.8", "esbuild 0.19", "TypeScript 5.9"]
+tooling = ["ESLint 8.57 (end of life)", "node:test"]
 ui = ["vis-network 9.1 (extension webview)"]
 lockfiles = ["atd/go.mod", "extension/package-lock.json"]
 
@@ -20,7 +20,7 @@ lockfiles = ["atd/go.mod", "extension/package-lock.json"]
 name = "Go"
 version = "1.27.5"
 cpe = "cpe:2.3:a:golang:go"
-source = "atd/go.mod 'go 1.27.5' (CI go-version-file); the stdlib is compiled into the atd binary. An installed ~/.local/bin/atd keeps its build's version until reinstalled: go1.25.0 on 2026-12-24"
+source = "atd/go.mod 'go 1.27.5' (CI go-version-file); the stdlib is compiled into the atd binary. An installed ~/.local/bin/atd keeps its build's version until reinstalled: go1.27.5 on 2026-12-24"
 host = true
 
 [[platform]]
@@ -37,14 +37,14 @@ source = "local: ~/services/ollama/compose.yaml image tag, bound to 127.0.0.1; l
 
 [[platform]]
 name = "Visual Studio Code"
-version = "1.150.0"
+version = "1.151.1"
 cpe = "cpe:2.3:a:microsoft:visual_studio_code"
-source = "host: code --version 2026-12-22; runs extension/ (engines.vscode ^1.60.0) on its bundled Node.js"
+source = "host: code --version 2026-12-24; runs extension/ (engines.vscode ^1.60.0) on its bundled Node.js"
 host = true
 
 [[platform]]
 name = "Node.js"
 version = "26.15.1"
 cpe = "cpe:2.3:a:nodejs:node.js"
-source = "host: node --version 2026-12-22; npm install and dev tooling for extension/ only, nothing pins it"
+source = "host: node --version 2026-12-24; npm install, lint and tests for extension/, nothing pins it on the host. CI's extension job takes the floating Node 24 (.github/workflows/ci.yml), not checked here"
 host = true

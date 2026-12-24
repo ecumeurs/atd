@@ -18,7 +18,7 @@ layer: IMPLEMENTATION
 To build a complete dependency graph from ATD docs and `@spec-link` tags in source code, and optionally report orphaned STABLE atoms that lack implementations.
 
 ## THE RULE / LOGIC
-Walks the docs directory parsing `.atom.md` frontmatter (id, status, parents, dependents). Simultaneously walks the source directory for `@spec-link` references, mapping them as implementations. Outputs a JSON dependency graph. With `--gaps`, filters for STABLE atoms where `source_implementations` is empty — indicating specifications that exist without corresponding code.
+Reads the project's atom files (id, status, parents, dependents), then the `@spec-link` tags of the project's source files, mapping them as implementations. Outputs a JSON dependency graph. With `--gaps`, filters for STABLE atoms where `source_implementations` is empty — indicating specifications that exist without corresponding code.
 
 ## TECHNICAL INTERFACE (The Bridge)
 - **Command:** `atd crawl [--src <path>] [--gaps]`

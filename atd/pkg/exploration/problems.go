@@ -1,11 +1,13 @@
 package exploration
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 
 	"atd-tools/pkg/atom"
 	"atd-tools/pkg/links"
+	"atd-tools/pkg/workspace"
 )
 
 // Codes of the link problems atd finds on its own.
@@ -37,13 +39,7 @@ func (p LinkProblem) String() string {
 func (e *Explorer) LinkProblems() []LinkProblem {
 	var out []LinkProblem
 	for _, t := range e.Unresolved {
-		detail := "no atom has this id"
-		if s := e.SuggestAtomID(t.ID); s != "" {
-			detail += fmt.Sprintf(" (did you mean [[%s]]?)", s)
-		} else if s := e.closestAtomID(t.ID); s != "" {
-			detail += fmt.Sprintf(" (did you mean [[%s]]?)", s)
-		}
-		out = append(out, LinkProblem{Code: ProblemUnknownAtom, Tag: t, Detail: detail})
+		out = append(out, LinkProblem{Code: ProblemUnknownAtom, Tag: t, Detail: e.whyUnknown(t.ID)})
 	}
 	placement := func(t links.Tag, atomID string, e2e bool) {
 		switch t.Scope {
@@ -76,13 +72,23 @@ func (e *Explorer) LinkProblems() []LinkProblem {
 	return out
 }
 
+// whyUnknown says why a tag names no atom, and what it may mean.
+func (e *Explorer) whyUnknown(ref string) string {
+	_, err := e.ResolveAtom(ref)
+	var unknown *workspace.Unknown
+	if !errors.As(err, &unknown) {
+		return "the atom's file can't be read"
+	}
+	why := "no atom has this id"
+	if unknown.Unlisted != "" {
+		why = fmt.Sprintf("the workspace lists no project '%s'", unknown.Unlisted)
+	}
+	return why + unknown.DidYouMean("[[", "]]")
+}
+
 // closestAtomID returns the known atom id nearest to id by edit distance,
 // or "" when nothing is close enough to be a likely typo.
-func (e *Explorer) closestAtomID(id string) string { return e.ClosestAtomID(id) }
-
-// ClosestAtomID returns the known atom id nearest to id by edit distance,
-// or "" when nothing is close enough to be a likely typo.
-func (e *Explorer) ClosestAtomID(id string) string {
+func (e *Explorer) closestAtomID(id string) string {
 	// bestD starts one past the furthest distance still taken for a typo.
 	best, bestD := "", len(id)/5+2
 	for known := range e.Graph.Atoms {

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"atd-tools/config"
+	"atd-tools/pkg/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -189,6 +190,17 @@ Examples:
 	},
 }
 
+// replacesConfig reports whether a command writes a new .atd whatever the one
+// in place holds.
+func replacesConfig(cmd *cobra.Command) bool {
+	if cmd != initCmd {
+		return false
+	}
+	force, _ := cmd.Flags().GetBool("force")
+	upgrade, _ := cmd.Flags().GetBool("upgrade")
+	return force && !upgrade
+}
+
 // runInit creates a .atd file in dir with the provided defaults, installs the
 // pre-commit hook, and ensures the tech-debt escape-hatch atom exists.
 // When upgrade is true, the .atd file is left untouched.
@@ -221,17 +233,21 @@ func runInit(dir, docsPath, model string, force, upgrade bool) (string, error) {
 
 	if upgrade {
 		// In upgrade mode, read existing .atd to discover the real docs path.
-		loadErr := config.LoadFromDir(absDir)
-		if loadErr == nil && config.ActiveConfig.DocsPath != "" {
-			docsPath = config.ActiveConfig.DocsPath
+		project, err := workspace.Open(absDir)
+		if err != nil {
+			return "", err
+		}
+		if project.Settings.DocsPath != "" {
+			docsPath = project.Settings.DocsPath
 		}
 
+		atdPath := filepath.Join(project.Root, config.FileName)
+		_, statErr := os.Stat(atdPath)
 		switch {
-		case loadErr != nil || config.LoadedFromFallback():
-			// No real .atd found anywhere above absDir — nothing to backfill.
+		case statErr != nil:
+			// The project has no .atd: nothing to backfill.
 			msgs = append(msgs, "Mode:    upgrade (no .atd found — config unchanged)")
 		default:
-			atdPath := filepath.Join(config.ProjectRoot(), ".atd")
 			changed, backfillErr := backfillGenerateTimeoutMs(atdPath)
 			switch {
 			case backfillErr != nil:

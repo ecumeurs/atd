@@ -29,12 +29,13 @@ import (
 	"time"
 
 	"atd-tools/config"
+	"atd-tools/pkg/workspace"
 )
 
 // SnapshotConfig saves config.ActiveConfig and registers a t.Cleanup that
 // restores it once the test (and any subtests) finish. Every test that calls
-// config.Load / config.LoadFromDir / config.LoadFromDirLegacy, or that
-// mutates config.ActiveConfig fields directly, must call this first —
+// workspace.Load or config.LoadFromDir, or that mutates config.ActiveConfig
+// fields directly, must call this first —
 // otherwise the mutated config leaks into later tests in the same binary
 // (see test_atd_07_26.md §3.6, T-1).
 //
@@ -278,7 +279,7 @@ func (s *SB) Run(fn func() (string, error)) Result {
 	configMu.Lock()
 	defer configMu.Unlock()
 
-	// config.LoadFromDir below replaces config.ActiveConfig wholesale from
+	// The load below replaces config.ActiveConfig wholesale from
 	// whatever the sandbox's own .atd declares -- sandbox fixtures normally
 	// have no "llm" section of their own, so a fresh load silently wipes out
 	// LLM provider config a test installed beforehand (e.g.
@@ -290,8 +291,8 @@ func (s *SB) Run(fn func() (string, error)) Result {
 	// declares its own "llm" section still wins.
 	prevLLM := config.ActiveConfig.LLM
 
-	if err := config.LoadFromDir(s.Root); err != nil {
-		return Result{Err: fmt.Errorf("testutil: config.LoadFromDir(%s): %w", s.Root, err)}
+	if _, err := workspace.Load(s.Root, ""); err != nil {
+		return Result{Err: fmt.Errorf("testutil: loading %s: %w", s.Root, err)}
 	}
 
 	if len(config.ActiveConfig.LLM.Providers) == 0 && len(prevLLM.Providers) > 0 {

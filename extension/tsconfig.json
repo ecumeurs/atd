@@ -2,10 +2,8 @@
   "compilerOptions": {
     "module": "commonjs",
     "target": "es6",
-    "outDir": "out",
+    "noEmit": true,
     "lib": ["es6"],
-    "sourceMap": true,
-    "rootDir": ".",
     "strict": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -14,6 +12,6 @@
     "allowJs": true,
     "checkJs": false
   },
-  "include": ["extension.js"],
+  "include": ["extension.js", "lib"],
   "exclude": ["node_modules"]
 }

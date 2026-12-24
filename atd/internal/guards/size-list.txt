@@ -9,12 +9,12 @@
 # `go test ./internal/guards/ -run TestSizeLimits -v` names each. When the item
 # is gone or within the limit, the test fails until its line is removed.
 
-file config/config.go 708
+
 file pkg/atom/update.go 659
 file pkg/links/lex.go 737
 
-func cmd/atd/cmd/lint.go runLint 329
+func cmd/atd/cmd/lint.go runLint 255
 func pkg/atom/update.go Update 364
-func pkg/exploration/trace.go (*Explorer).Trace 209
+
 
 nesting pkg/atom/parse.go Parse 6

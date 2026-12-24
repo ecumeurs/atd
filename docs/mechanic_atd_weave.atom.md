@@ -20,7 +20,9 @@ To propagate bidirectional parent↔dependent links across all ATD atoms, ensuri
 ## THE RULE / LOGIC
 Reads all `.atom.md` files, builds a map of parent→dependent relationships from the `parents:` frontmatter field, then rewrites each atom's `dependents:` field to include all atoms that declare it as a parent. Only modifies files where the dependents list actually changes.
 
-(Not built) In a workspace, weave writes only the current project's atoms. It reads the parents of the other listed projects to fill its own `dependents`, with entries such as `[[app:y]]`. A dependent from a project it cannot read, because that project is absent or unlisted, or because the weave runs in an unlisted project, is kept and named. It leaves a parent as written: a plain one that only another project has is an error for `atd lint` to report. With `--workspace` it does the same for each listed project in turn.
+In a workspace, weave writes only the current project's atoms. It keeps every dependent that belongs to another project, or may, and names it. It leaves a parent as written: a plain one that only another project has is an error for `atd lint` to report. `--workspace` only requires that there is a workspace.
+
+(Not built: weave reads the parents of the other listed projects to fill its own `dependents`, with entries such as `[[app:y]]`, keeping only those from a project it cannot read, and with `--workspace` does so for each listed project in turn.)
 
 Weave is also the repair pass for governance graph isolation — the rule that `CONTRACT`/`VISION` atoms are read for governance from the side and never sit in any atom's ancestry: a `parents:` entry naming a `CONTRACT`/`VISION` atom is dropped rather than propagated, a governance atom's own `parents:` are emptied, and the dropped edges are excluded from the parent→dependent map so neither end regains a `dependents:` entry. Removals are named in the command's output. An atom holding no forbidden link has its `parents:` block left untouched.
 

@@ -10,16 +10,28 @@ import (
 	"atd-tools/config"
 	"atd-tools/pkg/atom"
 	"atd-tools/pkg/testutil"
+	"atd-tools/pkg/workspace"
 )
+
+func sandboxAtoms(t *testing.T, sb *testutil.SB) []workspace.AtomFile {
+	t.Helper()
+	p, err := workspace.Open(sb.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	atoms, err := p.Atoms()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return atoms
+}
 
 func TestCrawlDocs_BuildsGraphFromFixture(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	if err := CrawlDocs(sb.DocsDir, graph); err != nil {
-		t.Fatalf("CrawlDocs: %v", err)
-	}
+	CrawlDocs(sandboxAtoms(t, sb), graph)
 
 	// fixture_project/docs holds exactly these atoms (test_atd_07_26.md §3.2).
 	want := []string{
@@ -42,9 +54,7 @@ func TestCrawlDocsWithTag_SetsProjectMetadata(t *testing.T) {
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	if err := CrawlDocsWithTag(sb.DocsDir, graph, "myproj"); err != nil {
-		t.Fatalf("CrawlDocsWithTag: %v", err)
-	}
+	CrawlDocsWithTag(sandboxAtoms(t, sb), graph, "myproj")
 
 	node := graph.Atoms["api_zzfix_beta"]
 	if node == nil {
@@ -64,12 +74,11 @@ func TestCrawlSrc_RecordsMultipleImplementationsAndTestLinks(t *testing.T) {
 	sb := testutil.Sandbox(t, "fixture_project")
 
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	if err := CrawlDocs(sb.DocsDir, graph); err != nil {
-		t.Fatalf("CrawlDocs: %v", err)
-	}
-	if err := CrawlSrc(sb.SrcDir, graph); err != nil {
-		t.Fatalf("CrawlSrc: %v", err)
-	}
+	CrawlDocs(sandboxAtoms(t, sb), graph)
+	cfg := config.Default()
+	e := explorerOf(graph.Atoms)
+	e.ProjectRoot, e.Config = sb.Root, &cfg
+	e.CrawlSrc([]string{"docs/api_zzfix_beta.atom.md", "src/beta.go", "src/beta_test.go", "src/untested.go", "src/no_such_file.go"})
 
 	beta := graph.Atoms["api_zzfix_beta"]
 	if beta == nil {
@@ -102,36 +111,16 @@ func TestCrawlSrc_RecordsMultipleImplementationsAndTestLinks(t *testing.T) {
 	}
 }
 
-func TestCrawlWorkspaceDocsWithConfig_NoWorkspaceErrors(t *testing.T) {
-	t.Parallel()
-	cfg := &config.Config{}
-	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-
-	if err := CrawlWorkspaceDocsWithConfig(graph, cfg); err == nil {
-		t.Fatal("expected an error when cfg.Workspace is nil")
-	}
-}
-
-// TestCrawlWorkspaceDocs_AggregatesAcrossProjects covers the
-// config.ActiveConfig-reading entry point (CrawlWorkspaceDocs), so it
-// mutates the global directly and cannot run t.Parallel() alongside
-// testutil.Sandbox-based tests whose Run() takes the same lock only around
-// its own critical section.
 func TestCrawlWorkspaceDocs_AggregatesAcrossProjects(t *testing.T) {
-	testutil.SnapshotConfigLocked(t)
-	ws := testutil.Sandbox(t, "fixture_workspace")
-
-	config.ActiveConfig.Workspace = &config.WorkspaceConfig{
-		WorkspaceName: "zzfix_workspace",
-		LoadedFrom:    ws.Root,
-		Projects: []config.ProjectConfig{
-			{Name: "zzfix_a", Path: "./zzfix_a"},
-			{Name: "zzfix_b", Path: "./zzfix_b"},
-		},
+	t.Parallel()
+	sb := testutil.Sandbox(t, "fixture_workspace")
+	ws, err := workspace.LoadWorkspace(sb.Root)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	graph := &DependencyGraph{Atoms: make(map[string]*atom.AtomData)}
-	if err := CrawlWorkspaceDocs(graph); err != nil {
+	if err := CrawlWorkspaceDocs(ws, graph); err != nil {
 		t.Fatalf("CrawlWorkspaceDocs: %v", err)
 	}
 

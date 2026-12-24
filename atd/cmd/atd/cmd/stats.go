@@ -9,8 +9,6 @@ import (
 	"atd-tools/pkg/workspace"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
-	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -55,25 +53,13 @@ DEPRECATED atoms are counted separately (deprecated_atoms) and left out of every
 }
 
 func runStats(srcPath, docsDir string, workspaceFlag bool) (string, error) {
-	// Resolve against the loaded config's project root, not the process cwd
-	// (test_atd_07_26.md §2.1/§3.6, §8.3 defect #7). NewExplorer already
-	// falls back to config.ProjectRoot() when srcPath is "" -- passing the
-	// literal "." here instead bypassed that and anchored every stats run to
-	// whatever directory the process happened to be started/invoked from
-	// (a workspace umbrella root, a `go test` binary's package dir, etc.), a
-	// read-only cousin of the I-1 cwd-anchoring hazard.
+	current, err := workspace.Current()
+	if err != nil {
+		return "", err
+	}
 	explorer := exploration.NewExplorer(srcPath, docsDir)
 
 	if workspaceFlag {
-		ws, err := workspace.LoadWorkspace(".")
-		if err != nil {
-			return "", fmt.Errorf("failed to load workspace: %v", err)
-		}
-		explorer.Workspace = ws
-		idx, _ := ws.BuildIndex()
-		explorer.Index = idx
-		explorer.Resolver = workspace.NewResolver(ws, idx, "")
-
 		if err := explorer.LoadWorkspace(false); err != nil {
 			return "", err
 		}
@@ -89,64 +75,13 @@ func runStats(srcPath, docsDir string, workspaceFlag bool) (string, error) {
 		ByType:   make(map[string]int),
 		ByStatus: make(map[string]int),
 		ByLayer:  make(map[string]int),
-		Project:  config.ActiveConfig.ActiveProject,
-	}
-
-	// In project (non-workspace) scope, the link crawl resolves every
-	// @spec-link it encounters via ResolveAtom, which inserts the resolved
-	// atom into explorer.Graph.Atoms even when it lives in another project
-	// (see exploration.go ResolveAtom). Those cross-project atoms are usually
-	// keyed with a "project:" prefix, unlike local atoms which have a bare
-	// key -- but a bare (unqualified) @spec-link that resolves workspace-wide
-	// can still land in the graph under a bare key if the resolver's
-	// "current project" detection is off. To catch that case too, we also
-	// check FilePath: atoms found by this project's own file crawl always
-	// live under explorer.ProjectRoot (see Explorer.Load, which joins
-	// ProjectRoot with each relative path it walks), while atoms pulled in
-	// via the workspace atom index (ResolveAtom) carry an AtomLocation.Path
-	// rooted at a *different* project's directory (see
-	// workspace.AtomIndex.BuildIndex) and so fall outside it. Containment
-	// (via filepath.Rel) is therefore the reliable cross-project signal,
-	// independent of how the id happened to get keyed.
-	//
-	// This used to be a plain filepath.IsAbs(node.FilePath) check, which
-	// only worked by accident: it relied on explorer.ProjectRoot itself
-	// being a relative "." (defect #7 -- see the NewExplorer call above),
-	// which made every local FilePath relative too and every workspace-index
-	// FilePath (always absolute) look distinctly "foreign". Now that
-	// ProjectRoot is resolved to config.ProjectRoot() (always absolute),
-	// every local FilePath is absolute as well, so IsAbs alone can no longer
-	// distinguish them -- containment relative to explorer.ProjectRoot can.
-	//
-	// If we don't exclude cross-project atoms here, every aggregate below
-	// (total, by-type, by-status, by-layer, stable/orphan/implemented
-	// counts) ends up describing a mixed population that is neither "this
-	// project's atoms" nor "the workspace's atoms". Workspace scope
-	// legitimately aggregates atoms from every project via
-	// LoadWorkspace/the index, so no filter is applied there.
-	isLocalAtom := func(id string, node *atom.AtomData) bool {
-		if workspaceFlag {
-			return true
-		}
-		if strings.Contains(id, ":") {
-			return false
-		}
-		if node.FilePath != "" {
-			rel, err := filepath.Rel(explorer.ProjectRoot, node.FilePath)
-			if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-				return false
-			}
-		}
-		return true
+		Project:  current.Name,
 	}
 
 	var stableCount int
 	var candidateCount int
 
-	for id, node := range graph.Atoms {
-		if !isLocalAtom(id, node) {
-			continue
-		}
+	for _, node := range graph.Atoms {
 		// @spec-link [[specification_atd_atom_retirement]]
 		if atom.IsDeprecated(node.Status) {
 			report.DeprecatedAtoms++
@@ -196,10 +131,7 @@ func runStats(srcPath, docsDir string, workspaceFlag bool) (string, error) {
 
 	if candidateCount > 0 {
 		implementedCandidate := 0
-		for id, node := range graph.Atoms {
-			if !isLocalAtom(id, node) {
-				continue
-			}
+		for _, node := range graph.Atoms {
 			if (node.Status == "STABLE" || node.Status == "REVIEW") && len(node.Implementations) > 0 {
 				implementedCandidate++
 			}

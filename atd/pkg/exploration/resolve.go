@@ -1,115 +1,86 @@
 package exploration
 
 import (
-	"atd-tools/pkg/atom"
-	"atd-tools/pkg/workspace"
 	"errors"
 	"fmt"
 	"strings"
+
+	"atd-tools/pkg/atom"
+	"atd-tools/pkg/workspace"
 )
 
-func (e *Explorer) CanonicalAtomID(refID string) (string, error) {
-	if e.Resolver != nil {
-		parsed, err := e.Resolver.Resolve(refID)
-		if err != nil {
-			return "", err
-		}
-		if parsed.Location != nil {
-			if parsed.Type == workspace.ReferenceCrossProject {
-				return fmt.Sprintf("%s:%s", parsed.Project, parsed.AtomID), nil
-			}
-			return parsed.AtomID, nil
-		}
-		return "", fmt.Errorf("atom '%s' not found", refID)
+// CanonicalAtomID maps an ID typed on the command line to the reference the
+// project's files write for that atom.
+func (e *Explorer) CanonicalAtomID(typed string) (string, error) {
+	a, err := e.refs.Typed(typed)
+	if err != nil {
+		return "", e.suggesting(err)
 	}
-
-	if _, ok := e.Graph.Atoms[refID]; ok {
-		return refID, nil
-	}
-
-	// Retry once with a leading known type/layer token stripped (e.g.
-	// "requirement_req_x" -> "req_x"), the same strip-and-retry
-	// workspace.Resolver already does for workspace-aware projects -- a
-	// standalone project (no e.Resolver) deserves the same forgiveness
-	// instead of failing a redundantly-prefixed id exactly like a genuinely
-	// nonexistent one.
-	if stripped, hasPrefix := workspace.StripKnownPrefix(refID); hasPrefix {
-		if _, ok := e.Graph.Atoms[stripped]; ok {
-			return stripped, nil
-		}
-	}
-
-	if suggestion := e.SuggestAtomID(refID); suggestion != "" {
-		return "", fmt.Errorf("atom '%s' not found (did you mean '%s'?)", refID, suggestion)
-	}
-	return "", fmt.Errorf("atom '%s' not found", refID)
+	return e.refs.Text(a), nil
 }
 
-func (e *Explorer) SuggestAtomID(bareID string) string {
-	if idx := strings.LastIndex(bareID, ":"); idx >= 0 {
-		bareID = bareID[idx+1:]
+// ResolveTagID maps the reference written in a tag to the one the graph and the
+// links know its atom by, "x" or "project:x".
+func (e *Explorer) ResolveTagID(ref string) (string, bool) {
+	a, err := e.refs.Written(ref, e.project)
+	if err != nil {
+		return "", false
 	}
-
-	if e.Index != nil {
-		if loc := e.Index.FindAtom(bareID); loc != nil {
-			if loc.Project != "" {
-				return fmt.Sprintf("%s:%s", loc.Project, bareID)
-			}
-			return bareID
-		}
-	}
-
-	for id := range e.Graph.Atoms {
-		if idx := strings.LastIndex(id, ":"); idx >= 0 && id[idx+1:] == bareID {
-			return id
-		}
-	}
-
-	return ""
+	return e.refs.Text(a), true
 }
 
-func (e *Explorer) ResolveAtom(refID string) (*atom.AtomData, error) {
-	if e.Resolver != nil {
-		parsed, err := e.Resolver.Resolve(refID)
-		if err == workspace.ErrUnknownProject || errors.Is(err, workspace.ErrAmbiguousAtom) {
-			return nil, err
-		}
-		if err == nil && parsed.Location != nil {
-			id := parsed.AtomID
-			if parsed.Type == workspace.ReferenceCrossProject {
-				id = fmt.Sprintf("%s:%s", parsed.Project, parsed.AtomID)
-			}
-			if node, ok := e.Graph.Atoms[id]; ok {
-				return node, nil
-			}
-
-			a, err := atom.Parse(parsed.Location.Path)
-			if err != nil {
-				return nil, err
-			}
-			node := a
-			if e.Graph != nil {
-				e.Graph.Atoms[id] = &node
-			}
-			return &node, nil
-		}
+// ResolveAtom returns the atom that a reference written in one of the project's
+// files means.
+func (e *Explorer) ResolveAtom(ref string) (*atom.AtomData, error) {
+	a, err := e.refs.Written(ref, e.project)
+	if err != nil {
+		return nil, e.suggesting(err)
 	}
+	return e.data(a)
+}
 
-	if node, ok := e.Graph.Atoms[refID]; ok {
+// Node returns the atom known by an ID as ResolveTagID or CanonicalAtomID gives
+// it.
+func (e *Explorer) Node(id string) (*atom.AtomData, bool) {
+	if node, own := e.Graph.Atoms[id]; own {
+		return node, true
+	}
+	if e.refs == nil {
+		return nil, false
+	}
+	node, err := e.ResolveAtom(id)
+	return node, err == nil
+}
+
+// data returns the content of an atom: the graph's for the project's own, and
+// for another's what its file says, read once and kept out of the graph.
+func (e *Explorer) data(a workspace.Atom) (*atom.AtomData, error) {
+	if node, own := e.Graph.Atoms[a.ID]; own && a.Project == e.project {
 		return node, nil
 	}
-
-	// Retry once with a leading known type/layer token stripped -- see the
-	// matching comment in CanonicalAtomID above; this is the same
-	// generalization applied to ResolveAtom's standalone path.
-	if stripped, hasPrefix := workspace.StripKnownPrefix(refID); hasPrefix {
-		if node, ok := e.Graph.Atoms[stripped]; ok {
-			return node, nil
-		}
+	if node, known := e.others[a]; known {
+		return node, nil
 	}
-
-	if suggestion := e.SuggestAtomID(refID); suggestion != "" {
-		return nil, fmt.Errorf("atom '%s' not found (did you mean '%s'?)", refID, suggestion)
+	node, err := readAtom(e.refs.File(a))
+	if err != nil {
+		return nil, fmt.Errorf("atom '%s' can't be read: %w", e.refs.Text(a), err)
 	}
-	return nil, fmt.Errorf("atom '%s' not found", refID)
+	if e.others == nil {
+		e.others = map[workspace.Atom]*atom.AtomData{}
+	}
+	e.others[a] = node
+	return node, nil
+}
+
+// suggesting completes the error of an unknown atom whose right spelling is not
+// known with the project's closest ID, a likely typo.
+func (e *Explorer) suggesting(err error) error {
+	var unknown *workspace.Unknown
+	if !errors.As(err, &unknown) || len(unknown.Instead) > 0 || strings.Contains(unknown.Ref, ":") {
+		return err
+	}
+	if closest := e.closestAtomID(unknown.Ref); closest != "" {
+		unknown.Instead = []string{closest}
+	}
+	return err
 }

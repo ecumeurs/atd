@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
-	"atd-tools/config"
+	"atd-tools/pkg/workspace"
 	"github.com/spf13/cobra"
 )
 
@@ -24,13 +24,14 @@ Configuration is loaded from the .atd file found at the project root.
 
 Revision: %s`, GetVersion()),
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-		if err := config.Load(); err != nil {
-			return err
+		if printsHelp(cmd) || replacesConfig(cmd) {
+			return nil
 		}
-		if Project != "" {
-			return config.SetProject(Project)
+		_, err := workspace.Load(".", Project)
+		if err != nil {
+			quiet(cmd)
 		}
-		return nil
+		return err
 	},
 }
 
@@ -85,6 +86,12 @@ func Execute() {
 // showHelp is what a command that only groups others runs. Running something
 // is what makes cobra apply Args, which refuses a word that is no subcommand.
 func showHelp(cmd *cobra.Command, _ []string) error { return cmd.Help() }
+
+// printsHelp reports whether a command only prints help: one that runs showHelp,
+// or cobra's own.
+func printsHelp(cmd *cobra.Command) bool {
+	return cmd == configCmd || cmd == workspaceCmd || (cmd.Name() == "help" && cmd.Parent() == cmd.Root())
+}
 
 // quiet makes a command report an error once, without cobra's own "Error:"
 // line and usage dump in front of it: the message is the whole answer.

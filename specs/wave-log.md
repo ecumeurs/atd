@@ -13,6 +13,10 @@ What the comparison with fe265ae may show at a wave gate.
 - `init --upgrade`: two lines of the starting atom it writes, the query and the cycle
   responsibility, in library-project and writer (chunk 11).
 - `config` and `workspace` with an unknown word: status 1 (chunk 11).
+- `trace`: `ancestry_complete` from false to true (chunk 15, D35).
+- This repository only: the files and atoms of its nested test projects are gone from
+  `stats`, `lint`, `links`, `links --problems`, `crawl --gaps`, `search --grep` and `query`
+  (chunk 14).
 
 ## Wave 1: guards
 
@@ -351,11 +355,160 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
 - **Waiting for the owner:**
   1. G2 then I1: dev_team's reference and skills, then the install. After it, delete the
      indexes in `~/.cache/atd/` and index again.
-  2. `atd_health_snapshot_schema` (STABLE): it says `ancestry_complete` is true when all
-     parents lead to a BUSINESS origin; the code asks that every ancestor be STABLE. Which
-     is right? Smaller, same atom: no `context` field, `code_links` and `test_links` are
-     lists of strings, and its source is `atd/pkg/exploration`.
+  2. Answered after the merge (2026-12-24): `ancestry_complete` is true when every ancestor
+     is STABLE, or failing that DRAFT; never with a retired one. Neither the atom nor the
+     code says so today. To build in wave 4. The atom's smaller mismatches: no `context`
+     field, `code_links` and `test_links` are lists of strings, its source is
+     `atd/pkg/exploration`.
   3. `~/work/atd`, on `feat/atd-place` and without `.tech`, is what the daily sweep reads.
 - **For the next driver:** wave 4 is chunks 14, 15, 9; G3 is open for 9. 14 and 15 change
   the same files and go to one owner session if its context allows. `agent-stats` finds a
   chunk only when its branch is named in the first 700 characters of its brief.
+- **GitHub's checks** on the merge (bb60a13) pass. Branch `v1-w4` is cut from it, in
+  `~/work/atd-wt/v1-w4`, for the ruling above: wave 4 itself hasn't started.
+- **G2 and I1** (2026-12-24, on the owner's yes): the reference and skills are updated, then
+  the binary of bb60a13 is installed by hand, by the script's steps, without the extension:
+  its files haven't changed, and the script would drop the installed copy's `node_modules`.
+  `links --staged` passes in three projects, and `lint` answers as the old binary does.
+  The old indexes are deleted (702 folders, 2.6 GB): each project runs `atd index` again.
+- **The owner's rulings after the merge** are D35 to D37, plan v17 (eeb7f65, adac31e).
+- **The owner's rule on atoms** (2026-12-24): atoms hold business facts and what follows
+  from them. Tooling (telemetry, logging, test tools, install scripts) gets none unless it
+  is asked for as a business requirement. It is in dev_team's `documentalist`.
+
+## Wave 4: projects and references
+
+Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 2026-12-24.
+
+- **G3 for chunk 9** (security-advisor, 385166e for `.tech`): cleared. Tried on a copy: the
+  20 findings go to 0, without `overrides`.
+  - Exact pins: `vis-network` 9.1.13, `eslint` 8.57.1, `@types/vscode` 1.60.0 (to match
+    `engines.vscode`), `@types/node` 20.19.43. Removed: `@types/mocha`, `mocha`,
+    `@typescript-eslint/eslint-plugin` and `parser`, `typescript`, `esbuild`.
+  - The lockfile is made again from nothing (`rm -rf node_modules package-lock.json && npm
+    install`): over the old one, 10 findings stay.
+  - Tests use `node:test`; `extension/test/suite.js` needs `mocha` and goes. The scripts
+    `compile`, `watch` and `package` go. CI: Node 24, `npm ci`, lint, tests.
+  - ESLint 8 is no longer maintained. It has no advisory and only serves development.
+  - Before I2: `npm ci --omit=dev` in `extension/`, or the installed graph has no library.
+- **Preflight** (documentalist): 9, 14 and 15 PROCEED. 14 and 15 need no capture: their
+  atoms hold the interface between them.
+  - Captured for 9: `mechanic_vscode_rename_atom`, `mechanic_vscode_switch_project`. The
+    commit hook refuses them until they have tests, so chunk 9's branch commits them with
+    its tests, and 9 goes first. The baseline gains no line.
+  - For the sync, if the code renames them: `rule_atd_governance_graph_isolation` names
+    `weaveSingleProject` and `weaveWorkspace`; `mechanic_search_semantic`, `SemanticSearch`.
+- **Plan v18** (spec-writer, fc09fc2): the Revisions the preflight found missing, in 9, 14,
+  15, 18 and 19. The marks on the explorer's graph are narrowed at this wave's sync, and
+  come off with chunk 16. `extension/tsconfig.json` stays, for the editor.
+- **O13, for the owner,** before wave 5's preflight: two older weaknesses in the extension's
+  hover and graph page. Proposed: fixed in chunk 19.
+- **Chunk 9** merged (b769933). The whole output is read, a rename waits for `update`, 19
+  tests pass, and `cve-watch` finds nothing in the extension.
+  1 agents, 31 tool calls, 1.9M tokens in / 40k out, max context 108k, $0.85 at API prices
+  - For the gate: the baseline loses its two extension lines, for the two captures.
+  - `specification_vscode_atd_linker`'s tag in `extension.js` stays file-wide: moving it
+    changes the baseline's count of such tags.
+  - For chunk 19: `lib/graph-page.js` holds the graph page (O13's proposal named a new
+    `lib/render.js`). atd still runs from the workspace's root, so a rename in a workspace
+    of several projects isn't shown to be right yet; only `atdOptions` has to change.
+  - If `weave` fails after a rename, the file is renamed: the extension says so and opens it.
+- **Plan v20** (spec-writer, b3cb00a): chunk 19 runs atd, renames included, from the open
+  file's directory; O13 uses `lib/graph-page.js`.
+- **Chunk 14** merged (c7eca38). 580 tests pass. The comparison with its base: no difference
+  on the seven other projects; 14 in this repository, all from the files below.
+  1 agents, 67 tool calls, 7.8M tokens in / 115k out, max context 359k, $6.21 at API prices
+  - **This repository drops 56 files,** those of a nested project (one with its own `.atd`),
+    which are now that project's only: `atd/testdata/fixture_project` (`docs/`: 9 atoms,
+    `src/`: 5 files), `atd/testdata/fixture_workspace/zzfix_a` and `zzfix_b` (one atom and
+    2 files each), `test-fixtures/workspace-workflow` (`backend`: 1 atom, `frontend`: 2),
+    `test-workspace` (`project-a`: 1 atom, 1 file; `project-b`: 1 atom, `docs/recap.md`,
+    1 file), `tests/trace` (27 atoms, `src/logic.go`, `tests/logic_test.go`). The cause is
+    "one file, one project", not the git rule. Its atoms go from 126 to 84.
+  - **It adds 10,** files whose name or directory starts with a dot, which the git rule
+    counts: `.atd`, `.github/workflows/ci.yml` and `live.yml`, `.gitignore`, `.tech`, the
+    `.atd.workspace` of `atd/testdata/fixture_workspace`, `test-fixtures/workspace-workflow`
+    and `test-workspace`, `extension/.eslintrc.json` and `.gitignore`.
+  - The seven others drop no committed file and add 6 to 42 of the same kind, without any
+    change in what the compared commands print.
+  - Its context passed 280k, so chunk 15 goes to a fresh owner.
+  - Two tags in `atd/scripts/setup_test_workspace.sh`, a sample written by the script, now
+    name no atom: chunk 15's owner fixes them first, in a commit of their own.
+  - **The baseline has to be regenerated before the sync's first commit:** until then
+    `dogfood-quick` fails, and the hook with it on a commit that stages an atom.
+  - For the sync: `CLAUDE.md`, line 72, gives the coverage floors without `workspace` 80.
+  - For the owner: a key of the wrong type in `.atd` is passed over in silence, as before;
+    one project has one, and refusing it stopped every command there.
+- **Two gaps after chunk 14** (spec-writer, ad816c6): a broken `.atd.workspace` stops the
+  commands (D38, now in the spec). O14: warn about a key of the wrong type, proposed for
+  chunk 17.
+  - **O15, a regression of chunk 14:** a broken `.atd` in one listed project stops the
+    commands of the others, commit hook included; the atd of wave 3 doesn't. Proposed: the
+    others treat it as a project that isn't on the machine, in chunk 16. To settle before
+    wave 5's preflight, and in any case before I2. Chunk 15 leaves it as it is.
+- **Chunk 15** merged (2695497). No design condition stopped it. infinite_flow and its
+  library registered together, in both orders, on clones: each gives the figures it gives
+  alone (560 atoms, 541 with code, 550 with tests; 305, 214, 201), where the atd of its base
+  gives the second one 0 or 242. `weave` changes no file.
+  1 agents, 80 tool calls, 10.4M tokens in / 121k out, max context 365k, $6.89 at API prices
+  - The comparison with its base: only `ancestry_complete`, from false to true. Over every
+    atom of the eight projects, one goes from true to false: `mechanic_repl_toolkit_library`
+    in writer, whose parent `repl_persona_library` doesn't exist.
+  - Registered together, the library's `eslint.config.js:9` gets a suggestion from the
+    other project. The unknown tag itself is reported either way.
+  - Built early: chunk 17's two `lint` errors.
+  - Found, not fixed: in an unlisted project under a workspace, `map` searches the listed
+    projects' indexes only; `check --since` takes an edited `.atom.md` outside the docs path
+    for one of its atoms; `CrawlWorkspaceDocs` serves only tests; a listed project named
+    `shared` or `parent`, away from the root, can't be referenced.
+  - Until chunk 16, `weave` adds no new dependent to another project's atom.
+  - O15's fix stays within `registry.go` and `project.go`.
+- **Baseline** regenerated: six lines gone, and the count of file-wide tags from 27 to 10.
+- **Gate** at 6c52fbf (2026-12-24, 12 cores, one after another), all pass: `verify-race`
+  72 s, `coverage-floors` (exploration 83.3, coverage 85.1, atom 88.5, workspace 90.6),
+  `dogfood`, `dogfood-quick`, `tests/install_test.sh`, the comparison script's own tests, the
+  extension's lint and tests. The comparison with fe265ae, 42 s: 88 differences in 264
+  commands, 70 of `ancestry_complete`, 4 accepted before, 14 in this repository from its
+  nested projects.
+- **Dependencies** (security-advisor, 06881d6): CLEAR, 0 findings, from 20. No Go dependency
+  changed. ESLint 8 is no longer maintained; the CI actions could move to newer releases.
+- **Structural review** (architect, at 6c52fbf): ON COURSE. `workspace` is the only owner of
+  projects, files, settings and references; no cycle, no import exception. Conditions 4a and
+  4b of the design are met. Its findings are for wave 5's plan:
+  - O15 is wider: a listed project whose files git can't list, a broken `.atd` at an unlisted
+    root, and `map` stop the others too. It proposes a chunk of its own, before 16, with O14.
+  - Two older faults for that chunk: `check` takes an `.atom.md` outside the docs path for an
+    atom, and deleting one can hide a lost link; `map` in an unlisted project never searches
+    its own index. A project may also be named `shared` or `parent`, which nothing can cite.
+  - 16 is near the size limit and gets a split rule and a fresh owner; its text has four
+    gaps, one of them an atom that can't be parsed, whose references `weave` drops in silence.
+  - 17 is smaller, its two errors being built; `lint` hides why an atom can't be parsed. 19
+    must compare `target_id`, not `id`.
+- **Documentation sync** (documentalist, f35fc3e): 30 atoms brought up to date, 2 link tags
+  added; `--force` once, on `contract_atd`, for its mark. The baseline doesn't change.
+  - **Found, a fault of chunk 14:** `check --since` misses a lost link when the deleted file
+    is under a dot-directory, `vendor`, `node_modules`, `dist` or `build`, which are now
+    scanned. To fix before I2.
+  - Older: a rename rewrites the tags of a nested project (18); `stats --workspace` counts a
+    shared ID once, and its orphans use the current project's settings (16).
+  - Two atoms differ from the code since before the wave: the extension's graph said to come
+    from `atd crawl`, and `crawl --src`, which does nothing.
+- **Plan v21 and the spec's sync** (spec-writer, 3d56378, b1ee0fe): chunk 21 proposed for
+  wave 5, always split (21a, faults; 21b, O15 and O14), before 16; every "(Not built)" mark
+  has a chunk that takes it off. O17 opened: the extension's "Full System Graph" shows one
+  atom's neighbourhood.
+- **Gate, run again** at b1ee0fe, after the sync: all pass, the same 88 differences by kind
+  and number. `doc-ids compare` finds no collision with `main`.
+- **Figures:** 12 agents, 455 tool calls, 46.0M tokens in / 535k out, max context 365k, $33.14 at API prices.
+  senior-executor 40 %, spec-writer 24 %, driver 20 %, documentalist 7 %, architect 5 %,
+  chunk-builder 3 %, security-advisor 2 %. Over 350k: 14 and 15, each a move of every
+  caller, 1.3 to 1.5 times what `chunk-cost` projected.
+- **Waiting for the owner:** the merge into `main`, then the push; chunk 21 (G5); O13, O14,
+  O15 and O17 (G6), before wave 5's preflight. Nothing is installed from this wave.
+- **For the next driver:** wave 5 is 21a, 21b, 16, 17, 19. Once the owner has answered,
+  spec-writer writes the answers in the spec and the plan first. 16 gets a fresh owner. Run
+  `agent-stats` from dev_team's directory, with `--release v1`. The extension's CI job runs
+  for the first time at the push. dev_team's `references/atd-atoms.md` still shows
+  `crawl --src`, which does nothing.
+- **The owner decided** (2026-12-24): the merge and the push; chunk 21; yes to O13, O14, O15
+  and O17, as recommended. spec-writer writes them on wave 5's branch.

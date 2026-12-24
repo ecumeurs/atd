@@ -43,7 +43,7 @@ var allowed = map[string][]string{
 	"pkg/store":  {"database/sql", "github.com/mattn/go-sqlite3"},
 	"pkg/cosine": nil,
 
-	"pkg/testutil":              {"config"},
+	"pkg/testutil":              {"config", "pkg/workspace"},
 	"pkg/testutil/fakeprovider": {"config", "pkg/ollama", "pkg/testutil"},
 	"pkg/dogfood":               nil,
 	"internal/guards":           nil,
@@ -204,7 +204,7 @@ func TestImportGuardPlanted(t *testing.T) {
 			dir := plant(t, map[string]string{
 				"go.mod":                  "module atd-tools\n",
 				c.importer + "/x.go":      "package p\n\nimport _ \"" + c.imported + "\"\n",
-				c.importer + "/x_test.go": "package p\n\nimport _ \"atd-tools/pkg/webui\"\n",
+				c.importer + "/x_test.go": "package p\n\nimport _ \"atd-tools/pkg/nowhere\"\n",
 				"list.txt":                c.list + "\n",
 			})
 			problems, err := checkImports(dir, dir+"/list.txt")

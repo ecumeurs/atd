@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"atd-tools/config"
+	"atd-tools/pkg/workspace"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -27,10 +27,10 @@ var workspaceInitCmd = &cobra.Command{
 			name = filepath.Base(cwd)
 		}
 
-		ws := config.WorkspaceConfig{
+		ws := workspace.WorkspaceConfig{
 			WorkspaceName: name,
 			WorkspaceRoot: ".",
-			Projects:      []config.ProjectConfig{},
+			Projects:      []workspace.Entry{},
 		}
 
 		data, err := json.MarshalIndent(ws, "", "  ")
@@ -38,7 +38,7 @@ var workspaceInitCmd = &cobra.Command{
 			return err
 		}
 
-		if err := os.WriteFile(".atd.workspace", data, 0644); err != nil {
+		if err := os.WriteFile(workspace.FileName, data, 0644); err != nil {
 			return err
 		}
 
@@ -58,9 +58,9 @@ var workspaceAddCmd = &cobra.Command{
 			return fmt.Errorf("name and path are required")
 		}
 
-		ws, err := config.LoadWorkspaceConfig(".")
+		ws, err := workspace.LoadWorkspace(".")
 		if err != nil {
-			return fmt.Errorf("no workspace found: %v", err)
+			return err
 		}
 
 		// Check if project already exists
@@ -70,17 +70,17 @@ var workspaceAddCmd = &cobra.Command{
 			}
 		}
 
-		ws.Projects = append(ws.Projects, config.ProjectConfig{
+		ws.Projects = append(ws.Projects, workspace.Entry{
 			Name: name,
 			Path: path,
 		})
 
-		data, err := json.MarshalIndent(ws, "", "  ")
+		data, err := json.MarshalIndent(ws.WorkspaceConfig, "", "  ")
 		if err != nil {
 			return err
 		}
 
-		workspacePath := filepath.Join(ws.LoadedFrom, ".atd.workspace")
+		workspacePath := filepath.Join(ws.LoadedFrom, workspace.FileName)
 		if err := os.WriteFile(workspacePath, data, 0644); err != nil {
 			return err
 		}
@@ -94,16 +94,20 @@ var workspaceListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List projects in the workspace",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		ws, err := config.LoadWorkspaceConfig(".")
+		ws, err := workspace.LoadWorkspace(".")
 		if err != nil {
-			return fmt.Errorf("no workspace found")
+			return err
+		}
+		current, err := workspace.Current()
+		if err != nil {
+			return err
 		}
 
 		fmt.Printf("Workspace: %s (%s)\n", ws.WorkspaceName, ws.LoadedFrom)
 		fmt.Println("Projects:")
 		for _, p := range ws.Projects {
 			active := ""
-			if config.ActiveConfig.ActiveProject == p.Name {
+			if current.Name == p.Name {
 				active = " (active)"
 			}
 			fmt.Printf("  - %s: %s%s\n", p.Name, p.Path, active)

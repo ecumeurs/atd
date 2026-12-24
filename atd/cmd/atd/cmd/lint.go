@@ -1,9 +1,12 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -90,20 +93,163 @@ func selfSufficiencyAllowed(a atom.AtomData) map[string]bool {
 	return allowed
 }
 
-func runLint(dir string) (string, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.atom.md"))
+// lintedAtoms reads every atom under dir: the project's own under its docs path,
+// or those of the directory named on the command line.
+func lintedAtoms(dir string) ([]atom.AtomData, error) {
+	abs, err := filepath.Abs(dir)
 	if err != nil {
-		return "", fmt.Errorf("failed to scan for atoms: %w", err)
+		return nil, err
 	}
-
+	project, err := workspace.With(config.ProjectRoot(), abs, config.Snapshot())
+	if err != nil {
+		return nil, err
+	}
+	files, err := project.Atoms()
+	if err != nil {
+		return nil, err
+	}
 	var atoms []atom.AtomData
-
 	for _, f := range files {
-		a, err := atom.Parse(f)
+		a, err := atom.Parse(f.Path)
 		if err != nil {
-			return "", fmt.Errorf("failed to parse %s: %w", f, err)
+			return nil, fmt.Errorf("failed to parse %s: %w", f.Path, err)
 		}
 		atoms = append(atoms, a)
+	}
+	return atoms, nil
+}
+
+// atomLinks checks the references that the linted atoms hold in their fields.
+type atomLinks struct {
+	explorer *exploration.Explorer
+	linted   map[string]atom.AtomData
+	files    map[string][]string // the linted files of each ID
+	// unchecked counts, by reason, the references that were not looked for.
+	unchecked map[string]int
+}
+
+func newAtomLinks(explorer *exploration.Explorer, atoms []atom.AtomData) *atomLinks {
+	l := &atomLinks{explorer, map[string]atom.AtomData{}, map[string][]string{}, map[string]int{}}
+	for _, a := range atoms {
+		l.linted[fileID(a)] = a
+		l.files[fileID(a)] = append(l.files[fileID(a)], a.FilePath)
+	}
+	return l
+}
+
+func fileID(a atom.AtomData) string {
+	return strings.TrimSuffix(filepath.Base(a.FilePath), workspace.AtomSuffix)
+}
+
+// identity checks that an atom's id is the name of its file, and of no other.
+func (l *atomLinks) identity(a atom.AtomData) []string {
+	var errs []string
+	id := fileID(a)
+	if a.ID != "" && a.ID != id {
+		errs = append(errs, fmt.Sprintf("The id differs from the file's name: rename %s, or write id: %s", filepath.Base(a.FilePath), id))
+	}
+	if files := l.files[id]; len(files) > 1 {
+		errs = append(errs, fmt.Sprintf("Several files have the id %s: %s", id, strings.Join(files, ", ")))
+	}
+	return errs
+}
+
+// target finds a reference among the atoms linted, then where the project does.
+// It is nil, without an error, when the reference can't be checked.
+func (l *atomLinks) target(ref string) (*atom.AtomData, error) {
+	if a, ok := l.linted[ref]; ok {
+		return &a, nil
+	}
+	a, err := l.explorer.ResolveAtom(ref)
+	var unchecked *workspace.NotChecked
+	if errors.As(err, &unchecked) {
+		l.unchecked[unchecked.Why]++
+		return nil, nil
+	}
+	return a, err
+}
+
+// check returns what is wrong with an atom's parents or dependents.
+func (l *atomLinks) check(kind string, refs []string) []string {
+	var errs []string
+	for _, ref := range refs {
+		target, err := l.target(strings.TrimSpace(ref))
+		if err != nil {
+			errs = append(errs, unresolved(kind, ref, err))
+		}
+		if target != nil && atom.IsGovernanceType(target.Type) {
+			errs = append(errs, fmt.Sprintf("CONTRACT/VISION referenced as %s: [[%s]] -- governance atoms are read for governance, never linked as structural ancestry (ATD.md §1.4)", kind, ref))
+		}
+	}
+	return errs
+}
+
+func unresolved(kind, ref string, err error) string {
+	var unknown *workspace.Unknown
+	switch {
+	case !errors.As(err, &unknown):
+		return fmt.Sprintf("Unresolved %s link: [[%s]]: %v", kind, ref, err)
+	case unknown.Unlisted != "":
+		return fmt.Sprintf("Unresolved %s link (unknown project): [[%s]]%s", kind, ref, unknown.DidYouMean("[[", "]]"))
+	}
+	return fmt.Sprintf("Unresolved %s link: [[%s]]%s", kind, ref, unknown.DidYouMean("[[", "]]"))
+}
+
+// succession checks that an atom's replacement leads to a live atom.
+// @spec-link [[specification_atd_atom_retirement]]
+func (l *atomLinks) succession(a atom.AtomData) []string {
+	if a.SupersededBy == "" {
+		return nil
+	}
+	if a.SupersededBy == a.ID {
+		return []string{"superseded_by names the atom itself"}
+	}
+	end, err := atom.ResolveSuccessor(a.SupersededBy, l.supersession)
+	if err != nil {
+		return []string{err.Error() + l.meant(a.SupersededBy)}
+	}
+	if !strings.Contains(end, ":") {
+		return nil
+	}
+	// Another project's atom: it has to be there and live; its own chain is that
+	// project's lint.
+	target, err := l.target(end)
+	switch {
+	case err != nil:
+		return []string{unresolved("superseded_by", end, err)}
+	case target != nil && atom.IsDeprecated(target.Status):
+		return []string{fmt.Sprintf("superseded_by chain ends at DEPRECATED atom [[%s]] in another project", end)}
+	}
+	return nil
+}
+
+func (l *atomLinks) supersession(id string) (string, string, bool) {
+	a, ok := l.linted[id]
+	return a.Status, a.SupersededBy, ok
+}
+
+// meant asks about what may be meant by a reference that names no atom.
+func (l *atomLinks) meant(ref string) string {
+	var unknown *workspace.Unknown
+	if _, err := l.target(ref); errors.As(err, &unknown) {
+		return unknown.DidYouMean("[[", "]]")
+	}
+	return ""
+}
+
+// uncheckedLines words the counts of references that were not checked.
+func uncheckedLines(what string, counts map[string]int) []string {
+	var lines []string
+	for _, why := range slices.Sorted(maps.Keys(counts)) {
+		lines = append(lines, fmt.Sprintf("  - %d %s an atom of another project (project:id); not checked, %s", counts[why], what, why))
+	}
+	return lines
+}
+
+func runLint(dir string) (string, error) {
+	atoms, err := lintedAtoms(dir)
+	if err != nil {
+		return "", err
 	}
 
 	var errors []string
@@ -112,48 +258,22 @@ func runLint(dir string) (string, error) {
 		return "", fmt.Errorf("failed to load explorer: %w", err)
 	}
 
-	// Governance atoms (CONTRACT/VISION, ATD.md §1.4) are read for governance,
-	// never linked as structural ancestry — they sit outside the ancestry graph
-	// entirely: no atom may name one in its parents:/dependents:, and a
-	// governance atom declares neither of its own. Build the set of governance
-	// atom IDs before the main validation loop so every atom's link fields can
-	// be checked against it.
-	governanceAtomIDs := map[string]bool{}
-	for _, a := range atoms {
-		if atom.IsGovernanceType(a.Type) && a.ID != "" {
-			governanceAtomIDs[a.ID] = true
-		}
-	}
-
-	// Index local atoms by id so superseded_by chains and links to
-	// DEPRECATED atoms can be checked.
-	// @spec-link [[specification_atd_atom_retirement]]
-	localAtoms := map[string]atom.AtomData{}
-	for _, a := range atoms {
-		if a.ID != "" {
-			localAtoms[a.ID] = a
-		}
-	}
-	supersessionLookup := func(id string) (string, string, bool) {
-		if a, ok := localAtoms[id]; ok {
-			return a.Status, a.SupersededBy, true
-		}
-		return "", "", false
-	}
+	refs := newAtomLinks(explorer, atoms)
 	// deprecatedNote returns, for a reference to a DEPRECATED local atom, the
 	// warning suffix naming its replacement when known.
+	// @spec-link [[specification_atd_atom_retirement]]
 	deprecatedNote := func(ref string) (string, bool) {
 		if strings.Contains(ref, ":") {
 			return "", false
 		}
-		target, ok := localAtoms[strings.TrimSpace(ref)]
+		target, ok := refs.linted[strings.TrimSpace(ref)]
 		if !ok || !atom.IsDeprecated(target.Status) {
 			return "", false
 		}
 		if target.SupersededBy == "" {
 			return "no replacement named", true
 		}
-		if live, err := atom.ResolveSuccessor(target.SupersededBy, supersessionLookup); err == nil {
+		if live, err := atom.ResolveSuccessor(target.SupersededBy, refs.supersession); err == nil {
 			return "superseded by [[" + live + "]]", true
 		}
 		return "superseded by [[" + target.SupersededBy + "]]", true
@@ -167,6 +287,7 @@ func runLint(dir string) (string, error) {
 		if a.ID == "" {
 			atomErrors = append(atomErrors, "Missing mandatory field: id")
 		}
+		atomErrors = append(atomErrors, refs.identity(a)...)
 		if a.HumanName == "" {
 			atomErrors = append(atomErrors, "Missing mandatory field: human_name")
 		}
@@ -191,21 +312,7 @@ func runLint(dir string) (string, error) {
 		} else if !atom.IsKnownStatus(a.Status) {
 			atomErrors = append(atomErrors, fmt.Sprintf("Invalid status enum: %s (expected one of %s)", a.Status, strings.Join(atom.KnownStatuses, ", ")))
 		}
-		if a.SupersededBy != "" {
-			if a.SupersededBy == a.ID {
-				atomErrors = append(atomErrors, "superseded_by names the atom itself")
-			} else if end, err := atom.ResolveSuccessor(a.SupersededBy, supersessionLookup); err != nil {
-				atomErrors = append(atomErrors, err.Error())
-			} else if strings.Contains(end, ":") {
-				// Another project's atom: lint checks that it resolves and is
-				// live; its own chain is that project's lint.
-				if target, err := explorer.ResolveAtom(end); err != nil {
-					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved superseded_by link: [[%s]]", end))
-				} else if atom.IsDeprecated(target.Status) {
-					atomErrors = append(atomErrors, fmt.Sprintf("superseded_by chain ends at DEPRECATED atom [[%s]] in another project", end))
-				}
-			}
-		}
+		atomErrors = append(atomErrors, refs.succession(a)...)
 
 		// Links from a live atom to a DEPRECATED one are warnings: the
 		// DEPRECATED atom's file is deleted in a later commit.
@@ -255,32 +362,8 @@ func runLint(dir string) (string, error) {
 		}
 
 		// Links
-		for _, p := range a.Parents {
-			cleanP := strings.TrimSpace(p)
-			if _, err := explorer.ResolveAtom(cleanP); err != nil {
-				if err == workspace.ErrUnknownProject {
-					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved parent link (unknown project): [[%s]]", p))
-				} else {
-					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved parent link: [[%s]]", p))
-				}
-			}
-			if governanceAtomIDs[atom.BareAtomID(cleanP)] {
-				atomErrors = append(atomErrors, fmt.Sprintf("CONTRACT/VISION referenced as parent: [[%s]] -- governance atoms are read for governance, never linked as structural ancestry (ATD.md §1.4)", p))
-			}
-		}
-		for _, p := range a.Dependents {
-			cleanP := strings.TrimSpace(p)
-			if _, err := explorer.ResolveAtom(cleanP); err != nil {
-				if err == workspace.ErrUnknownProject {
-					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved dependent link (unknown project): [[%s]]", p))
-				} else {
-					atomErrors = append(atomErrors, fmt.Sprintf("Unresolved dependent link: [[%s]]", p))
-				}
-			}
-			if governanceAtomIDs[atom.BareAtomID(cleanP)] {
-				atomErrors = append(atomErrors, fmt.Sprintf("CONTRACT/VISION referenced as dependent: [[%s]] -- governance atoms are read for governance, never linked as structural ancestry (ATD.md §1.4)", p))
-			}
-		}
+		atomErrors = append(atomErrors, refs.check("parent", a.Parents)...)
+		atomErrors = append(atomErrors, refs.check("dependent", a.Dependents)...)
 
 		// Self-sufficiency: the only links an atom may carry are its
 		// structural edges (parents:, dependents:, @spec-link/@test-link).
@@ -405,9 +488,8 @@ func runLint(dir string) (string, error) {
 	if n := problemCount[exploration.ProblemUnsure]; n > 0 {
 		placement = append(placement, fmt.Sprintf("  - %d tags in files whose declarations could not be read", n))
 	}
-	if n := len(explorer.Unchecked); n > 0 {
-		placement = append(placement, fmt.Sprintf("  - %d tags name an atom of another project (project:id); not checked, no workspace is loaded", n))
-	}
+	placement = append(placement, uncheckedLines("tags name", uncheckedTags(explorer))...)
+	placement = append(placement, uncheckedLines("links between atoms name", refs.unchecked)...)
 	if len(placement) > 0 {
 		warnings = append(warnings, "[WARNINGS: link placement -- `atd links --problems` lists them]")
 		warnings = append(warnings, placement...)

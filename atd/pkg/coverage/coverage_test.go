@@ -542,14 +542,7 @@ func TestRun_DiffMode(t *testing.T) {
 // (cmd/atd/cmd/scenario_test.go, driven through the `check` command) at the
 // pkg/coverage unit level: calling Run directly with the
 // canonical id, the bare id, and a redundant TYPE_-prefixed id must all
-// produce byte-identical reports (Addendum B's workspace-resolver
-// strip-and-retry, generalized from pkg/workspace/resolver_test.go's own
-// unit tests through to the check engine). This uses a workspace fixture
-// (fixture_workspace/zzfix_a) to exercise the workspace.Resolver path
-// specifically; pkg/exploration/resolve_test.go's
-// TestResolveAtom_StandaloneBareIDAndKnownDefect covers the equivalent
-// standalone-project case now that CanonicalAtomID's own strip-and-retry
-// (test_atd_07_26.md §8.3 #1) applies there too.
+// produce byte-identical reports. The project here is one of a workspace.
 func TestRun_IDCanonicalization(t *testing.T) {
 	t.Parallel()
 	ws := testutil.Sandbox(t, "fixture_workspace")
@@ -595,10 +588,8 @@ func TestRun_IDCanonicalization(t *testing.T) {
 		t.Fatalf("expected req_zzfix_ws_alpha (a REQUIREMENT) to show 1 impl / 1 test / N/A, got: %+v", rows)
 	}
 
-	// The nonsense-id half of "resolve or shout" is pinned at the
-	// Run level too, in the workspace context this time (a
-	// Resolver is active, unlike TestRun_AtomMode_NonsenseID's
-	// standalone fixture).
+	// The nonsense-id half of "resolve or shout" is pinned at the Run level
+	// too, in a workspace this time.
 	const nonsense = "req_zzfix_ws_totally_bogus"
 	_, err = run(nonsense)
 	if err == nil {
