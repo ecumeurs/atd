@@ -311,3 +311,8 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   the 20 left are the extension's packages, for chunk 9. `.tech` is up to date.
   - The installed atd keeps the 53 until I1. The daily sweep reads `~/work/atd`, on another
     branch and without `.tech`, so it doesn't watch atd's platforms: to tell the owner.
+- **Chunk 20, correction** merged (ee2de0c): a passage refused for its length is cut in two,
+  down to 200 bytes, and stored in parts; the cut at 8,000 no longer splits a character. The
+  refusal is known by Ollama's words (`exceeds the context length`): if a version changes
+  them, the file is left and named.
+  - For the sync: `mechanic_index_chunking` says so too.
