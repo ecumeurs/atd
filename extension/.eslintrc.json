@@ -1,7 +1,7 @@
 {
   "env": {
     "node": true,
-    "es6": true
+    "es2020": true
   },
   "parserOptions": {
     "ecmaVersion": "latest",
@@ -9,6 +9,19 @@
   },
   "rules": {
     "no-unused-vars": "warn",
-    "no-console": "off"
-  }
+    "no-console": "off",
+    "max-lines-per-function": ["error", 200],
+    "max-depth": ["error", 5],
+    "max-lines": ["error", 600]
+  },
+  "overrides": [
+    {
+      "files": ["test/**"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "max-depth": "off",
+        "max-lines": "off"
+      }
+    }
+  ]
 }

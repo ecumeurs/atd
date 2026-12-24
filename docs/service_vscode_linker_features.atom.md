@@ -14,6 +14,7 @@ dependents:
   - [[mechanic_vscode_codelens_provider]]
   - [[mechanic_vscode_hover_provider]]
   - [[mechanic_vscode_link_provider]]
+  - [[mechanic_vscode_rename_atom]]
 ---
 
 # VS Code Linker Language Features
