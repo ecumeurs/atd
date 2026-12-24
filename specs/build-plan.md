@@ -468,7 +468,7 @@ Architecture doc: section 3 ("The VS Code extension")
 
 ### Chunk 10 — Drop the other model commands, and lift the rest above the engine
 
-Status: in progress (10a)
+Status: in progress (10a merged, 1712ef0; 10b)
 Wave: 3
 Owner: builder
 Depends on: 7

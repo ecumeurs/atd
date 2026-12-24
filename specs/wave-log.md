@@ -224,3 +224,7 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     `init`; `testdata/golden/prompts/chat_manifesto.txt`. Sent to spec-writer too.
   - For the sync: `service_atd_tiered_provider` still has the passthrough steps and the
     `audit_*` tasks. `requirement_atd_model_commands` gets no test link, as the rules say.
+- **Plan v10** (spec-writer, 3804a7a): 10a's leftovers. Chunk 11 gets a seventh fault,
+  the unknown word after `config` or `workspace`; `text_generation` goes in 10b and 11,
+  the unused golden file in 10b; the search embeds a query once, in a workspace too.
+  10b and 11 both change `config.go`: in that order, never side by side.
