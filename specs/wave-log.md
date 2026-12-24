@@ -213,7 +213,7 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
     the setting is ignored. `ATD.md`'s IDE agent fallback (two places) is for chunk 13.
 - **Chunk 10a** merged (1712ef0). The comparison shows no difference beyond the Semantic
   column; the four planted changes are reported. 91 files, 5,190 lines out, 524 in.
-  figures: see the wave's
+  1 agent, 46 tool calls, 5.4M tokens in, 53k out, largest context 235k, $1.64.
   - `imports-allowed.txt` lost 16 lines: only `exploration` to `cosine`, `ollama` and
     `store` are left, for 10b. The size list lost 3 lines.
   - **Fault found:** `atd config <unknown word>`, so `config bloating-factor` too, prints
