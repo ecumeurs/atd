@@ -267,34 +267,25 @@ func runMapDiscover(filePath, fileContent, docsDir string) (string, error) {
 	return renderLinkRecommendations(valid, dropped, rec.Rationale, truncated), nil
 }
 
-// resolveAtomPath resolves an atom ID to its file path, workspace-aware.
+// resolveAtomPath returns the file of an atom named on the command line.
 func resolveAtomPath(atomID string) (string, error) {
 	project, err := workspace.Current()
 	if err != nil {
 		return "", err
 	}
-	if ws := project.Workspace; ws != nil {
-		idx, err := ws.BuildIndex()
-		if err != nil {
-			return "", fmt.Errorf("failed to build workspace index: %w", err)
-		}
-		parsed, err := workspace.NewResolver(ws, idx, project.Name).Resolve(atomID)
-		if err == nil && parsed.Location != nil {
-			return parsed.Location.Path, nil
-		}
-		return "", fmt.Errorf("atom ID %s not found in workspace", atomID)
-	}
-
 	atoms, err := project.Atoms()
 	if err != nil {
 		return "", err
 	}
-	for _, a := range atoms {
-		if a.ID == atomID {
-			return a.Path, nil
-		}
+	refs, err := workspace.NewReferences(project, atoms)
+	if err != nil {
+		return "", err
 	}
-	return "", fmt.Errorf("atom %s not found (no workspace and not in local docs)", atomID)
+	a, err := refs.Typed(atomID)
+	if err != nil {
+		return "", err
+	}
+	return refs.File(a), nil
 }
 
 var mapCmd = &cobra.Command{

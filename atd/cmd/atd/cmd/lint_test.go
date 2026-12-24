@@ -339,6 +339,32 @@ func TestLintGovernanceAtomsWithEmptyLinksPass(t *testing.T) {
 	}
 }
 
+// @test-link [[service_atd_lint]]
+func TestLintIDIsTheNameOfOneFile(t *testing.T) {
+	dir := writeAtoms(t, map[string]string{
+		"rule_name.atom.md":  ordinaryAtomSource("rule_field", "[[rule_twice]]", "[]"),
+		"rule_twice.atom.md": ordinaryAtomSource("rule_twice", "[]", "[]"),
+		"rule_child.atom.md": ordinaryAtomSource("rule_child", "[[rule_name]]", "[[rule_field]]"),
+	})
+	writeTestFile(t, dir, "deep/rule_twice.atom.md", ordinaryAtomSource("rule_twice", "[]", "[]"))
+	out, err := lintDir(t, dir)
+	if err == nil {
+		t.Fatalf("lint passes:\n%s", out)
+	}
+	for _, want := range []string{
+		"The id differs from the file's name: rename rule_name.atom.md, or write id: rule_name",
+		"Several files have the id rule_twice: ",
+		"Unresolved dependent link: [[rule_field]]",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("lint doesn't say %q:\n%s", want, out)
+		}
+	}
+	if n := strings.Count(out, "Several files"); n != 2 || strings.Contains(out, "link: [[rule_name]]") {
+		t.Errorf("lint says:\n%s", out)
+	}
+}
+
 func TestLintUnknownProject(t *testing.T) {
 	wsData := `{"workspace_name": "test_ws", "projects": [{"name": "proj1", "path": "."}]}`
 	tmpData := `---

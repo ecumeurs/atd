@@ -15,25 +15,30 @@ type Explorer struct {
 	Graph       *DependencyGraph
 	SpecLinks   []SpecLink
 	TestLinks   []TestLink
-	Workspace   *workspace.Workspace
-	Resolver    *workspace.Resolver
-	Index       *workspace.AtomIndex
 	Config      *config.Config
 	// Unresolved holds the tags that name no known atom.
 	Unresolved []links.Tag
-	// Unchecked holds the tags that name an atom of another project
-	// ("project:id") when no workspace is loaded to look it up in.
-	Unchecked []links.Tag
+	// Unchecked holds the tags that name an atom of a project that can't be
+	// looked in.
+	Unchecked []UncheckedTag
 	// Scans holds the scan of every file that carries at least one tag,
 	// keyed by project-relative path.
 	Scans map[string]*links.FileScan
 
 	project *workspace.Project
-	// others holds the atoms of other projects looked up so far, by their
-	// canonical id. They are no part of the graph.
-	others map[string]*atom.AtomData
-	// err is why the project or its workspace could not be read.
+	// refs says what a reference means. It is there once the atoms are read.
+	refs *workspace.References
+	// others holds the atoms of other projects looked up so far. They are no
+	// part of the graph.
+	others map[workspace.Atom]*atom.AtomData
+	// err is why the project could not be read.
 	err error
+}
+
+// UncheckedTag is a tag whose atom was not looked for, and why.
+type UncheckedTag struct {
+	links.Tag
+	Why string
 }
 
 type DependencyGraph struct {

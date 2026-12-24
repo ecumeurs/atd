@@ -91,6 +91,14 @@ func TestLinksAdd(t *testing.T) {
 		t.Errorf("YAML tag misplaced:\n%s", got)
 	}
 
+	// An ID typed with its type too many is written as it is.
+	if out, err = run("rule_api_zzfix_beta", gamma+":Gamma", "spec"); err != nil || !strings.Contains(out, "Linked: @spec-link [[api_zzfix_beta]] on Gamma") {
+		t.Errorf("a redundant type: %q, %v", out, err)
+	}
+	if got := readFile(t, gamma); !strings.Contains(got, "// @spec-link [[api_zzfix_beta]]\nfunc Gamma()") || strings.Contains(got, "rule_api") {
+		t.Errorf("the ID typed was written:\n%s", got)
+	}
+
 	before := readFile(t, gamma)
 	for name, c := range map[string]struct{ id, target, kind, want string }{
 		"unknown atom":      {"rule_zzfix_untestd", gamma + ":Gamma", "spec", "does not exist; no tag written (did you mean 'rule_zzfix_untested'?)"},

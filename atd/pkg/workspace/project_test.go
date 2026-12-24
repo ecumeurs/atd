@@ -221,12 +221,12 @@ func TestTheFixtureWorkspace(t *testing.T) {
 	if err != nil || ws.Root() != sb.Root || len(ws.Projects) != 2 {
 		t.Fatalf("%+v, %v", ws, err)
 	}
-	idx, err := ws.BuildIndex()
+	refs, err := workspace.NewReferences(open(t, sb.Sub("zzfix_a").Root), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	loc := idx.FindAtomInProject("zzfix_b", "api_zzfix_ws_beta")
-	if want := filepath.Join(sb.Root, "zzfix_b/docs/api_zzfix_ws_beta.atom.md"); loc == nil || loc.Path != want {
-		t.Errorf("%+v, want %s", loc, want)
+	a, err := refs.Typed("zzfix_b:api_zzfix_ws_beta")
+	if want := filepath.Join(sb.Root, "zzfix_b/docs/api_zzfix_ws_beta.atom.md"); err != nil || refs.File(a) != want {
+		t.Errorf("%s, %v, want %s", refs.File(a), err, want)
 	}
 }

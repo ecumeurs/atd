@@ -17,9 +17,9 @@ var weaveCmd = &cobra.Command{
 	Long: `Crawl all ATD atoms to discover parent relationships and
 automatically update the 'dependents' field in each atom file.
 
-When invoked from inside a workspace, weave operates across all projects
-and canonicalizes cross-project references using the [[project:atom_id]]
-form. The --workspace flag forces this mode.`,
+It writes the atoms of the current project only, and leaves a dependent that
+belongs to another project, [[project:atom_id]], as it is. The --workspace flag
+only requires that there is a workspace.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		docsDir, _ := cmd.Flags().GetString("docs")
 		wsFlag, _ := cmd.Flags().GetBool("workspace")
@@ -47,5 +47,5 @@ form. The --workspace flag forces this mode.`,
 func init() {
 	rootCmd.AddCommand(weaveCmd)
 	weaveCmd.Flags().String("docs", "", "Override docs directory")
-	weaveCmd.Flags().Bool("workspace", false, "Force workspace mode (fail if no workspace)")
+	weaveCmd.Flags().Bool("workspace", false, "Fail if there is no workspace")
 }

@@ -10,20 +10,46 @@ import (
 
 	"atd-tools/pkg/atom"
 	"atd-tools/pkg/testutil"
+	"atd-tools/pkg/workspace"
 )
 
 // newLinkTestExplorer builds a standalone (no workspace) Explorer whose
 // graph contains exactly one bare AtomData per given id, mirroring what
-// Load() would have populated after parsing docs/*.atom.md. Resolver stays
-// nil, which is the standalone-project code path extractLinks/ResolveAtom
-// take when no .atd.workspace is found above ProjectRoot (see
-// pkg/exploration/explorer.go's NewExplorerWithConfig).
+// Load() would have populated after parsing docs/*.atom.md.
 func newLinkTestExplorer(ids ...string) *Explorer {
 	atoms := make(map[string]*atom.AtomData, len(ids))
 	for _, id := range ids {
 		atoms[id] = &atom.AtomData{ID: id}
 	}
-	return &Explorer{Graph: &DependencyGraph{Atoms: atoms}}
+	return explorerOf(atoms)
+}
+
+// explorerOf builds an Explorer of a project alone that holds these atoms.
+func explorerOf(atoms map[string]*atom.AtomData) *Explorer {
+	project := &workspace.Project{}
+	var files []workspace.AtomFile
+	for id := range atoms {
+		files = append(files, workspace.AtomFile{ID: id})
+	}
+	refs, err := workspace.NewReferences(project, files)
+	if err != nil {
+		panic(err)
+	}
+	return &Explorer{project: project, refs: refs, Graph: &DependencyGraph{Atoms: atoms}}
+}
+
+// loadExplorer reads the project at root as a command does.
+func loadExplorer(t *testing.T, root string) *Explorer {
+	t.Helper()
+	p, err := workspace.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := newProjectExplorer(p)
+	if err := e.Load(false); err != nil {
+		t.Fatal(err)
+	}
+	return e
 }
 
 // loadExplorerFromSandbox loads config.ActiveConfig from sb's root (under

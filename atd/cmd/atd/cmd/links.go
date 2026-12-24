@@ -2,9 +2,12 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -13,6 +16,7 @@ import (
 	"atd-tools/pkg/coverage"
 	"atd-tools/pkg/exploration"
 	"atd-tools/pkg/links"
+	"atd-tools/pkg/workspace"
 
 	"github.com/spf13/cobra"
 )
@@ -218,8 +222,9 @@ func linksSummary(e *exploration.Explorer) string {
 			sb.WriteString(fmt.Sprintf("  %6d %s\n", scope[s.key], s.label))
 		}
 	}
-	if n := len(e.Unchecked); n > 0 {
-		sb.WriteString(fmt.Sprintf("  %6d naming an atom of another project (project:id): not checked, no workspace is loaded\n", n))
+	unchecked := uncheckedTags(e)
+	for _, why := range slices.Sorted(maps.Keys(unchecked)) {
+		sb.WriteString(fmt.Sprintf("  %6d naming an atom of another project (project:id): not checked, %s\n", unchecked[why], why))
 	}
 	problems := e.LinkProblems()
 	if len(problems) == 0 {
@@ -239,10 +244,19 @@ func linksSummary(e *exploration.Explorer) string {
 	return sb.String()
 }
 
+// uncheckedTags counts the tags that were not checked, by reason.
+func uncheckedTags(e *exploration.Explorer) map[string]int {
+	counts := map[string]int{}
+	for _, t := range e.Unchecked {
+		counts[t.Why]++
+	}
+	return counts
+}
+
 func printAtomLinks(e *exploration.Explorer, atomID string, asJSON bool) error {
 	id, err := e.CanonicalAtomID(atomID)
 	if err != nil {
-		return fmt.Errorf("atom '%s' not found", atomID)
+		return err
 	}
 	var tags []links.Tag
 	for _, sl := range e.SpecLinksForAtom(id) {
@@ -456,23 +470,23 @@ func splitTarget(arg string) (string, string) {
 //
 // @spec-link [[service_atd_links_add]]
 func runLinkAdd(atomID, fileArg, kind string) (string, error) {
-	atomID = strings.Trim(strings.TrimSpace(atomID), "[]")
 	file, target := splitTarget(fileArg)
 
 	explorer := exploration.NewExplorer(config.ProjectRoot(), config.DocsDir())
 	if err := explorer.Load(false); err != nil {
 		return "", fmt.Errorf("failed to load ATD graph: %v", err)
 	}
+	atomID, err := explorer.CanonicalAtomID(atomID)
+	var unknown *workspace.Unknown
+	if errors.As(err, &unknown) && unknown.Unlisted == "" {
+		return "", fmt.Errorf("atom '%s' does not exist; no tag written%s", unknown.Ref, unknown.DidYouMean("'", "'"))
+	}
+	if err != nil {
+		return "", fmt.Errorf("%w; no tag written", err)
+	}
 	node, err := explorer.ResolveAtom(atomID)
 	if err != nil {
-		msg := fmt.Sprintf("atom '%s' does not exist; no tag written", atomID)
-
-		if s := explorer.SuggestAtomID(atomID); s != "" {
-			msg += fmt.Sprintf(" (did you mean '%s'?)", s)
-		} else if s := explorer.ClosestAtomID(atomID); s != "" {
-			msg += fmt.Sprintf(" (did you mean '%s'?)", s)
-		}
-		return "", fmt.Errorf("%s", msg)
+		return "", fmt.Errorf("%w; no tag written", err)
 	}
 	rel, err := projectRel(explorer.ProjectRoot, file)
 	if err != nil {

@@ -1,14 +1,7 @@
 package exploration
 
-// weave.go unit back-fill. Weave is the one function in this package that
-// REWRITES atom files on disk (the same rewrite machinery family as incident
-// I-1's UpdateLinks walk, test_atd_07_26.md §2.1), so every test here runs
-// against a testutil.Sandbox copy or a t.TempDir() tree — never the
-// checked-in fixture. Deliberately NOT exercised: Weave()'s nil-Workspace
-// discovery branch (os.Getwd + workspace.LoadWorkspace(cwd)); on a machine
-// with an .atd.workspace anywhere above the test binary's cwd it would
-// route the weave at that real workspace's files. weaveSingleProject and
-// weaveWorkspace are driven directly instead.
+// Weave rewrites atom files, so every test here runs on a copy of a fixture or
+// in a temporary directory.
 
 import (
 	"fmt"
@@ -19,7 +12,6 @@ import (
 	"testing"
 
 	"atd-tools/pkg/testutil"
-	"atd-tools/pkg/workspace"
 )
 
 func TestRenderRefBlock(t *testing.T) {
@@ -133,31 +125,31 @@ func TestRewriteAtomLinks(t *testing.T) {
 	})
 }
 
-// TestWeaveSingleProject_IdempotentOnConsistentFixture pins that
+// TestWeave_IdempotentOnConsistentFixture pins that
 // fixture_project's checked-in frontmatter is already fully woven: a weave
 // pass over an untouched sandbox copy must rewrite zero files. This is the
 // property that makes the fixture safe to share across the suite — any
 // change to the fixture or to weave's rendering that breaks it shows up
 // here, not as mysterious churn in unrelated tests.
-func TestWeaveSingleProject_IdempotentOnConsistentFixture(t *testing.T) {
+func TestWeave_IdempotentOnConsistentFixture(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 	explorer := loadExplorerFromSandbox(t, sb)
 
-	res := sb.Run(explorer.weaveSingleProject)
+	res := sb.Run(explorer.Weave)
 	if res.Err != nil {
-		t.Fatalf("weaveSingleProject: %v", res.Err)
+		t.Fatalf("Weave: %v", res.Err)
 	}
 	if !strings.Contains(res.Output, "Updated 0 files") {
 		t.Errorf("expected a no-op weave over the already-consistent fixture, got: %q", res.Output)
 	}
 }
 
-// TestWeaveSingleProject_PropagatesNewParentIntoDependents adds a new atom
+// TestWeave_PropagatesNewParentIntoDependents adds a new atom
 // whose parents: names api_zzfix_beta, then weaves: api_zzfix_beta's file
 // must gain the new atom in its dependents block (alongside the existing
 // mech_zzfix_gamma), and exactly one file must be reported updated.
-func TestWeaveSingleProject_PropagatesNewParentIntoDependents(t *testing.T) {
+func TestWeave_PropagatesNewParentIntoDependents(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
@@ -167,9 +159,9 @@ func TestWeaveSingleProject_PropagatesNewParentIntoDependents(t *testing.T) {
 	}
 
 	explorer := loadExplorerFromSandbox(t, sb)
-	res := sb.Run(explorer.weaveSingleProject)
+	res := sb.Run(explorer.Weave)
 	if res.Err != nil {
-		t.Fatalf("weaveSingleProject: %v", res.Err)
+		t.Fatalf("Weave: %v", res.Err)
 	}
 	if !strings.Contains(res.Output, "Updated 1 files") {
 		t.Errorf("expected exactly api_zzfix_beta's file to be rewritten, got: %q", res.Output)
@@ -191,14 +183,14 @@ func TestWeaveSingleProject_PropagatesNewParentIntoDependents(t *testing.T) {
 	}
 }
 
-// TestWeaveSingleProject_StripsGovernanceLinks pins weave's repair half of the
+// TestWeave_StripsGovernanceLinks pins weave's repair half of the
 // governance graph-isolation rule (ATD.md §1.4, the rule `atd lint` reports on):
 // a CONTRACT/VISION named as someone's parent is dropped from that parents:
 // block, a governance atom's own parents: are emptied, and neither side is left
 // with a dependents: entry for the removed edge. Every removal is named in the
 // result text — weave rewrites files in place, so nothing is dropped silently.
 // @test-link [[rule_atd_governance_graph_isolation]]
-func TestWeaveSingleProject_StripsGovernanceLinks(t *testing.T) {
+func TestWeave_StripsGovernanceLinks(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
@@ -214,9 +206,9 @@ func TestWeaveSingleProject_StripsGovernanceLinks(t *testing.T) {
 	mk("rule_zzgov.atom.md", "---\nid: rule_zzgov\nhuman_name: \"zzgov Rule\"\ntype: RULE\nstatus: DRAFT\nlayer: BUSINESS\nparents:\n  - [[contract_zzgov]]\n  - [[api_zzfix_beta]]\ndependents: []\n---\n\n# zzgov Rule\n")
 
 	explorer := loadExplorerFromSandbox(t, sb)
-	res := sb.Run(explorer.weaveSingleProject)
+	res := sb.Run(explorer.Weave)
 	if res.Err != nil {
-		t.Fatalf("weaveSingleProject: %v", res.Err)
+		t.Fatalf("Weave: %v", res.Err)
 	}
 
 	read := func(name string) string {
@@ -266,12 +258,12 @@ func TestWeaveSingleProject_StripsGovernanceLinks(t *testing.T) {
 	}
 }
 
-// TestWeaveSingleProject_LeavesCleanParentsUntouched guards the conservative
+// TestWeave_LeavesCleanParentsUntouched guards the conservative
 // half of the strip: when no forbidden link exists, weave must not touch any
 // parents: block at all (it passes nil through to rewriteAtomLinks), so an
 // already-consistent corpus does not churn its parent ordering on every run.
 // @test-link [[rule_atd_governance_graph_isolation]]
-func TestWeaveSingleProject_LeavesCleanParentsUntouched(t *testing.T) {
+func TestWeave_LeavesCleanParentsUntouched(t *testing.T) {
 	t.Parallel()
 	sb := testutil.Sandbox(t, "fixture_project")
 
@@ -281,9 +273,9 @@ func TestWeaveSingleProject_LeavesCleanParentsUntouched(t *testing.T) {
 	}
 
 	explorer := loadExplorerFromSandbox(t, sb)
-	res := sb.Run(explorer.weaveSingleProject)
+	res := sb.Run(explorer.Weave)
 	if res.Err != nil {
-		t.Fatalf("weaveSingleProject: %v", res.Err)
+		t.Fatalf("Weave: %v", res.Err)
 	}
 	if !strings.Contains(res.Output, "Updated 0 files") {
 		t.Errorf("a governance-clean corpus must weave as a no-op, got: %q", res.Output)
@@ -293,217 +285,101 @@ func TestWeaveSingleProject_LeavesCleanParentsUntouched(t *testing.T) {
 	}
 }
 
-// TestWeaveWorkspace_StripsCrossProjectGovernanceParent pins the same rule on
-// the workspace path: a governance atom is graph-isolated across project
-// boundaries too, so a bare cross-project parent ref naming one is dropped
-// rather than canonicalized into [[project:id]] form.
+// weaveIn weaves the project at a directory below root and returns what weave
+// says.
+func weaveIn(t *testing.T, root, project string) string {
+	t.Helper()
+	out, err := loadExplorer(t, filepath.Join(root, project)).Weave()
+	if err != nil {
+		t.Fatalf("Weave: %v", err)
+	}
+	return out
+}
+
+func contents(t *testing.T, root string) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		rel, _ := filepath.Rel(root, path)
+		files[filepath.ToSlash(rel)] = string(b)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+// The type of the atom a parent means decides, in its own project: a governance
+// atom of another project is refused as one of this project is, and an atom that
+// only shares its ID with one is not.
+//
 // @test-link [[rule_atd_governance_graph_isolation]]
 func TestWeaveWorkspace_StripsCrossProjectGovernanceParent(t *testing.T) {
 	testutil.SnapshotConfigLocked(t)
 	root := t.TempDir()
+	atomFile := func(id, atomType, parents string) string {
+		return fmt.Sprintf("---\nid: %s\ntype: %s\nparents:%s\ndependents: []\n---\n", id, atomType, parents)
+	}
+	writeTestFile(t, root, ".atd.workspace", `{"projects": [
+		{"name": "zzgov_a", "path": "./zzgov_a"}, {"name": "zzgov_b", "path": "./zzgov_b"}]}`)
+	writeTestFile(t, root, "zzgov_a/docs/vision_zzgov.atom.md", atomFile("vision_zzgov", "VISION", " []"))
+	writeTestFile(t, root, "zzgov_a/docs/twin_zzgov.atom.md", atomFile("twin_zzgov", "RULE", " []"))
+	writeTestFile(t, root, "zzgov_b/docs/twin_zzgov.atom.md", atomFile("twin_zzgov", "CONTRACT", " []"))
+	writeTestFile(t, root, "zzgov_b/docs/child_zzgov.atom.md",
+		atomFile("child_zzgov", "RULE", "\n  - [[zzgov_a:vision_zzgov]]\n  - [[zzgov_a:twin_zzgov]]"))
 
-	mkAtom := func(rel, id, atomType, parentsBlock string) {
-		p := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
-			t.Fatal(err)
-		}
-		content := fmt.Sprintf("---\nid: %s\nhuman_name: %q\ntype: %s\n%sdependents: []\n---\n\n# %s\n", id, id, atomType, parentsBlock, id)
-		if err := os.WriteFile(p, []byte(content), 0644); err != nil {
-			t.Fatal(err)
-		}
+	out := weaveIn(t, root, "zzgov_b")
+	if !strings.Contains(out, "child_zzgov parents: [[zzgov_a:vision_zzgov]]") || strings.Contains(out, "twin_zzgov") {
+		t.Errorf("weave says:\n%s", out)
 	}
-	mkAtom("zzgov_a/docs/vision_zzgov.atom.md", "vision_zzgov", "VISION", "parents: []\n")
-	mkAtom("zzgov_a/docs/req_zzgov.atom.md", "req_zzgov", "REQUIREMENT", "parents: []\n")
-	mkAtom("zzgov_b/docs/child_zzgov.atom.md", "child_zzgov", "RULE", "parents:\n  - [[vision_zzgov]]\n  - [[req_zzgov]]\n")
-
-	wsJSON := `{
-		"workspace_name": "zzgov-ws",
-		"projects": [
-			{"name": "zzgov_a", "path": "./zzgov_a"},
-			{"name": "zzgov_b", "path": "./zzgov_b"}
-		]
-	}`
-	if err := os.WriteFile(filepath.Join(root, ".atd.workspace"), []byte(wsJSON), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	ws, err := workspace.LoadWorkspace(root)
-	if err != nil {
-		t.Fatalf("LoadWorkspace: %v", err)
-	}
-	idx, err := ws.BuildIndex()
-	if err != nil {
-		t.Fatalf("BuildIndex: %v", err)
-	}
-
-	e := &Explorer{ProjectRoot: root, Workspace: ws, Index: idx}
-	out, err := e.Weave()
-	if err != nil {
-		t.Fatalf("Weave: %v", err)
-	}
-	if !strings.Contains(out, "zzgov_b:child_zzgov parents: [[vision_zzgov]]") {
-		t.Errorf("expected the stripped cross-project governance parent to be reported, got:\n%s", out)
-	}
-
-	child, err := os.ReadFile(filepath.Join(root, "zzgov_b/docs/child_zzgov.atom.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(child), "vision_zzgov") {
-		t.Errorf("cross-project governance parent was canonicalized instead of stripped:\n%s", child)
-	}
-	if !strings.Contains(string(child), "  - [[zzgov_a:req_zzgov]]") {
-		t.Errorf("legitimate cross-project parent was lost or left uncanonicalized:\n%s", child)
-	}
-
-	vision, err := os.ReadFile(filepath.Join(root, "zzgov_a/docs/vision_zzgov.atom.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(vision), "dependents: []") {
-		t.Errorf("governance atom gained a dependents entry for the stripped edge:\n%s", vision)
+	child := contents(t, root)["zzgov_b/docs/child_zzgov.atom.md"]
+	if !strings.Contains(child, "parents:\n  - [[zzgov_a:twin_zzgov]]\ndependents: []") {
+		t.Errorf("child:\n%s", child)
 	}
 }
 
-// TestWeaveWorkspace_CanonicalizesCrossProjectRefs drives the
-// workspace-aware path with a pre-attached temp workspace (never cwd
-// discovery -- see the file doc comment): a child atom in project zzweave_b
-// declares a BARE parent ref to an atom living in project zzweave_a. The
-// weave must (a) rewrite the child's parent ref to the canonical
-// [[zzweave_a:...]] form and (b) give the parent's file a cross-project
-// dependents entry naming the child.
-func TestWeaveWorkspace_CanonicalizesCrossProjectRefs(t *testing.T) {
-	testutil.SnapshotConfigLocked(t)
-	root := t.TempDir()
-
-	mkAtom := func(rel, id, parentsBlock string) {
-		p := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
-			t.Fatal(err)
-		}
-		content := fmt.Sprintf("---\nid: %s\nhuman_name: %q\n%sdependents: []\n---\n\n# %s\n", id, id, parentsBlock, id)
-		if err := os.WriteFile(p, []byte(content), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	mkAtom("zzweave_a/docs/parent_zzweave.atom.md", "parent_zzweave", "parents: []\n")
-	mkAtom("zzweave_b/docs/child_zzweave.atom.md", "child_zzweave", "parents:\n  - [[parent_zzweave]]\n")
-
-	wsJSON := `{
-		"workspace_name": "zzweave-ws",
-		"projects": [
-			{"name": "zzweave_a", "path": "./zzweave_a"},
-			{"name": "zzweave_b", "path": "./zzweave_b"}
-		]
-	}`
-	if err := os.WriteFile(filepath.Join(root, ".atd.workspace"), []byte(wsJSON), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	ws, err := workspace.LoadWorkspace(root)
-	if err != nil {
-		t.Fatalf("LoadWorkspace: %v", err)
-	}
-	idx, err := ws.BuildIndex()
-	if err != nil {
-		t.Fatalf("BuildIndex: %v", err)
-	}
-
-	e := &Explorer{ProjectRoot: root, Workspace: ws, Index: idx}
-	out, err := e.Weave() // Workspace+Index pre-attached: routes straight to weaveWorkspace
-	if err != nil {
-		t.Fatalf("Weave: %v", err)
-	}
-	if !strings.Contains(out, "Workspace Link Weaving Complete") {
-		t.Errorf("expected the workspace-mode completion message, got: %q", out)
-	}
-
-	child, err := os.ReadFile(filepath.Join(root, "zzweave_b/docs/child_zzweave.atom.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(child), "  - [[zzweave_a:parent_zzweave]]") {
-		t.Errorf("child's bare cross-project parent ref was not canonicalized:\n%s", child)
-	}
-
-	parent, err := os.ReadFile(filepath.Join(root, "zzweave_a/docs/parent_zzweave.atom.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(parent), "  - [[zzweave_b:child_zzweave]]") {
-		t.Errorf("parent's dependents did not gain the cross-project child entry:\n%s", parent)
-	}
-}
-
-// TestWeaveWorkspace_PreservesUnresolvableDependentsInstance pins weave
-// against rebuilding every atom's dependents: block from scratch each run
-// using only edges it can freshly re-resolve: doing so would silently drop
-// anything it can't verify (e.g. because the declaring project isn't
-// registered in this run's workspace). Here parent_zzunresolved's dependents:
-// names a project ("zzghost") that isn't part of the workspace at all --
-// weave must leave that entry in place and name it in the result text,
-// not delete it.
+// A weave writes the atoms of its own project only. A plain parent that only
+// another project has stays as written, and so does every dependent of another
+// project, whether it can be read or not.
+//
 // @test-link [[mechanic_atd_weave]]
-func TestWeaveWorkspace_PreservesUnresolvableDependentsInstance(t *testing.T) {
+// @test-link [[specification_atd_atom_reference]]
+func TestWeaveWorkspace_LeavesTheOtherProjectsAndTheirDependents(t *testing.T) {
 	testutil.SnapshotConfigLocked(t)
 	root := t.TempDir()
+	atomFile := func(id, parents, dependents string) string {
+		return fmt.Sprintf("---\nid: %s\nparents:%s\ndependents:%s\n---\n", id, parents, dependents)
+	}
+	writeTestFile(t, root, ".atd.workspace", `{"projects": [
+		{"name": "zzweave_a", "path": "./zzweave_a"}, {"name": "zzweave_b", "path": "./zzweave_b"}, {"name": "away", "path": "./away"}]}`)
+	others := "\n  - [[away:phantom]]\n  - [[zzghost:phantom]]\n  - [[zzweave_b:child]]\n  - [[zzweave_b:gone]]"
+	writeTestFile(t, root, "zzweave_a/docs/both.atom.md", atomFile("both", " []", others+"\n  - [[zzweave_a:only_a]]\n  - [[old]]"))
+	writeTestFile(t, root, "zzweave_a/docs/only_a.atom.md", atomFile("only_a", "\n  - [[zzweave_a:both]]", " []"))
+	writeTestFile(t, root, "zzweave_b/docs/both.atom.md", atomFile("both", " []", " []"))
+	writeTestFile(t, root, "zzweave_b/docs/child.atom.md", atomFile("child", "\n  - [[both]]\n  - [[only_a]]\n  - [[zzweave_a:both]]", " []"))
+	want := contents(t, root)
 
-	mkAtom := func(rel, id, body string) {
-		p := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
-			t.Fatal(err)
+	out := weaveIn(t, root, "zzweave_a")
+	// Dependents are sorted by the text of the reference.
+	want["zzweave_a/docs/both.atom.md"] = atomFile("both", " []",
+		"\n  - [[away:phantom]]\n  - [[only_a]]\n  - [[zzghost:phantom]]\n  - [[zzweave_b:child]]\n  - [[zzweave_b:gone]]")
+	if got := contents(t, root); !reflect.DeepEqual(got, want) {
+		t.Errorf("after a weave in a:\n%v\nwant\n%v", got, want)
+	}
+	for _, kept := range []string{"away:phantom", "zzghost:phantom", "zzweave_b:child", "zzweave_b:gone"} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("weave doesn't name %s:\n%s", kept, out)
 		}
-		content := fmt.Sprintf("---\nid: %s\nhuman_name: %q\n%s---\n\n# %s\n", id, id, body, id)
-		if err := os.WriteFile(p, []byte(content), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// parent_zzunresolved has a live, resolvable child (child_zzunresolved)
-	// AND a pre-existing dependents: entry pointing at a project
-	// ("zzghost") that this workspace doesn't know about -- the shape of the
-	// original bug report.
-	mkAtom("zzunresolved_a/docs/parent_zzunresolved.atom.md", "parent_zzunresolved",
-		"parents: []\ndependents:\n  - [[zzunresolved_b:child_zzunresolved]]\n  - [[zzghost:phantom_dependent]]\n")
-	mkAtom("zzunresolved_b/docs/child_zzunresolved.atom.md", "child_zzunresolved",
-		"parents:\n  - [[zzunresolved_a:parent_zzunresolved]]\ndependents: []\n")
-
-	wsJSON := `{
-		"workspace_name": "zzunresolved-ws",
-		"projects": [
-			{"name": "zzunresolved_a", "path": "./zzunresolved_a"},
-			{"name": "zzunresolved_b", "path": "./zzunresolved_b"}
-		]
-	}`
-	if err := os.WriteFile(filepath.Join(root, ".atd.workspace"), []byte(wsJSON), 0644); err != nil {
-		t.Fatal(err)
 	}
 
-	ws, err := workspace.LoadWorkspace(root)
-	if err != nil {
-		t.Fatalf("LoadWorkspace: %v", err)
-	}
-	idx, err := ws.BuildIndex()
-	if err != nil {
-		t.Fatalf("BuildIndex: %v", err)
-	}
-
-	e := &Explorer{ProjectRoot: root, Workspace: ws, Index: idx}
-	out, err := e.Weave()
-	if err != nil {
-		t.Fatalf("Weave: %v", err)
-	}
-
-	parent, err := os.ReadFile(filepath.Join(root, "zzunresolved_a/docs/parent_zzunresolved.atom.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(parent), "  - [[zzunresolved_b:child_zzunresolved]]") {
-		t.Errorf("legitimate, resolvable dependent was lost:\n%s", parent)
-	}
-	if !strings.Contains(string(parent), "  - [[zzghost:phantom_dependent]]") {
-		t.Errorf("unresolvable dependents entry was silently pruned instead of preserved:\n%s", parent)
-	}
-	if !strings.Contains(out, "zzghost:phantom_dependent") {
-		t.Errorf("weave output did not name the preserved-but-unverified entry, got:\n%s", out)
+	weaveIn(t, root, "zzweave_b")
+	want["zzweave_b/docs/both.atom.md"] = atomFile("both", " []", "\n  - [[child]]")
+	if got := contents(t, root); !reflect.DeepEqual(got, want) {
+		t.Errorf("after a weave in b:\n%v\nwant\n%v", got, want)
 	}
 }

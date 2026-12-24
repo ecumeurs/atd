@@ -7,8 +7,11 @@ package exploration
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -54,7 +57,7 @@ func TestTrace_FixtureProjectChain(t *testing.T) {
 		t.Error("expected HasBusinessOrigin = true for a BUSINESS-layer atom")
 	}
 	if !snap.HealthSummary.AncestryComplete {
-		t.Error("expected AncestryComplete = true (no ancestors to fail the STABLE check)")
+		t.Error("expected AncestryComplete = true for an atom without parents")
 	}
 
 	wantCodeLinks := []string{"src/beta.go", "src/gamma.go", "src/untested.go"}
@@ -92,21 +95,18 @@ func TestTrace_FixtureProjectChain(t *testing.T) {
 // implemented and tested.
 func TestTrace_ImplementationRateFullyCoveredChain(t *testing.T) {
 	t.Parallel()
-	graph := &DependencyGraph{Atoms: map[string]*atom.AtomData{
+	e := explorerOf(map[string]*atom.AtomData{
 		"zz_rate_root":       {ID: "zz_rate_root", Status: "STABLE", Layer: "BUSINESS", Type: "REQUIREMENT", Dependents: []string{"zz_rate_child"}},
 		"zz_rate_child":      {ID: "zz_rate_child", Status: "STABLE", Layer: "IMPLEMENTATION", Type: "MECHANIC", Dependents: []string{"zz_rate_grandchild"}},
 		"zz_rate_grandchild": {ID: "zz_rate_grandchild", Status: "STABLE", Layer: "IMPLEMENTATION", Type: "MECHANIC"},
-	}}
-	e := &Explorer{
-		Graph: graph,
-		SpecLinks: []SpecLink{
-			{AtomID: "zz_rate_child", FilePath: "child.go", Line: 1},
-			{AtomID: "zz_rate_grandchild", FilePath: "grandchild.go", Line: 1},
-		},
-		TestLinks: []TestLink{
-			{AtomID: "zz_rate_child", TestFile: "child_test.go", Line: 1},
-			{AtomID: "zz_rate_grandchild", TestFile: "grandchild_test.go", Line: 1},
-		},
+	})
+	e.SpecLinks = []SpecLink{
+		{AtomID: "zz_rate_child", FilePath: "child.go", Line: 1},
+		{AtomID: "zz_rate_grandchild", FilePath: "grandchild.go", Line: 1},
+	}
+	e.TestLinks = []TestLink{
+		{AtomID: "zz_rate_child", TestFile: "child_test.go", Line: 1},
+		{AtomID: "zz_rate_grandchild", TestFile: "grandchild_test.go", Line: 1},
 	}
 
 	snap, err := e.Trace("zz_rate_root")
@@ -149,12 +149,11 @@ func TestTrace_CyclicParentsAndDependentsNoInfiniteLoop(t *testing.T) {
 			Parents: []string{parent}, Dependents: []string{dependent},
 		}
 	}
-	graph := &DependencyGraph{Atoms: map[string]*atom.AtomData{
+	e := explorerOf(map[string]*atom.AtomData{
 		"zz_cyc_a": mk("zz_cyc_a", "zz_cyc_c", "zz_cyc_b"),
 		"zz_cyc_b": mk("zz_cyc_b", "zz_cyc_a", "zz_cyc_c"),
 		"zz_cyc_c": mk("zz_cyc_c", "zz_cyc_b", "zz_cyc_a"),
-	}}
-	e := &Explorer{Graph: graph}
+	})
 
 	type result struct {
 		snap *TraceSnapshot
@@ -204,7 +203,8 @@ func TestTrace_LongParentChainRespectsConfiguredMaxDepth(t *testing.T) {
 		}
 		atoms[id] = &atom.AtomData{ID: id, Status: "STABLE", Layer: "ARCHITECTURE", Type: "API", Parents: parents}
 	}
-	e := &Explorer{Graph: &DependencyGraph{Atoms: atoms}, Config: &config.Config{MaxDepth: 10}}
+	e := explorerOf(atoms)
+	e.Config = &config.Config{MaxDepth: 10}
 
 	snap, err := e.Trace("zz_chain_00")
 	if err != nil {
@@ -216,22 +216,119 @@ func TestTrace_LongParentChainRespectsConfiguredMaxDepth(t *testing.T) {
 	}
 }
 
-// TestWalkUp_StopsAtUnresolvableAncestor pins that WalkUp/WalkDown fail
-// silently (no panic, no error return -- there's nowhere for one to go)
-// when a parent/dependent id doesn't exist in the graph at all: the walk
-// just stops there instead of recursing into a zero-value node.
+// TestWalkUp_StopsAtUnresolvableAncestor pins that a parent that names no atom
+// is not visited, and that the walk says it met one.
 func TestWalkUp_StopsAtUnresolvableAncestor(t *testing.T) {
 	t.Parallel()
-	e := &Explorer{Graph: &DependencyGraph{Atoms: map[string]*atom.AtomData{
+	e := explorerOf(map[string]*atom.AtomData{
 		"zz_dangling": {ID: "zz_dangling", Parents: []string{"zz_ghost_parent_does_not_exist"}},
-	}}}
-
-	var visited []string
-	e.WalkUp("zz_dangling", make(map[string]bool), func(id string) {
-		visited = append(visited, id)
 	})
+	start, err := e.refs.Typed("zz_dangling")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ancestors, whole, err := e.WalkUp(start); len(ancestors) != 0 || whole || err != nil {
+		t.Errorf("WalkUp = %v, %v, %v, want no ancestor and an ancestry that is not whole", ancestors, whole, err)
+	}
+}
 
-	if want := []string{"zz_dangling"}; !reflect.DeepEqual(visited, want) {
-		t.Errorf("visited = %v, want %v (the dangling parent reference must not be visited or crash the walk)", visited, want)
+// ancestry_complete asks of every ancestor that it exist and be live, and
+// nothing of the atom itself.
+//
+// @test-link [[atd_health_snapshot_schema]]
+func TestTrace_AncestryComplete(t *testing.T) {
+	t.Parallel()
+	atomFile := func(id, status string, parents ...string) string {
+		var refs strings.Builder
+		for _, p := range parents {
+			fmt.Fprintf(&refs, "\n  - [[%s]]", p)
+		}
+		return fmt.Sprintf("---\nid: %s\nstatus: %s\nlayer: ARCHITECTURE\nparents:%s\n---\n", id, status, refs.String())
+	}
+	root := t.TempDir()
+	writeTestFile(t, root, ".atd.workspace", `{"projects": [
+		{"name": "app", "path": "app"}, {"name": "lib", "path": "lib"}, {"name": "away", "path": "away"}]}`)
+	writeTestFile(t, root, "app/.atd", `{}`)
+	writeTestFile(t, root, "lib/.atd", `{}`)
+	for id, content := range map[string]string{
+		"draft":        atomFile("draft", "DRAFT"),
+		"review":       atomFile("review", "REVIEW", "draft"),
+		"stable":       atomFile("stable", "STABLE", "review"),
+		"retired":      atomFile("retired", "DEPRECATED"),
+		"over_retired": atomFile("over_retired", "STABLE", "retired"),
+		"odd":          atomFile("odd", "FINISHED"),
+		"none":         atomFile("none", ""),
+		"orphaned":     atomFile("orphaned", "STABLE", "zz_missing"),
+
+		"on_stable":       atomFile("on_stable", "DRAFT", "stable"),
+		"on_retired":      atomFile("on_retired", "STABLE", "retired"),
+		"on_over_retired": atomFile("on_over_retired", "STABLE", "over_retired"),
+		"on_odd":          atomFile("on_odd", "STABLE", "odd"),
+		"on_none":         atomFile("on_none", "STABLE", "none"),
+		"on_orphaned":     atomFile("on_orphaned", "STABLE", "orphaned"),
+		"on_away":         atomFile("on_away", "STABLE", "away:x"),
+		"over_away":       atomFile("over_away", "STABLE", "on_away"),
+		"on_unlisted":     atomFile("on_unlisted", "STABLE", "zz:x"),
+		"on_libs_missing": atomFile("on_libs_missing", "STABLE", "lib:holed"),
+	} {
+		writeTestFile(t, root, "app/docs/"+id+".atom.md", content)
+	}
+	writeTestFile(t, root, "lib/docs/holed.atom.md", atomFile("holed", "STABLE", "stable"))
+
+	e := loadExplorer(t, filepath.Join(root, "app"))
+	for id, want := range map[string]bool{
+		"draft": true, "retired": true, "odd": true, "on_stable": true, "on_away": true, "over_away": true,
+		"on_retired": false, "on_over_retired": false, "on_odd": false, "on_none": false,
+		"orphaned": false, "on_orphaned": false, "on_unlisted": false, "on_libs_missing": false,
+	} {
+		snap, err := e.Trace(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := snap.HealthSummary.AncestryComplete; got != want {
+			t.Errorf("%s: ancestry_complete %v, want %v", id, got, want)
+		}
+		if slices.Contains(snap.GraphSlice.Parents, "away:x") || slices.Contains(snap.GraphSlice.Parents, "zz_missing") {
+			t.Errorf("%s: a parent that was not found is listed: %v", id, snap.GraphSlice.Parents)
+		}
+	}
+}
+
+// Parents and dependents are read in the project of the atom that holds them,
+// even where both projects have an atom of that name.
+//
+// @test-link [[specification_atd_atom_reference]]
+// @test-link [[module_atd_exploration]]
+func TestTrace_ReadsAReferenceInTheProjectItIsWrittenIn(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeTestFile(t, root, ".atd.workspace", `{"projects": [{"name": "app", "path": "app"}, {"name": "lib", "path": "lib"}]}`)
+	for file, content := range map[string]string{
+		"app/docs/leaf.atom.md":  "---\nid: leaf\nstatus: STABLE\nlayer: IMPLEMENTATION\nparents:\n  - [[lib:mid]]\n---\n",
+		"app/docs/top.atom.md":   "---\nid: top\nhuman_name: app's\nstatus: DEPRECATED\nlayer: ARCHITECTURE\ndependents:\n  - [[lib:mid]]\n---\n",
+		"app/docs/other.atom.md": "---\nid: other\nhuman_name: app's\n---\n",
+		"lib/docs/mid.atom.md":   "---\nid: mid\nstatus: STABLE\nlayer: ARCHITECTURE\nparents:\n  - [[top]]\ndependents:\n  - [[app:leaf]]\n  - [[other]]\n---\n",
+		"lib/docs/top.atom.md":   "---\nid: top\nhuman_name: lib's\nstatus: STABLE\nlayer: BUSINESS\nparents:\n  - [[app:other]]\n---\n",
+		"lib/docs/other.atom.md": "---\nid: other\nhuman_name: lib's\n---\n",
+	} {
+		writeTestFile(t, root, file, content)
+	}
+	e := loadExplorer(t, filepath.Join(root, "app"))
+
+	snap, err := e.Trace("leaf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"lib:mid", "lib:top", "other"}; !slices.Equal(snap.GraphSlice.Parents, want) {
+		t.Errorf("parents %v, want %v", snap.GraphSlice.Parents, want)
+	}
+	if snap.Context["lib:top"].HumanName != "lib's" || snap.Context["other"].HumanName != "app's" || !snap.HealthSummary.HasBusinessOrigin {
+		t.Errorf("wrong ancestors: %+v", snap)
+	}
+	if snap, err = e.Trace("top"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"lib:mid", "leaf", "lib:other"}; !slices.Equal(snap.GraphSlice.Dependents, want) {
+		t.Errorf("dependents %v, want %v", snap.GraphSlice.Dependents, want)
 	}
 }

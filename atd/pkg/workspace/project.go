@@ -102,8 +102,12 @@ func With(root, docsDir string, settings config.Config) (*Project, error) {
 	return &Project{Name: ws.nameAt(root), Root: root, DocsDir: docsDir, Settings: settings, Workspace: ws}, nil
 }
 
-// Listed returns the listed projects whose directory is there.
+// Listed returns the listed projects whose directory is there: none without a
+// workspace.
 func (ws *Workspace) Listed() ([]*Project, error) {
+	if ws == nil {
+		return nil, nil
+	}
 	var out []*Project
 	for _, e := range ws.Projects {
 		if !isDir(ws.Dir(e)) {
