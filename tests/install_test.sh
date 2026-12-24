@@ -78,9 +78,11 @@ expect_bin "first install" "atd "
 no_editors "first install"
 
 echo "== install while another atd runs from the target"
-cp "$(command -v sleep)" "$WORK/old-atd"
+# bash runs under any name; where coreutils is one binary, a renamed sleep doesn't.
+cp "$(command -v bash)" "$WORK/old-atd"
 cp "$WORK/old-atd" "$TARGET"
-"$TARGET" 600 &
+mkfifo "$WORK/never"
+"$TARGET" -c 'read -r _ <>"$1"' atd "$WORK/never" &
 RUNNING=$!
 for _ in $(seq 50); do
     [ "/proc/$RUNNING/exe" -ef "$TARGET" ] && break
