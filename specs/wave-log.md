@@ -484,3 +484,12 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
     gaps, one of them an atom that can't be parsed, whose references `weave` drops in silence.
   - 17 is smaller, its two errors being built; `lint` hides why an atom can't be parsed. 19
     must compare `target_id`, not `id`.
+- **Documentation sync** (documentalist, f35fc3e): 30 atoms brought up to date, 2 link tags
+  added; `--force` once, on `contract_atd`, for its mark. The baseline doesn't change.
+  - **Found, a fault of chunk 14:** `check --since` misses a lost link when the deleted file
+    is under a dot-directory, `vendor`, `node_modules`, `dist` or `build`, which are now
+    scanned. To fix before I2.
+  - Older: a rename rewrites the tags of a nested project (18); `stats --workspace` counts a
+    shared ID once, and its orphans use the current project's settings (16).
+  - Two atoms differ from the code since before the wave: the extension's graph said to come
+    from `atd crawl`, and `crawl --src`, which does nothing.
