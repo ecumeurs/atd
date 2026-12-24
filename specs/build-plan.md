@@ -29,7 +29,7 @@ states only what differs from it. "Items" are those of the spec's
 | G2 | dev_team's `references/atd-atoms.md` and its `atd-cold-start`, `atd-post-task-sync`, `atd-preflight` and `atd-spec-ingestion` skills stop naming dropped commands and options (both ports) | top-level session, on the owner's yes | I1 | open: the owner said yes (2026-12-23); done just before I1 |
 | G3 | Versions to move to: Go modules, SQLite binding, the extension's packages | security-advisor (dependency check before 9 and 12, and again after each) | 9, 12 | cleared for 12 (2026-12-24, versions in the wave log); open for 9 |
 | G4 | **Owner's stop.** After wave 5: the results on copies of infinite_flow and its library registered together, both orders, and a `weave` in each. Until then nobody creates a workspace file in `~/work` | the owner | 13, 18, I2 | open |
-| M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | open |
+| M1 | With a real model: `index`, `search --query` and the three forms of `map` on a clone answer as before chunk 10 | wave driver, wave 3's gate (Ollama on this machine) | I1 | done (2026-12-24): same answers |
 | M2 | The extension in VS Code: a tag's link and hover, the tree, the graph, a rename, a project switch | the owner, or the driver if they prefer, wave 5's gate | I2 | open |
 | I1 | Install the binary of wave 3 (the drops, one module, the small faults) | top-level session, on the owner's yes | release | open |
 | I2 | Install the binary and the extension of wave 5 (files, references, `weave`) | top-level session, on the owner's yes | release | open |
@@ -57,7 +57,7 @@ so nothing is installed from it. Stopping after wave 3 would take:
 |---|---|---|---|
 | 1. Guards | 1, 2, 3, 4, 5 | G0 | merged into `main` (2026-12-23) |
 | 2. The edge comes off | 6, 7 (a, b), 8 | wave 1; G1 for 7b | merged into `main` (2026-12-24) |
-| 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | in progress (2026-12-24) |
+| 3. Models above the engine | 10 (a, b), 11, 12, 20 | wave 2; G3 for 12 | gate passed, waiting for the owner's merge |
 | 4. Projects and references | 14, 15, 9 | wave 3; G3 for 9 | planned |
 | 5. Across projects | 16, 17, 19 | wave 4 | planned |
 | 6. Rename and documents | 18, 13. Two chunks: both wait for the owner's stop, and everything else is done | wave 5, G4 | planned |

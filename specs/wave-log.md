@@ -334,3 +334,22 @@ a51b4a3. Chunks 10a, 10b, 11, 12, in that order; 12 waits for G3.
   - O10: `service_atd_index` says Nomic must be there, `service_atd_tiered_provider` says
     any `*` model may serve, as the code does. The answer changes one or the other.
   - Older drift: `module_atd_exploration` still points under `scripts/` (chunk 14).
+- **M1** (Ollama 0.40.21, `nomic-embed-text` and `llama3.2`, a clone of this repository, the
+  atd of a51b4a3 and that of this wave): `index` stores as many passages (688, then 3,482)
+  and three searches answer the same, to the character. The three forms of `map` give the
+  same shape of answer with status 0; their wording is the model's. `index` in full takes
+  387 s, against 369.
+  - Two files dense in tokens, a C source and a literal: the old atd stored 476 of 13,898
+    characters of the first and said nothing in its status; the new one stores both whole.
+- **Gate, a last time** at fa0d702, after the sync: all pass, the same 5 accepted
+  differences. `doc-ids compare` finds no collision with `main`.
+- **Figures:** 13 agents, 382 tool calls, 35.2M tokens in / 366k out, max context 242k, $18.12 at API prices. spec-writer 31 %, chunk builders 27 %,
+  driver 21 %, documentalist 12 %, architect 6 %, security-advisor 3 %.
+- **Waiting for the owner:**
+  1. The merge into `main`, and the push.
+  2. G2 then I1: dev_team's reference and skills, then the install.
+  3. O9; the Contract's version; O10. To tell them: D29, bare `atd config` with a broken
+     `.atd`, `growth.md`'s status note, `~/work/atd` out of the daily sweep's sight.
+- **For the next driver:** wave 4 is chunks 14, 15, 9; G3 is open for 9. 14 and 15 change
+  the same files and go to one owner session if its context allows. `agent-stats` finds a
+  chunk only when its branch is named in the first 700 characters of its brief.
