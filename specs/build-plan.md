@@ -951,7 +951,9 @@ Architecture doc: sections 2, 3, 4 and 7 (items 2, 6 to 10)
 
 ### Chunk 15 — What a reference means
 
-Status: in progress
+Status: merged (w4, 2695497)
+Record: dc5f1ba, and 0cbf885 for the sample script. `lint` already has the two errors of
+chunk 17: an ID that isn't its file's name, and an ID that several files have.
 Wave: 4
 Owner: senior (an ID found in the wrong project is a plausible answer, not an
 error)

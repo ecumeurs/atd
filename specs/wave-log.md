@@ -442,3 +442,21 @@ Chunks 9, 14, 15, in that order, on branch `v1-w4`, cut from bb60a13. Started 20
     commands of the others, commit hook included; the atd of wave 3 doesn't. Proposed: the
     others treat it as a project that isn't on the machine, in chunk 16. To settle before
     wave 5's preflight, and in any case before I2. Chunk 15 leaves it as it is.
+- **Chunk 15** merged (2695497). No design condition stopped it. infinite_flow and its
+  library registered together, in both orders, on clones: each gives the figures it gives
+  alone (560 atoms, 541 with code, 550 with tests; 305, 214, 201), where the atd of its base
+  gives the second one 0 or 242. `weave` changes no file.
+  1 agents, 80 tool calls, 10.4M tokens in / 121k out, max context 365k, $6.89 at API prices
+  - The comparison with its base: only `ancestry_complete`, from false to true. Over every
+    atom of the eight projects, one goes from true to false: `mechanic_repl_toolkit_library`
+    in writer, whose parent `repl_persona_library` doesn't exist.
+  - Registered together, the library's `eslint.config.js:9` gets a suggestion from the
+    other project. The unknown tag itself is reported either way.
+  - Built early: chunk 17's two `lint` errors.
+  - Found, not fixed: in an unlisted project under a workspace, `map` searches the listed
+    projects' indexes only; `check --since` takes an edited `.atom.md` outside the docs path
+    for one of its atoms; `CrawlWorkspaceDocs` serves only tests; a listed project named
+    `shared` or `parent`, away from the root, can't be referenced.
+  - Until chunk 16, `weave` adds no new dependent to another project's atom.
+  - O15's fix stays within `registry.go` and `project.go`.
+- **Baseline** regenerated: six lines gone, and the count of file-wide tags from 27 to 10.
