@@ -109,3 +109,10 @@ spec, and put to the owner, who didn't object when approving it.
   `config` and `workspace` too; every command that runs still fails on a broken
   one. The owner agreed to this and to D29 as they had been settled. Now in:
   [section 3](master-spec.md#configuration), built by chunk 14.
+- **D35 (2026-12-24, owner): in `trace`, `ancestry_complete` means that no ancestor
+  is retired.** The owner's words: "ancestry is all atom stable (first) and
+  draft(second) (not anything archived/retired i don't remember the name)." Read as:
+  retired is DEPRECATED; STABLE is the best case and DRAFT is accepted, an order of
+  preference and not a second field; REVIEW, which the owner didn't name, lies
+  between the two and is accepted. Now in:
+  [section 7](master-spec.md#looking-things-up), built by chunk 15.
